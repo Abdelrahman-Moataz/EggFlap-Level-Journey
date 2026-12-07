@@ -58,17 +58,23 @@ class GamePainter extends CustomPainter {
     canvas.restore();
   }
 
+  static final Map<String, Shader> _shaderCache = {};
+
+  Shader _cached(String key, Shader Function() build) =>
+      _shaderCache.putIfAbsent(key, build);
+
   void _sky(Canvas canvas, double w, double h) {
     final theme = game.theme;
     final rect = Rect.fromLTWH(-20, -20, w + 40, h + 40);
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [theme.skyTop, theme.skyBottom],
-        ).createShader(rect),
+        ..shader = _cached('sky-${theme.skyTop.toARGB32()}-${theme.skyBottom.toARGB32()}-${w.round()}-${h.round()}', () =>
+            LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [theme.skyTop, theme.skyBottom],
+            ).createShader(rect)),
     );
 
     // A slow, soft light that drifts across the sky. It never repeats within a
@@ -78,15 +84,18 @@ class GamePainter extends CustomPainter {
       final cx = w * (0.72 + 0.10 * math.sin(t * 0.35));
       final cy = h * (0.14 + 0.05 * math.cos(t * 0.22));
       final radius = w * 0.62;
+      canvas.save();
+      canvas.translate(cx, cy);
       canvas.drawCircle(
-        Offset(cx, cy),
+        Offset.zero,
         radius,
         Paint()
-          ..shader = RadialGradient(
-            colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0.0)],
-            stops: const [0, 1],
-          ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: radius)),
+          ..shader = _cached('light-${w.round()}-${radius.round()}', () => RadialGradient(
+                colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0.0)],
+                stops: const [0, 1],
+              ).createShader(Rect.fromCircle(center: Offset.zero, radius: radius))),
       );
+      canvas.restore();
     }
   }
 
@@ -102,12 +111,15 @@ class GamePainter extends CustomPainter {
       canvas.drawCircle(Offset(w * 0.80, h * 0.128), h * 0.042, Paint()..color = theme.skyTop);
     } else {
       final paint = Paint()..color = Colors.white.withValues(alpha: 0.75);
+      final cloudPath = Path();
       for (final c in game.clouds) {
         final r = h * 0.05 * c.s;
-        canvas.drawCircle(Offset(c.x, c.y), r, paint);
-        canvas.drawCircle(Offset(c.x + r * 0.9, c.y + r * 0.1), r * 0.75, paint);
-        canvas.drawCircle(Offset(c.x - r * 0.9, c.y + r * 0.15), r * 0.65, paint);
+        cloudPath
+          ..addOval(Rect.fromCircle(center: Offset(c.x, c.y), radius: r))
+          ..addOval(Rect.fromCircle(center: Offset(c.x + r * 0.9, c.y + r * 0.1), radius: r * 0.75))
+          ..addOval(Rect.fromCircle(center: Offset(c.x - r * 0.9, c.y + r * 0.15), radius: r * 0.65));
       }
+      canvas.drawPath(cloudPath, paint);
     }
   }
 
@@ -183,11 +195,17 @@ class GamePainter extends CustomPainter {
 
   void _egg(Canvas canvas, double x, double y, double r) {
     final glow = 0.55 + 0.45 * math.sin(game.time * 3);
+    final glowRect = Rect.fromCenter(center: Offset(x, y), width: r * 2.4, height: r * 2.9);
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(x, y), width: r * 1.56, height: r * 2),
+      glowRect,
       Paint()
-        ..color = const Color(0xFFFDE047)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * glow),
+        ..shader = _cached('egg-glow-${r.round()}', () => RadialGradient(
+              colors: [
+                const Color(0xFFFDE047).withValues(alpha: 0.55),
+                const Color(0xFFFDE047).withValues(alpha: 0.0),
+              ],
+              stops: const [0.45, 1],
+            ).createShader(glowRect)),
     );
     canvas.drawOval(
       Rect.fromCenter(center: Offset(x, y), width: r * 1.56, height: r * 2),

@@ -216,7 +216,7 @@ class EggGame {
     }
 
     for (final c in clouds) {
-      c.x -= c.sp * dt * 14;
+      c.x -= c.sp * dt * 3;
       if (c.x < -60) {
         c.x = width + 60;
         c.y = height * (0.05 + rand.nextDouble() * 0.55);
