@@ -170,36 +170,44 @@ class GamePainter extends CustomPainter {
     }
   }
 
-  void _pipeBody(Canvas canvas, double x, double y, double pw, double ph, Color base, Color dark, Color light, double h, {required bool top}) {
-    if (ph <= 0) return;
-    final rect = Rect.fromLTWH(x, y, pw, ph);
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
+  // A pipe's shading is a purely horizontal gradient, so the shader only
+  // depends on the rect's width. Building it for a rect at the origin and
+  // translating the canvas lets one shader serve every pipe of that width for
+  // the whole run, instead of two new shaders per pipe per frame.
+  Shader _pipeShader(double width, Color base, Color dark, Color light) {
+    final key = 'pipe-${width.round()}-${base.toARGB32()}-${dark.toARGB32()}-${light.toARGB32()}';
+    return _cached(key, () => LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: [dark, base, light, dark],
           stops: const [0, 0.35, 0.75, 1],
-        ).createShader(rect),
-    );
-    canvas.drawRect(rect, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = Colors.black.withValues(alpha: 0.25));
+        ).createShader(Rect.fromLTWH(0, 0, width, 1)));
+  }
+
+  static final Paint _pipeEdge = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2
+    ..color = Colors.black.withValues(alpha: 0.25);
+
+  void _pipeBody(Canvas canvas, double x, double y, double pw, double ph, Color base, Color dark, Color light, double h, {required bool top}) {
+    if (ph <= 0) return;
+    final bodyShader = _pipeShader(pw, base, dark, light);
+    canvas.save();
+    canvas.translate(x, y);
+    canvas.drawRect(Rect.fromLTWH(0, 0, pw, ph), Paint()..shader = bodyShader);
+    canvas.drawRect(Rect.fromLTWH(0, 0, pw, ph), _pipeEdge);
+    canvas.restore();
 
     // The cap sits at the gap end of the pipe.
     final capH = math.min(h * 0.035, 26.0);
     final capY = top ? (y + ph - capH) : y;
-    final capRect = Rect.fromLTWH(x - pw * 0.08, capY, pw * 1.16, capH);
-    canvas.drawRect(
-      capRect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [dark, base, light, dark],
-          stops: const [0, 0.35, 0.75, 1],
-        ).createShader(capRect),
-    );
-    canvas.drawRect(capRect, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = Colors.black.withValues(alpha: 0.25));
+    final capW = pw * 1.16;
+    final capShader = _pipeShader(capW, base, dark, light);
+    canvas.save();
+    canvas.translate(x - pw * 0.08, capY);
+    canvas.drawRect(Rect.fromLTWH(0, 0, capW, capH), Paint()..shader = capShader);
+    canvas.drawRect(Rect.fromLTWH(0, 0, capW, capH), _pipeEdge);
+    canvas.restore();
   }
 
   void _egg(Canvas canvas, double x, double y, double r) {
@@ -258,10 +266,16 @@ class GamePainter extends CustomPainter {
     canvas.drawPicture(pic);
   }
 
+  // static: a new GamePainter is built on every rebuild, so instance fields
+  // do not survive from frame to frame.
+  static final Paint _particlePaint = Paint();
+
   void _particles(Canvas canvas) {
+    // One Paint for the whole layer instead of one per particle.
     for (final p in game.particles) {
       final alpha = (p.life / p.max).clamp(0.0, 1.0);
-      canvas.drawCircle(Offset(p.x, p.y), p.r, Paint()..color = p.color.withValues(alpha: alpha));
+      _particlePaint.color = p.color.withValues(alpha: alpha);
+      canvas.drawCircle(Offset(p.x, p.y), p.r, _particlePaint);
     }
   }
 
