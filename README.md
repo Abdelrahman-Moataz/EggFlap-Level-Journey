@@ -1,6 +1,6 @@
 # EggQuest (EggFlap Level Journey)
 
-A flappy-style arcade game built with **Flutter**. One codebase, two ways to play: in the browser and as an Android app.
+A flappy-style arcade game built with **Flutter 3.50.2** (stable channel, Dart 3.14.2). One codebase, two ways to play: in the browser and as an Android app.
 
 | | |
 |---|---|

@@ -1,11 +1,11 @@
 {
-    "name": "eggquest",
-    "short_name": "eggquest",
+    "name": "EggQuest (EggFlap Level Journey)",
+    "short_name": "EggQuest",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#1C1917",
+    "theme_color": "#1C1917",
+    "description": "A flappy arcade game. Tap to flap, grab the eggs, clear 30 levels across three worlds.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
