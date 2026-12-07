@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'engine.dart';
+import 'sprites.dart';
 
 /// Draws the whole game on a canvas. Everything is drawn in the engine's
 /// logical 400-unit-wide space and scaled to the real screen here.
@@ -307,6 +308,10 @@ class GamePainter extends CustomPainter {
   /// reference images. Flat-shaded triangles, no gradients.
   static const bool lowPolyBird = false;
 
+  /// Sprite bird cut from the user's own art: body plus a wing pair that
+  /// pivots on the shoulder, driven by the flap curve.
+  static const bool spriteBird = true;
+
   void _tri(Canvas c, Offset a, Offset b, Offset d, Color col) {
     final p = Path()
       ..moveTo(a.dx, a.dy)
@@ -449,7 +454,61 @@ class GamePainter extends CustomPainter {
     canvas.restore();
   }
 
+  /// The player bird drawn from the cut-out art: the body sprite, then the two
+  /// wings rotated about their shoulder pivots. Same flap curve as the
+  /// procedural bird, so the feel does not change.
+  void _birdSprite(Canvas canvas, double w, double h) {
+    final r = game.birdR;
+    final groundY = game.groundY;
+    final lift = ((groundY - game.birdY) / (h * 0.55)).clamp(0.0, 1.0);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(game.birdX, groundY + h * 0.004),
+        width: r * (2.0 - lift * 0.7),
+        height: r * 0.30,
+      ),
+      Paint()..color = Colors.black.withValues(alpha: 0.20 * (1 - lift)),
+    );
+    if (!BirdSprites.ready) return;
+
+    final body = BirdSprites.body!;
+    final dh = r * 3.1;
+    final dw = dh * body.width / body.height;
+    final dst = Rect.fromLTWH(-dw / 2, -dh / 2, dw, dh);
+    final src = Rect.fromLTWH(0, 0, body.width.toDouble(), body.height.toDouble());
+    final paint = Paint()..filterQuality = FilterQuality.medium;
+
+    // wingT is 0.14 right after a tap and decays; t sweeps 0 -> 1 over it.
+    final t = game.wingT > 0 ? (1 - (game.wingT / 0.14).clamp(0.0, 1.0)) : -1.0;
+    final idle = 0.10 * math.sin(game.time * 6.0);
+    final ang = t >= 0 ? -0.42 + t * 0.72 : idle;
+
+    canvas.save();
+    canvas.translate(game.birdX, game.birdY);
+    canvas.rotate(game.rot);
+    // The cut-out faces left; the player flies right.
+    canvas.scale(-1, 1);
+    canvas.drawImageRect(body, src, dst, paint);
+    void wing(ui.Image img, double px, double py, double a) {
+      final piv = Offset(dst.left + px / body.width * dw, dst.top + py / body.height * dh);
+      canvas.save();
+      canvas.translate(piv.dx, piv.dy);
+      canvas.rotate(a);
+      canvas.translate(-piv.dx, -piv.dy);
+      canvas.drawImageRect(img, src, dst, paint);
+      canvas.restore();
+    }
+
+    wing(BirdSprites.wingL!, BirdSprites.pivotLX, BirdSprites.pivotLY, ang);
+    wing(BirdSprites.wingR!, BirdSprites.pivotRX, BirdSprites.pivotRY, -ang);
+    canvas.restore();
+  }
+
   void _bird(Canvas canvas, double w, double h) {
+    if (spriteBird) {
+      _birdSprite(canvas, w, h);
+      return;
+    }
     if (lowPolyBird) {
       _birdLowPoly(canvas, w, h);
       return;

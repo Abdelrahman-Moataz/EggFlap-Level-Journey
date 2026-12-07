@@ -4,10 +4,12 @@ import 'audio.dart';
 import 'brand.dart';
 import 'save_game.dart';
 import 'screens/home_screen.dart';
+import 'game/sprites.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final save = await SaveGame.load();
+  await BirdSprites.load();
   Sfx.instance.enabled = save.sound;
   Sfx.instance.init();
   runApp(EggQuestApp(state: AppState(save)));
