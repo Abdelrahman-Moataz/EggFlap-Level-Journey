@@ -11,8 +11,8 @@ class BirdSprites {
   static bool get ready => body != null && wingL != null && wingR != null;
 
   /// Shoulder pivots, in sprite pixels (441x288 source).
-  static const double pivotLX = 148, pivotLY = 101;
-  static const double pivotRX = 325, pivotRY = 167;
+  static const double pivotLX = 131.5, pivotLY = 102.0;
+  static const double pivotRX = 296.5, pivotRY = 90.0;
 
   static Future<void> load() async {
     body = await _load('assets/birds/t8_body.png');
