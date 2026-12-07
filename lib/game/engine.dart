@@ -179,6 +179,14 @@ class EggGame {
     windT = 0;
   }
 
+  /// Skip the ready card: the run is live the moment the screen opens.
+  void beginNow() {
+    if (phase != GamePhase.ready) return;
+    phase = GamePhase.playing;
+    vy = 0;
+    _emit('start');
+  }
+
   void flap() {
     if (phase == GamePhase.ready) {
       phase = GamePhase.playing;
