@@ -77,13 +77,19 @@ class _WorldSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final world = kWorlds[worldIndex];
     final save = state.save;
+    // The world he is in right now: marked lightly, and its tagline gives way
+    // to "YOU ARE HERE" so the card he should look at is obvious.
+    final isHere = worldIndex == (save.highestLevel - 1) ~/ 10;
     return Container(
       margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
+        color: Colors.white.withValues(alpha: isHere ? 0.24 : 0.16),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+        border: Border.all(
+          color: isHere ? kYellow.withValues(alpha: 0.9) : Colors.white.withValues(alpha: 0.25),
+          width: isHere ? 2 : 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,8 +98,13 @@ class _WorldSection extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(world.name, style: const TextStyle(fontFamily: 'Fredoka', fontSize: 18, color: Colors.white)),
-              Text(world.tagline.toUpperCase(),
-                  style: TextStyle(fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.75))),
+              Text(isHere ? 'YOU ARE HERE' : world.tagline.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 9,
+                    letterSpacing: 1.5,
+                    fontWeight: FontWeight.w700,
+                    color: isHere ? kYellow : Colors.white.withValues(alpha: 0.75),
+                  )),
             ],
           ),
           const SizedBox(height: 12),

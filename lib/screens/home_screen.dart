@@ -68,7 +68,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 18),
                           GameButton(
-                            label: save.highestLevel > 1 ? 'PLAY  ·  LEVEL ${save.highestLevel}' : 'PLAY',
+                            label: 'PLAY',
                             fontSize: 24,
                             height: 62,
                             onTap: () => _play(context),
