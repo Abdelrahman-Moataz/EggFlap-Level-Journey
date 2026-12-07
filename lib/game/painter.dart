@@ -479,16 +479,19 @@ class GamePainter extends CustomPainter {
     final paint = Paint()..filterQuality = FilterQuality.medium;
 
     // wingT is 0.14 right after a tap and decays; t sweeps 0 -> 1 over it.
-    final t = game.wingT > 0 ? (1 - (game.wingT / 0.14).clamp(0.0, 1.0)) : -1.0;
+    // One full flap is 30 degrees up, 30 down, back up, then it eases into the
+    // idle flutter so the changeover never pops.
+    final t = game.wingT > 0 ? (1 - (game.wingT / 0.14).clamp(0.0, 1.0)) : 1.0;
     final idle = 0.10 * math.sin(game.time * 6.0);
-    final ang = t >= 0 ? -0.42 + t * 0.72 : idle;
+    final cycle = -0.52 * math.cos(2 * math.pi * t);
+    final ease = ((t - 0.70) / 0.30).clamp(0.0, 1.0);
+    final ang = game.wingT > 0 ? cycle * (1 - ease) + idle * ease : idle;
 
     canvas.save();
     canvas.translate(game.birdX, game.birdY);
     canvas.rotate(game.rot);
     // The cut-out faces left; the player flies right.
     canvas.scale(-1, 1);
-    canvas.drawImageRect(body, src, dst, paint);
     void wing(ui.Image img, double px, double py, double a) {
       final piv = Offset(dst.left + px / body.width * dw, dst.top + py / body.height * dh);
       canvas.save();
@@ -499,8 +502,11 @@ class GamePainter extends CustomPainter {
       canvas.restore();
     }
 
+    // Wings first, body on top: the wing roots stay hidden under the body at
+    // every angle, so the cut edge never shows.
     wing(BirdSprites.wingL!, BirdSprites.pivotLX, BirdSprites.pivotLY, ang);
     wing(BirdSprites.wingR!, BirdSprites.pivotRX, BirdSprites.pivotRY, -ang);
+    canvas.drawImageRect(body, src, dst, paint);
     canvas.restore();
   }
 
