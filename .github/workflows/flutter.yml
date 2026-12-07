@@ -1,0 +1,76 @@
+name: Build web and APK
+
+# Builds the two versions he asked for:
+#  - the web build, published to the gh-pages branch (GitHub Pages)
+#  - the Android APK, attached to the "latest-apk" release so the link never changes
+
+on:
+  push:
+    branches: [flutter]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    name: Web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+
+      - name: Install packages
+        run: flutter pub get
+
+      - name: Build for the web
+        # base-href must match the GitHub Pages path of this repo
+        run: flutter build web --release --base-href "/EggFlap-Level-Journey/"
+
+      - name: Publish to the gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build/web
+          publish_branch: gh-pages
+          force_orphan: true
+
+  apk:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+
+      - name: Install packages
+        run: flutter pub get
+
+
+      - name: Build the APK
+        run: flutter build apk --release
+
+      - name: Rename the APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk eggflap.apk
+
+      - name: Publish the APK to the latest-apk release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: EggQuest APK (latest)
+          body: Latest Android build of EggQuest (EggFlap Level Journey).
+          files: eggflap.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
