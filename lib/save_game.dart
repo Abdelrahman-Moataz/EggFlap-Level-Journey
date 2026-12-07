@@ -1,0 +1,94 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Everything the player keeps between sessions.
+/// Stored as one JSON string in shared_preferences (localStorage on web).
+class SaveGame {
+  SaveGame({
+    this.name = 'Egg Pilot',
+    this.eggs = 0,
+    this.unlocked = const ['bird_1'],
+    this.selected = 'bird_1',
+    this.highestLevel = 1,
+    this.stars = const {},
+    this.best = const {},
+    this.endlessBest = 0,
+    this.dailyBest = const {},
+    this.lastDaily,
+    this.sound = true,
+    this.seenTutorial = false,
+    this.totalRuns = 0,
+  });
+
+  String name;
+  int eggs;
+  List<String> unlocked;
+  String selected;
+  int highestLevel;
+  Map<int, int> stars; // level id -> 0..3
+  Map<int, int> best; // level id -> best pipes
+  int endlessBest;
+  Map<String, int> dailyBest; // date -> pipes
+  String? lastDaily;
+  bool sound;
+  bool seenTutorial;
+  int totalRuns;
+
+  static const _key = 'eggquest.save.v2';
+
+  static SaveGame _fromJson(Map<String, dynamic> j) => SaveGame(
+        name: j['name'] as String? ?? 'Egg Pilot',
+        eggs: j['eggs'] as int? ?? 0,
+        unlocked: (j['unlocked'] as List?)?.cast<String>() ?? const ['bird_1'],
+        selected: j['selected'] as String? ?? 'bird_1',
+        highestLevel: j['highestLevel'] as int? ?? 1,
+        stars: (j['stars'] as Map?)?.map((k, v) => MapEntry(int.parse('$k'), v as int)) ?? {},
+        best: (j['best'] as Map?)?.map((k, v) => MapEntry(int.parse('$k'), v as int)) ?? {},
+        endlessBest: j['endlessBest'] as int? ?? 0,
+        dailyBest: (j['dailyBest'] as Map?)?.map((k, v) => MapEntry('$k', v as int)) ?? {},
+        lastDaily: j['lastDaily'] as String?,
+        sound: j['sound'] as bool? ?? true,
+        seenTutorial: j['seenTutorial'] as bool? ?? false,
+        totalRuns: j['totalRuns'] as int? ?? 0,
+      );
+
+  Map<String, dynamic> _toJson() => {
+        'name': name,
+        'eggs': eggs,
+        'unlocked': unlocked,
+        'selected': selected,
+        'highestLevel': highestLevel,
+        'stars': stars.map((k, v) => MapEntry('$k', v)),
+        'best': best.map((k, v) => MapEntry('$k', v)),
+        'endlessBest': endlessBest,
+        'dailyBest': dailyBest,
+        'lastDaily': lastDaily,
+        'sound': sound,
+        'seenTutorial': seenTutorial,
+        'totalRuns': totalRuns,
+      };
+
+  static Future<SaveGame> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_key);
+    if (raw == null) return SaveGame();
+    try {
+      return _fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return SaveGame();
+    }
+  }
+
+  Future<void> save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key, jsonEncode(_toJson()));
+  }
+
+  int get totalStars => stars.values.fold(0, (a, b) => a + b);
+
+  /// Local date, used for the daily challenge.
+  static String todayKey() {
+    final d = DateTime.now();
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+}

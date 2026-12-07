@@ -1,0 +1,88 @@
+# EggQuest (EggFlap Level Journey)
+
+A flappy-style arcade game built with **Flutter**. One codebase, two ways to play: in the browser and as an Android app.
+
+| | |
+|---|---|
+| **Play in the browser** | https://abdelrahman-moataz.github.io/EggFlap-Level-Journey/ |
+| **Download the Android APK** | https://github.com/Abdelrahman-Moataz/EggFlap-Level-Journey/releases/download/latest-apk/eggflap.apk |
+| **Part of my portfolio** | https://abdelrahman-moataz.github.io/Portofolio/flutter.html |
+
+![Home](docs/screenshots/1-home.png)
+![Level map](docs/screenshots/2-levels.png)
+![Game](docs/screenshots/4-game.png)
+![Shop](docs/screenshots/3-shop.png)
+
+## The game
+
+Tap anywhere to flap. Fly through the gaps, grab the eggs, and finish the level without touching a pipe.
+
+- **30 levels in three worlds** - Sunny Meadow, Sunset Canyon and Night Nebula, each with its own palette. Speed and gap size ramp up level by level.
+- **Three stars per level** - one for finishing, two for half the eggs, three for all of them.
+- **Moving pipes and wind** - pipes start drifting up and down at level 12, and the night world pushes you around from level 22.
+- **Egg economy and five birds** - eggs buy birds with real perks: slower fall, stronger flap, an egg magnet, or a smaller hitbox.
+- **Endless mode** - one life, how far can you get. Your best run is kept.
+- **Daily challenge** - one seeded run per day, the same for everyone, 25 eggs for finishing it.
+- **Combo eggs** - eggs collected in quick succession are worth two, then three.
+- **Sound, screen shake, particles and pop-ups** on every tap, pickup, crash and clear.
+- **Progress saves on the device.** No account, no login, no network needed to play.
+
+## Controls
+
+| Action | How |
+|---|---|
+| Flap | Tap anywhere on the screen (or Space / Up arrow on a keyboard) |
+| Pause | The pause button in the top-left corner |
+| Back | The back button on each screen |
+
+## Code layout
+
+```
+lib/
+  main.dart              app entry, theme, first screen
+  brand.dart             the game name, the portfolio link and brand colours
+  models.dart            worlds, level tuning, characters, star rules
+  save_game.dart         the save file (shared_preferences / localStorage)
+  app_state.dart         the rules that change the save: eggs, stars, purchases
+  audio.dart             tiny sound-effect player
+  game/
+    engine.dart          physics, pipes, eggs, particles, scoring - no widgets
+    painter.dart         draws the engine on a canvas
+  screens/
+    home_screen.dart     logo, play, levels, shop, endless, daily, portfolio credit
+    level_map_screen.dart  the three worlds and their 30 levels
+    shop_screen.dart     the aviary
+    game_screen.dart     canvas, HUD and the ready / crash / clear / pause cards
+  widgets/ui.dart        buttons, egg counter, stars, the portfolio badge
+```
+
+The engine is deliberately plain Dart with no Flutter widgets in it, so the game rules can be read and tested on their own.
+
+## Run it
+
+```bash
+flutter pub get
+flutter run -d chrome          # or: flutter run -d <android device>
+```
+
+## Build it
+
+```bash
+# web
+flutter build web --release --base-href "/EggFlap-Level-Journey/"
+
+# Android APK
+flutter build apk --release
+```
+
+Both are built automatically by `.github/workflows/flutter.yml` on every push to the `flutter` branch: the web build is published to the `gh-pages` branch, and the APK is attached to the `latest-apk` release so the download link never changes.
+
+## Branches
+
+- `flutter` - the Flutter game, this version.
+- `main` - the original React / TypeScript version, kept for reference.
+
+---
+
+Made by **Abdelrahman Moataz** - Flutter developer.
+More apps at [abdelrahman-moataz.github.io/Portofolio/flutter.html](https://abdelrahman-moataz.github.io/Portofolio/flutter.html).

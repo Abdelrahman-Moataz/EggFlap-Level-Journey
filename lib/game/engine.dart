@@ -1,0 +1,412 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../models.dart';
+
+enum GamePhase { ready, playing, dead, cleared }
+
+class Pipe {
+  Pipe({
+    required this.x,
+    required this.base,
+    required this.gap,
+    required this.amp,
+    required this.phase,
+    required this.oscSpeed,
+    required this.hasEgg,
+    required this.eggY,
+    required this.eggBob,
+  }) : top = base;
+
+  double x;
+  final double base;
+  final double gap;
+  final double amp;
+  final double phase;
+  final double oscSpeed;
+  final bool hasEgg;
+  double top;
+  double eggY;
+  final double eggBob;
+  bool passed = false;
+  bool eggTaken = false;
+}
+
+class Particle {
+  Particle({required this.x, required this.y, required this.vx, required this.vy, required this.life, required this.max, required this.color, required this.r});
+  double x, y, vx, vy, life;
+  final double max, r;
+  final Color color;
+}
+
+class Popup {
+  Popup({required this.x, required this.y, required this.text, required this.color});
+  double x, y, life = 0.9;
+  final String text;
+  final Color color;
+}
+
+class Star {
+  Star({required this.x, required this.y, required this.r, required this.tw});
+  final double x, y, r, tw;
+}
+
+class Cloud {
+  Cloud({required this.x, required this.y, required this.s, required this.sp});
+  double x, y;
+  final double s, sp;
+}
+
+/// The game itself: physics, pipes, eggs, particles and scoring.
+/// It knows nothing about widgets, so it is easy to read and to test.
+class EggGame {
+  EggGame({
+    required this.level,
+    required this.character,
+    required this.perk,
+    this.endless = false,
+    int? seed,
+  })  : rand = math.Random(seed),
+        theme = level.theme;
+
+  final LevelConfig level;
+  final CharacterData character;
+  final Perk perk;
+  final WorldTheme theme;
+  final bool endless;
+  final math.Random rand;
+
+  /// Logical coordinate system: the width is always 400 units and the
+  /// height follows the real screen, so the game looks the same everywhere.
+  static const double logicalWidth = 400;
+
+  double width = 400;
+  double height = 700;
+
+  double get birdX => width * 0.27;
+  double get birdR => height * 0.029;
+  double get pipeW => width * 0.135;
+  double get groundY => height - height * 0.055;
+
+  GamePhase phase = GamePhase.ready;
+  double time = 0;
+  double bgScroll = 0;
+  double windT = 0;
+  double wingT = 0;
+
+  double birdY = 0;
+  double vy = 0;
+  double rot = 0;
+
+  final List<Pipe> pipes = [];
+  final List<Particle> particles = [];
+  final List<Popup> popups = [];
+  final List<Star> stars = [];
+  final List<Cloud> clouds = [];
+
+  int passed = 0;
+  int eggs = 0;
+  int totalEggs = 0;
+  int combo = 0;
+
+  double comboTimer = 0;
+  double shake = 0;
+  double flash = 0;
+  double hitstop = 0;
+  double deadTimer = 0;
+  double clearTimer = 0;
+
+  /// Called for sounds and for the screens: 'flap', 'point', 'egg',
+  /// 'die', 'clear', 'start'.
+  void Function(String type, Map<String, dynamic> data)? onEvent;
+
+  void _emit(String type, [Map<String, dynamic> data = const {}]) {
+    onEvent?.call(type, data);
+  }
+
+  void resize(double cssWidth, double cssHeight) {
+    width = logicalWidth;
+    height = logicalWidth * (cssHeight / cssWidth);
+    if (phase == GamePhase.ready) birdY = height * 0.42;
+    _buildScenery();
+  }
+
+  void _buildScenery() {
+    stars
+      ..clear()
+      ..addAll(List.generate(46, (_) => Star(
+            x: rand.nextDouble() * width,
+            y: rand.nextDouble() * height,
+            r: rand.nextDouble() * 1.4 + 0.4,
+            tw: rand.nextDouble() * 6,
+          )));
+    clouds
+      ..clear()
+      ..addAll(List.generate(6, (_) => Cloud(
+            x: rand.nextDouble() * width,
+            y: height * (0.08 + rand.nextDouble() * 0.5),
+            s: 0.5 + rand.nextDouble() * 0.9,
+            sp: 0.02 + rand.nextDouble() * 0.05,
+          )));
+  }
+
+  /// Start a fresh run.
+  void reset() {
+    phase = GamePhase.ready;
+    time = 0;
+    birdY = height * 0.42;
+    vy = 0;
+    rot = 0;
+    pipes.clear();
+    particles.clear();
+    popups.clear();
+    passed = 0;
+    eggs = 0;
+    totalEggs = 0;
+    combo = 0;
+    comboTimer = 0;
+    shake = 0;
+    flash = 0;
+    hitstop = 0;
+    deadTimer = 0;
+    clearTimer = 0;
+    wingT = 0;
+    bgScroll = 0;
+    windT = 0;
+  }
+
+  void flap() {
+    if (phase == GamePhase.ready) {
+      phase = GamePhase.playing;
+      vy = -0.60 * height * perk.flap;
+      wingT = 0.14;
+      _emit('start');
+      _emit('flap');
+      return;
+    }
+    if (phase != GamePhase.playing) return;
+    vy = -0.60 * height * perk.flap;
+    wingT = 0.14;
+    _emit('flap');
+    _burst(birdX - birdR * 0.6, birdY + birdR * 0.4, 4, Colors.white, 0.35);
+  }
+
+  void update(double dt) {
+    if (hitstop > 0) {
+      hitstop -= dt;
+      return;
+    }
+    time += dt;
+    bgScroll += dt * 0.5;
+    windT += dt;
+    wingT = math.max(0, wingT - dt);
+    if (shake > 0) shake = math.max(0, shake - dt * 3.2);
+    if (flash > 0) flash = math.max(0, flash - dt * 3.5);
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 0;
+    }
+
+    for (final c in clouds) {
+      c.x -= c.sp * dt * 30;
+      if (c.x < -60) {
+        c.x = width + 60;
+        c.y = height * (0.05 + rand.nextDouble() * 0.55);
+      }
+    }
+
+    _updateParticles(dt);
+
+    if (phase == GamePhase.ready) {
+      birdY = height * 0.42 + math.sin(time * 2.4) * height * 0.012;
+      rot = math.sin(time * 2.4) * 0.08;
+      return;
+    }
+    if (phase == GamePhase.dead) {
+      deadTimer += dt;
+      vy += 2.0 * height * dt;
+      birdY = math.min(groundY - birdR * 0.6, birdY + vy * dt);
+      rot = math.min(math.pi / 2, rot + dt * 6);
+      return;
+    }
+    if (phase == GamePhase.cleared) {
+      clearTimer += dt;
+      for (final p in pipes) {
+        p.x -= level.speed * width * dt * 0.25;
+      }
+      birdY += math.sin(time * 6) * height * 0.0015;
+      return;
+    }
+    if (phase != GamePhase.playing) return;
+
+    _updatePlaying(dt);
+  }
+
+  void _updateParticles(double dt) {
+    for (var i = particles.length - 1; i >= 0; i--) {
+      final p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        particles.removeAt(i);
+        continue;
+      }
+      p.vy += 0.9 * height * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+    for (var i = popups.length - 1; i >= 0; i--) {
+      final p = popups[i];
+      p.life -= dt;
+      p.y -= dt * height * 0.06;
+      if (p.life <= 0) popups.removeAt(i);
+    }
+  }
+
+  void _updatePlaying(double dt) {
+    final speed = level.speed * width;
+    final gravity = 2.0 * height * perk.gravity;
+    final terminal = 1.15 * height;
+
+    // The night world pushes the bird up and down with the wind.
+    final windAccel = level.wind == 0 ? 0.0 : math.sin(windT * 1.1) * 0.45 * level.wind * height;
+
+    vy = (vy + (gravity + windAccel) * dt).clamp(-1.4 * height, terminal);
+    birdY += vy * dt;
+    rot = (vy / (0.9 * height)).clamp(-0.55, 1.25);
+
+    // Ceiling: a soft bounce, not instant death.
+    if (birdY < birdR * 0.9) {
+      birdY = birdR * 0.9;
+      vy = math.max(vy, height * 0.12);
+    }
+    if (birdY + birdR * 0.75 > groundY) {
+      _die();
+      return;
+    }
+
+    for (final pipe in pipes) {
+      pipe.x -= speed * dt;
+      if (pipe.amp != 0) {
+        pipe.top = pipe.base + math.sin(time * pipe.oscSpeed + pipe.phase) * pipe.amp;
+      }
+    }
+    pipes.removeWhere((p) => p.x + pipeW < -10);
+
+    final last = pipes.isEmpty ? null : pipes.last;
+    if (last == null || last.x < width - speed * level.spacing) {
+      _spawnPipe();
+    }
+
+    final hitR = birdR * perk.hitbox * 0.88;
+    for (final pipe in pipes) {
+      final topH = pipe.top;
+      final botY = pipe.top + pipe.gap;
+      if (_circleHitsRect(birdX, birdY, hitR, pipe.x, -1000, pipeW, topH + 1000) ||
+          _circleHitsRect(birdX, birdY, hitR, pipe.x, botY, pipeW, height)) {
+        _die();
+        return;
+      }
+
+      if (pipe.hasEgg && !pipe.eggTaken) {
+        var ey = pipe.eggY + math.sin(time * 2 + pipe.eggBob) * height * 0.008;
+        var ex = pipe.x + pipeW / 2;
+        if (perk.magnet) {
+          final d = math.sqrt(math.pow(birdX - ex, 2) + math.pow(birdY - ey, 2));
+          if (d < height * 0.24) {
+            pipe.eggY += (birdY - ey) * dt * 2.2;
+            ex += (birdX - ex) * dt * 1.4;
+          }
+        }
+        final dist = math.sqrt(math.pow(ex - birdX, 2) + math.pow(ey - birdY, 2));
+        if (dist < birdR + height * 0.022) {
+          pipe.eggTaken = true;
+          combo++;
+          comboTimer = 1.6;
+          final value = combo >= 6 ? 3 : (combo >= 3 ? 2 : 1);
+          eggs += value;
+          _burst(ex, ey, 8 + value * 3, const Color(0xFFFDE047), 0.8);
+          _popup(ex, ey, value > 1 ? '+$value x$combo' : '+1', const Color(0xFFFDE047));
+          _emit('egg', {'combo': combo, 'value': value});
+        }
+      }
+
+      if (!pipe.passed && pipe.x + pipeW < birdX - birdR) {
+        pipe.passed = true;
+        passed++;
+        _emit('point', {'passed': passed});
+        _popup(birdX + birdR * 2, birdY - birdR, '+1', Colors.white);
+        if (!endless && passed >= level.pipes) {
+          _clear();
+          return;
+        }
+      }
+    }
+  }
+
+  bool _circleHitsRect(double cx, double cy, double r, double rx, double ry, double rw, double rh) {
+    final nx = cx.clamp(rx, rx + rw);
+    final ny = cy.clamp(ry, ry + rh);
+    final dx = cx - nx, dy = cy - ny;
+    return dx * dx + dy * dy < r * r;
+  }
+
+  void _spawnPipe() {
+    final gap = level.gap * height;
+    final minTop = height * 0.10;
+    final maxTop = height - gap - height * 0.16;
+    final base = minTop + rand.nextDouble() * (maxTop - minTop);
+    final amp = level.moving == 0 ? 0.0 : height * (0.03 + 0.06 * level.moving);
+    final hasEgg = rand.nextDouble() < level.eggChance;
+    final side = rand.nextBool() ? -1 : 1;
+    pipes.add(Pipe(
+      x: width + pipeW,
+      base: base,
+      gap: gap,
+      amp: amp,
+      phase: rand.nextDouble() * math.pi * 2,
+      oscSpeed: 0.7 + rand.nextDouble() * 0.6,
+      hasEgg: hasEgg,
+      eggY: base + gap / 2 + side * gap * 0.29,
+      eggBob: rand.nextDouble() * math.pi * 2,
+    ));
+    if (hasEgg) totalEggs++;
+  }
+
+  void _burst(double x, double y, int n, Color color, double speed) {
+    for (var i = 0; i < n; i++) {
+      final a = rand.nextDouble() * math.pi * 2;
+      final s = (0.06 + rand.nextDouble() * 0.16) * height * speed;
+      particles.add(Particle(
+        x: x,
+        y: y,
+        vx: math.cos(a) * s,
+        vy: math.sin(a) * s,
+        life: 0.35 + rand.nextDouble() * 0.4,
+        max: 0.75,
+        color: color,
+        r: height * (0.004 + rand.nextDouble() * 0.007),
+      ));
+    }
+  }
+
+  void _popup(double x, double y, String text, Color color) {
+    popups.add(Popup(x: x, y: y, text: text, color: color));
+  }
+
+  void _die() {
+    if (phase == GamePhase.dead) return;
+    phase = GamePhase.dead;
+    deadTimer = 0;
+    vy = -height * 0.10;
+    shake = 1;
+    flash = 0.7;
+    hitstop = 0.06;
+    _burst(birdX, birdY, 16, character.color, 1.2);
+    _emit('die', {'passed': passed, 'eggs': eggs, 'totalEggs': totalEggs});
+  }
+
+  void _clear() {
+    phase = GamePhase.cleared;
+    clearTimer = 0;
+    _emit('clear', {'passed': passed, 'eggs': eggs, 'totalEggs': totalEggs});
+  }
+}
