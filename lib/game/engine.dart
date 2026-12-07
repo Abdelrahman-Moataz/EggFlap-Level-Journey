@@ -83,7 +83,9 @@ class EggGame {
   double height = 700;
 
   double get birdX => width * 0.27;
-  double get birdR => height * 0.029;
+  double get birdR => height * 0.0348;   // +20%: the sprite reads at phone size; the
+  // hitbox, shadow, ground clamp and egg radius all derive from this, so they
+  // grow with it instead of leaving a small box under a big bird.
   double get pipeW => width * 0.135;
   double get groundY => height - height * 0.055;
 
