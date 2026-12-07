@@ -248,7 +248,96 @@ class GamePainter extends CustomPainter {
   /// 2 chunky parrot. One constant, so the winner is a one-line change.
   static const int birdStyle = 1;
 
+  /// Low-poly faceted bird, the direction the user picked from his own
+  /// reference images. Flat-shaded triangles, no gradients.
+  static const bool lowPolyBird = true;
+
+  void _tri(Canvas c, Offset a, Offset b, Offset d, Color col) {
+    final p = Path()
+      ..moveTo(a.dx, a.dy)
+      ..lineTo(b.dx, b.dy)
+      ..lineTo(d.dx, d.dy)
+      ..close();
+    c.drawPath(p, Paint()..color = col);
+  }
+
+  void _birdLowPoly(Canvas canvas, double w, double h) {
+    final r = game.birdR;
+    final base = game.character.color;
+    final light = Color.lerp(base, Colors.white, 0.55)!;
+    final mid = Color.lerp(base, Colors.white, 0.22)!;
+    final shade = Color.lerp(base, Colors.black, 0.18)!;
+    final deep = Color.lerp(base, Colors.black, 0.42)!;
+    final groundY = game.groundY;
+    final lift = ((groundY - game.birdY) / (h * 0.55)).clamp(0.0, 1.0);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(game.birdX, groundY + h * 0.004),
+        width: r * (2.0 - lift * 0.7),
+        height: r * 0.30,
+      ),
+      Paint()..color = Colors.black.withValues(alpha: 0.20 * (1 - lift)),
+    );
+
+    canvas.save();
+    canvas.translate(game.birdX, game.birdY);
+    canvas.rotate(game.rot);
+    final flap = game.wingT.clamp(0.0, 1.0);
+    canvas.scale(1 + flap * 0.07, 1 - flap * 0.06);
+
+    _tri(canvas, Offset(-0.95 * r, -0.05 * r), Offset(-1.75 * r, -0.48 * r),
+        Offset(-1.30 * r, 0.02 * r), deep);
+    _tri(canvas, Offset(-0.95 * r, 0.02 * r), Offset(-1.55 * r, 0.42 * r),
+        Offset(-0.90 * r, 0.28 * r), shade);
+
+    final p0 = Offset(-1.02 * r, 0.02 * r);
+    final p1 = Offset(-0.58 * r, -0.66 * r);
+    final p2 = Offset(0.22 * r, -0.86 * r);
+    final p3 = Offset(0.92 * r, -0.40 * r);
+    final p4 = Offset(0.86 * r, 0.28 * r);
+    final p5 = Offset(0.06 * r, 0.74 * r);
+    final p6 = Offset(-0.62 * r, 0.52 * r);
+    _tri(canvas, p1, p2, p3, mid);
+    _tri(canvas, p0, p1, p3, light);
+    _tri(canvas, p0, p3, p4, base);
+    _tri(canvas, p0, p4, p6, shade);
+    _tri(canvas, p4, p5, p6, deep);
+    _tri(canvas, p0, p1, p2, light);
+
+    final h0 = Offset(0.48 * r, -0.74 * r);
+    final h1 = Offset(1.10 * r, -0.52 * r);
+    final h2 = Offset(1.02 * r, 0.02 * r);
+    final h3 = Offset(0.52 * r, -0.10 * r);
+    _tri(canvas, h0, h1, h2, light);
+    _tri(canvas, h0, h2, h3, mid);
+
+    _tri(canvas, Offset(0.98 * r, -0.20 * r), Offset(1.62 * r, -0.02 * r),
+        Offset(0.96 * r, 0.06 * r), const Color(0xFFE8722C));
+    _tri(canvas, Offset(0.96 * r, 0.06 * r), Offset(1.62 * r, -0.02 * r),
+        Offset(0.92 * r, 0.22 * r), const Color(0xFFC1461B));
+
+    _tri(canvas, Offset(0.62 * r, -0.50 * r), Offset(0.92 * r, -0.58 * r),
+        Offset(0.80 * r, -0.26 * r), Colors.white);
+    _tri(canvas, Offset(0.72 * r, -0.47 * r), Offset(0.88 * r, -0.50 * r),
+        Offset(0.80 * r, -0.32 * r), const Color(0xFF35C6D6));
+
+    final wingAngle = flap > 0 ? -0.95 + (1 - flap) * 0.95 : math.sin(game.wingT * 2) * 0.06;
+    canvas.save();
+    canvas.translate(-0.05 * r, -0.10 * r);
+    canvas.rotate(wingAngle);
+    _tri(canvas, Offset.zero, Offset(-1.02 * r, -0.02 * r), Offset(-0.22 * r, 0.26 * r), light);
+    _tri(canvas, Offset.zero, Offset(-0.82 * r, 0.24 * r), Offset(-0.12 * r, 0.40 * r), mid);
+    _tri(canvas, Offset.zero, Offset(-0.50 * r, 0.44 * r), Offset(0.00 * r, 0.46 * r), shade);
+    canvas.restore();
+
+    canvas.restore();
+  }
+
   void _bird(Canvas canvas, double w, double h) {
+    if (lowPolyBird) {
+      _birdLowPoly(canvas, w, h);
+      return;
+    }
     final r = game.birdR;
     final base = game.character.color;
     final dark = Color.lerp(base, Colors.black, 0.30)!;
