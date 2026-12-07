@@ -502,11 +502,13 @@ class GamePainter extends CustomPainter {
       canvas.restore();
     }
 
-    // Wings first, body on top: the wing roots stay hidden under the body at
-    // every angle, so the cut edge never shows.
-    wing(BirdSprites.wingL!, BirdSprites.pivotLX, BirdSprites.pivotLY, ang);
-    wing(BirdSprites.wingR!, BirdSprites.pivotRX, BirdSprites.pivotRY, -ang);
+    // Far wing behind the body, near wing in front of it: both have to sweep,
+    // or the near one looks pinned. The near wing is cut on a circle around its
+    // shoulder and the shoulder patch is drawn over that circle, so the root
+    // reads as a fixed joint instead of a cut edge.
+    wing(BirdSprites.wingL!, BirdSprites.pivotLX, BirdSprites.pivotLY, -ang);
     canvas.drawImageRect(body, src, dst, paint);
+    wing(BirdSprites.wingR!, BirdSprites.pivotRX, BirdSprites.pivotRY, ang);
     canvas.restore();
   }
 
