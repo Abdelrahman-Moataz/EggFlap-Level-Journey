@@ -128,9 +128,9 @@ class GamePainter extends CustomPainter {
     final scroll = game.scrollPx;
     // Far to near. A nearer layer takes more of the world's scroll, so the
     // depth reads as depth instead of one flat sheet moving past.
-    _hillLayer(canvas, w, h, theme.hillDark, h * 0.63, h * 0.075, scroll * 0.07, 0.70, 0.28);
-    _hillLayer(canvas, w, h, theme.hillDark, h * 0.72, h * 0.055, scroll * 0.16, 1.00, 0.55);
-    _hillLayer(canvas, w, h, theme.hill, h * 0.82, h * 0.045, scroll * 0.30, 1.35, 0.85);
+    _hillLayer(canvas, w, h, theme.hillDark, h * 0.63, h * 0.075, scroll * 0.02, 0.70, 0.28);
+    _hillLayer(canvas, w, h, theme.hillDark, h * 0.72, h * 0.055, scroll * 0.05, 1.00, 0.55);
+    _hillLayer(canvas, w, h, theme.hill, h * 0.82, h * 0.045, scroll * 0.10, 1.35, 0.85);
   }
 
   void _hillLayer(Canvas canvas, double w, double h, Color color, double baseY, double amp, double offsetPx, double freq, double alpha) {
@@ -281,6 +281,30 @@ class GamePainter extends CustomPainter {
 
   static const bool birdSilhouetteTest = false;
 
+  /// The bird's silhouette, traced as one closed outline in units of the bird
+  /// radius, facing right. A single outline is what makes it read as a bird at
+  /// 40 px: rounded head, short beak, tapered body, small fan tail. The facets
+  /// are painted inside it, so the shape never depends on the shading.
+  static const List<Offset> _birdOutline = [
+    Offset(1.34, -0.44), // beak tip
+    Offset(0.94, -0.58), // beak top
+    Offset(0.72, -0.78), // brow
+    Offset(0.52, -0.80), // crown
+    Offset(0.34, -0.68), // back of head
+    Offset(0.26, -0.48), // neck
+    Offset(-0.30, -0.42), // back
+    Offset(-0.60, -0.28), // tail root, top
+    Offset(-1.06, -0.42), // upper tail feather
+    Offset(-0.98, -0.10), // tail notch
+    Offset(-1.12, 0.24), // lower tail feather
+    Offset(-0.56, 0.22), // tail root, bottom
+    Offset(-0.20, 0.42), // belly
+    Offset(0.30, 0.40), // lower chest
+    Offset(0.62, 0.14), // chest
+    Offset(0.80, -0.10), // throat
+    Offset(0.96, -0.34), // beak base, below
+  ];
+
   void _birdLowPoly(Canvas canvas, double w, double h) {
     final r = game.birdR;
     final base = game.character.color;
@@ -311,61 +335,78 @@ class GamePainter extends CustomPainter {
     final flap = game.wingT.clamp(0.0, 1.0);
     canvas.scale(1 + flap * 0.06, 1 - flap * 0.05);
 
-    // --- tail: three short blades fanning back
-    _tri(canvas, Offset(-0.98 * r, 0.02 * r), Offset(-1.46 * r, -0.26 * r),
-        Offset(-1.02 * r, -0.10 * r), c(shade));
-    _tri(canvas, Offset(-0.98 * r, 0.04 * r), Offset(-1.52 * r, 0.04 * r),
-        Offset(-0.98 * r, -0.04 * r), c(mid));
-    _tri(canvas, Offset(-0.98 * r, 0.06 * r), Offset(-1.42 * r, 0.34 * r),
-        Offset(-0.96 * r, 0.20 * r), c(deep));
+    Offset pt(Offset o) => Offset(o.dx * r, o.dy * r);
+    final outline = Path()..addPolygon([for (final o in _birdOutline) pt(o)], true);
 
-    // --- body: teardrop, wide chest tapering to the tail
-    final b0 = Offset(-1.00 * r, 0.02 * r); // tail base
-    final b1 = Offset(-0.42 * r, -0.52 * r); // upper back
-    final b2 = Offset(0.22 * r, -0.60 * r); // shoulder
-    final b3 = Offset(0.74 * r, -0.10 * r); // chest
-    final b4 = Offset(0.52 * r, 0.44 * r); // lower chest
-    final b5 = Offset(-0.18 * r, 0.62 * r); // belly
-    final b6 = Offset(-0.78 * r, 0.40 * r); // lower back
-    _tri(canvas, b0, b1, b2, c(lit)); // lit top plane
-    _tri(canvas, b2, b3, b4, c(mid)); // chest plane
-    _tri(canvas, b0, b2, b4, c(light)); // flank plane
-    _tri(canvas, b0, b4, b6, c(shade)); // rear flank
-    _tri(canvas, b4, b5, b6, c(deep)); // belly underside
+    // Base fill, then flat facets clipped to the outline, then the low-poly edge.
+    canvas.drawPath(outline, Paint()..color = c(mid));
 
-    // --- head: a clean rounded wedge above and ahead of the chest
-    final h0 = Offset(0.52 * r, -0.86 * r); // crown
-    final h1 = Offset(0.98 * r, -0.72 * r); // brow
-    final h2 = Offset(1.02 * r, -0.26 * r); // jaw
-    final h3 = Offset(0.58 * r, -0.16 * r); // throat join
-    final h4 = Offset(0.44 * r, -0.56 * r); // back of head
-    _tri(canvas, h0, h1, h4, c(lit));
-    _tri(canvas, h1, h2, h3, c(mid));
-    _tri(canvas, h1, h3, h4, c(light));
+    canvas.save();
+    canvas.clipPath(outline);
 
-    // --- beak: short cone attached to the face
-    _tri(canvas, Offset(1.00 * r, -0.46 * r), Offset(1.44 * r, -0.36 * r),
-        Offset(1.00 * r, -0.28 * r), c(sil ? Colors.black : const Color(0xFFF08A3C)));
-    _tri(canvas, Offset(1.00 * r, -0.28 * r), Offset(1.44 * r, -0.36 * r),
-        Offset(0.98 * r, -0.18 * r), c(sil ? Colors.black : const Color(0xFFC9541F)));
+    // head
+    _tri(canvas, pt(const Offset(0.72, -0.78)), pt(const Offset(0.52, -0.80)),
+        pt(const Offset(0.60, -0.54)), c(lit));
+    _tri(canvas, pt(const Offset(0.52, -0.80)), pt(const Offset(0.34, -0.68)),
+        pt(const Offset(0.52, -0.44)), c(light));
+    _tri(canvas, pt(const Offset(0.60, -0.54)), pt(const Offset(0.80, -0.10)),
+        pt(const Offset(0.96, -0.34)), c(mid));
+    // body
+    _tri(canvas, pt(const Offset(0.26, -0.48)), pt(const Offset(-0.30, -0.42)),
+        pt(const Offset(-0.12, -0.06)), c(lit));
+    _tri(canvas, pt(const Offset(0.26, -0.48)), pt(const Offset(-0.12, -0.06)),
+        pt(const Offset(0.30, 0.06)), c(light));
+    _tri(canvas, pt(const Offset(0.30, 0.06)), pt(const Offset(0.62, 0.14)),
+        pt(const Offset(0.30, 0.40)), c(mid));
+    _tri(canvas, pt(const Offset(-0.12, -0.06)), pt(const Offset(0.30, 0.06)),
+        pt(const Offset(0.30, 0.40)), c(shade));
+    _tri(canvas, pt(const Offset(-0.12, -0.06)), pt(const Offset(0.30, 0.40)),
+        pt(const Offset(-0.20, 0.42)), c(deep));
+    _tri(canvas, pt(const Offset(-0.30, -0.42)), pt(const Offset(-0.12, -0.06)),
+        pt(const Offset(-0.20, 0.42)), c(shade));
+    // tail
+    _tri(canvas, pt(const Offset(-0.60, -0.28)), pt(const Offset(-1.06, -0.42)),
+        pt(const Offset(-0.98, -0.10)), c(shade));
+    _tri(canvas, pt(const Offset(-0.56, 0.22)), pt(const Offset(-1.12, 0.24)),
+        pt(const Offset(-0.98, -0.10)), c(deep));
 
-    // --- eye: small dark facet with a bright glint
-    _tri(canvas, Offset(0.84 * r, -0.66 * r), Offset(0.96 * r, -0.62 * r),
-        Offset(0.86 * r, -0.50 * r), c(sil ? Colors.black : const Color(0xFF1F2937)));
+    // beak: two facets, warm on top and darker below
+    final beakTop = sil ? Colors.black : const Color(0xFFF79A3E);
+    final beakLow = sil ? Colors.black : const Color(0xFFC9541F);
+    _tri(canvas, pt(const Offset(1.34, -0.44)), pt(const Offset(0.94, -0.58)),
+        pt(const Offset(0.96, -0.34)), beakTop);
+    _tri(canvas, pt(const Offset(1.34, -0.44)), pt(const Offset(0.96, -0.34)),
+        pt(const Offset(0.80, -0.10)), beakLow);
+    canvas.restore();
+
+    // low-poly edge, drawn on the outline only
     if (!sil) {
-      _tri(canvas, Offset(0.86 * r, -0.63 * r), Offset(0.90 * r, -0.61 * r),
-          Offset(0.87 * r, -0.57 * r), const Color(0xFF7FE3EF));
+      canvas.drawPath(
+        outline,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * 0.05
+          ..color = Color.lerp(base, Colors.black, 0.30)!,
+      );
     }
 
-    // --- wing: one swept plane, pivoting on the shoulder
+    // eye: a dark facet with a bright glint
+    _tri(canvas, pt(const Offset(0.66, -0.62)), pt(const Offset(0.80, -0.60)),
+        pt(const Offset(0.68, -0.46)), c(sil ? Colors.black : const Color(0xFF1F2937)));
+    if (!sil) {
+      _tri(canvas, pt(const Offset(0.69, -0.60)), pt(const Offset(0.74, -0.585)),
+          pt(const Offset(0.70, -0.53)), const Color(0xFF7FE3EF));
+    }
+
+    // wing: one swept plane pivoting on the shoulder
     final wingAngle = flap > 0 ? -0.55 + (1 - flap) * 0.75 : math.sin(game.wingT * 2) * 0.05;
     canvas.save();
-    canvas.translate(0.02 * r, -0.24 * r);
+    canvas.translate(0.02 * r, -0.30 * r);
     canvas.rotate(wingAngle);
-    _tri(canvas, Offset(0.10 * r, 0.06 * r), Offset(-1.06 * r, 0.20 * r),
-        Offset(-0.10 * r, 0.34 * r), c(light));
-    _tri(canvas, Offset(0.06 * r, 0.10 * r), Offset(-0.92 * r, 0.44 * r),
-        Offset(-0.06 * r, 0.40 * r), c(shade));
+    _tri(canvas, Offset(0.02 * r, 0.04 * r), Offset(-0.32 * r, -0.60 * r),
+        Offset(-0.52 * r, 0.00 * r), c(light));
+    _tri(canvas, Offset(-0.32 * r, -0.60 * r), Offset(-0.80 * r, -0.28 * r),
+        Offset(-0.52 * r, 0.00 * r), c(shade));
     canvas.restore();
 
     canvas.restore();
