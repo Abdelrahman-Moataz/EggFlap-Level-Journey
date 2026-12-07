@@ -109,17 +109,6 @@ class GamePainter extends CustomPainter {
       // Moon with a bite taken out of it.
       canvas.drawCircle(Offset(w * 0.78, h * 0.14), h * 0.045, Paint()..color = const Color(0xFFFEF3C7));
       canvas.drawCircle(Offset(w * 0.80, h * 0.128), h * 0.042, Paint()..color = theme.skyTop);
-    } else {
-      final paint = Paint()..color = Colors.white.withValues(alpha: 0.75);
-      final cloudPath = Path();
-      for (final c in game.clouds) {
-        final r = h * 0.05 * c.s;
-        cloudPath
-          ..addOval(Rect.fromCircle(center: Offset(c.x, c.y), radius: r))
-          ..addOval(Rect.fromCircle(center: Offset(c.x + r * 0.9, c.y + r * 0.1), radius: r * 0.75))
-          ..addOval(Rect.fromCircle(center: Offset(c.x - r * 0.9, c.y + r * 0.15), radius: r * 0.65));
-      }
-      canvas.drawPath(cloudPath, paint);
     }
   }
 
