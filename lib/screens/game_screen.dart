@@ -9,6 +9,7 @@ import '../game/engine.dart';
 import '../game/painter.dart';
 import '../models.dart';
 import '../save_game.dart';
+import '../widgets/fps_overlay.dart';
 import '../widgets/ui.dart';
 
 /// The play screen: canvas + HUD + the ready/dead/clear/pause overlays.
@@ -36,6 +37,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   Duration _last = Duration.zero;
 
   bool _paused = false;
+  bool _fpsOn = false;
   bool _showDead = false;
   bool _showClear = false;
   bool _showReady = true;
@@ -177,6 +179,12 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
               if (_showDead) _deadOverlay(),
               if (_showClear) _clearOverlay(),
               if (_paused) _pauseOverlay(),
+              if (_fpsOn)
+                Positioned(
+                  right: 12,
+                  bottom: 74,
+                  child: const FpsOverlay(),
+                ),
             ],
           ),
         );
@@ -419,6 +427,15 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       const Text('PAUSED', style: TextStyle(fontFamily: 'Fredoka', fontSize: 28, color: kInk)),
       const SizedBox(height: 16),
       GameButton(label: 'RESUME', onTap: () => setState(() => _paused = false)),
+      const SizedBox(height: 6),
+      GameButton(
+        label: _fpsOn ? 'FPS COUNTER: ON' : 'FPS COUNTER: OFF',
+        height: 46,
+        fontSize: 14,
+        color: _fpsOn ? const Color(0xFFFDE047) : Colors.white,
+        textColor: kInk,
+        onTap: () => setState(() => _fpsOn = !_fpsOn),
+      ),
       const SizedBox(height: 6),
       GameButton(
         label: 'QUIT',
