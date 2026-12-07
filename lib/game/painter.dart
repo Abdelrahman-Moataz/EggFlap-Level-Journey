@@ -194,6 +194,7 @@ class GamePainter extends CustomPainter {
   }
 
   void _egg(Canvas canvas, double x, double y, double r) {
+    final glow = 0.55 + 0.45 * math.sin(game.time * 3);
     final glowRect = Rect.fromCenter(center: Offset(x, y), width: r * 2.4, height: r * 2.9);
     canvas.drawOval(
       glowRect,

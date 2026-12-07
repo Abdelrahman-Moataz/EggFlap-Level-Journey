@@ -40,7 +40,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   bool _fpsOn = false;
   bool _showDead = false;
   bool _showClear = false;
-  bool _showHint = true;
+  bool _showReady = true;
   int _stars = 0;
   int _bonus = 0;
   int _best = 0;
@@ -61,9 +61,6 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     game.onEvent = _onEvent;
     _ticker = createTicker(_tick)..start();
     Sfx.instance.init();
-    // The run is live the moment the screen opens: no ready card to dismiss.
-    game.beginNow();
-    _hideHintLater();
   }
 
   @override
@@ -86,6 +83,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         Sfx.instance.play('flap');
         break;
       case 'start':
+        setState(() => _showReady = false);
         if (!widget.state.save.seenTutorial) {
           widget.state.save.seenTutorial = true;
           widget.state.save.save();
@@ -150,27 +148,18 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   }
 
   void _tap() {
-    if (_showHint) setState(() => _showHint = false);
     if (_paused || _showDead || _showClear) return;
     game.flap();
-  }
-
-  void _hideHintLater() {
-    Timer(const Duration(milliseconds: 2600), () {
-      if (mounted && _showHint) setState(() => _showHint = false);
-    });
   }
 
   void _restart() {
     setState(() {
       _showDead = false;
       _showClear = false;
-      _showHint = true;
+      _showReady = true;
       _paused = false;
       game.reset();
     });
-    game.beginNow();
-    _hideHintLater();
   }
 
   @override
@@ -186,7 +175,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
             children: [
               Positioned.fill(child: CustomPaint(painter: GamePainter(game))),
               _hud(size),
-              if (_showHint) _tapHint(),
+              if (_showReady) _readyOverlay(),
               if (_showDead) _deadOverlay(),
               if (_showClear) _clearOverlay(),
               if (_paused) _pauseOverlay(),
@@ -332,47 +321,41 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     );
   }
 
-  Widget _tapHint() {
-    final text = widget.state.save.seenTutorial
-        ? 'TAP TO FLAP'
-        : 'TAP TO FLAP  -  SLIP THROUGH THE GAPS';
-    return Positioned(
-      top: 118,
-      left: 0,
-      right: 0,
-      child: IgnorePointer(
-        child: AnimatedOpacity(
-          opacity: _showHint ? 1 : 0,
-          duration: const Duration(milliseconds: 450),
-          child: Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.26),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.touch_app_rounded, size: 15, color: Colors.white),
-                  const SizedBox(width: 6),
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      fontFamily: 'Fredoka',
-                      fontSize: 11,
-                      letterSpacing: 1.2,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+  Widget _readyOverlay() {
+    final isDaily = widget.daily;
+    final title = _endless
+        ? 'How far can you fly?'
+        : isDaily
+            ? "Today's run"
+            : widget.level.theme.name;
+    final kicker = _endless
+        ? 'ENDLESS MODE'
+        : isDaily
+            ? 'DAILY CHALLENGE · ${widget.level.pipes} PIPES'
+            : 'LEVEL ${widget.level.id} · ${widget.level.label} · ${widget.level.pipes} PIPES';
+    return _overlayCard([
+      Text(kicker, style: const TextStyle(fontSize: 10, letterSpacing: 2.5, fontWeight: FontWeight.w700, color: kSkyBottom)),
+      const SizedBox(height: 6),
+      Text(title, style: const TextStyle(fontFamily: 'Fredoka', fontSize: 28, color: kInk)),
+      const SizedBox(height: 8),
+      Text(
+        widget.state.save.seenTutorial
+            ? 'Tap anywhere to fly.'
+            : 'Tap anywhere to fly. Slip through the gaps and grab the eggs.',
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
       ),
-    );
+      if (widget.level.idea.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Text(
+          widget.level.idea,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: kSkyBottom.withValues(alpha: 0.9)),
+        ),
+      ],
+      const SizedBox(height: 14),
+      const Icon(Icons.touch_app_rounded, size: 34, color: kSkyBottom),
+    ]);
   }
 
   Widget _deadOverlay() {
