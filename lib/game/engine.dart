@@ -90,6 +90,11 @@ class EggGame {
   GamePhase phase = GamePhase.ready;
   double time = 0;
   double bgScroll = 0;
+
+  /// How far the world has scrolled, in logical pixels. Every layer in the
+  /// painter moves at a fraction of this, which is what makes the parallax
+  /// line up with the pipes instead of racing past them.
+  double scrollPx = 0;
   double windT = 0;
   double wingT = 0;
 
@@ -196,7 +201,11 @@ class EggGame {
       return;
     }
     time += dt;
-    bgScroll += dt * 0.5;
+    // The world scrolls at the pipe speed, a little slower while waiting on
+    // the ready card so the scene stays calm before a run starts.
+    final scrollSpeed = level.speed * width * (phase == GamePhase.ready ? 0.55 : 1.0);
+    scrollPx += scrollSpeed * dt;
+    bgScroll = scrollPx / math.max(1.0, width);
     windT += dt;
     wingT = math.max(0, wingT - dt);
     if (shake > 0) shake = math.max(0, shake - dt * 3.2);
@@ -207,7 +216,7 @@ class EggGame {
     }
 
     for (final c in clouds) {
-      c.x -= c.sp * dt * 30;
+      c.x -= c.sp * dt * 14;
       if (c.x < -60) {
         c.x = width + 60;
         c.y = height * (0.05 + rand.nextDouble() * 0.55);

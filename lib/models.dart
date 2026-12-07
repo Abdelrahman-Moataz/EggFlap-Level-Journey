@@ -84,6 +84,8 @@ class LevelConfig {
     required this.moving,
     required this.wind,
     this.daily = false,
+    this.label = 'MEDIUM',
+    this.idea = '',
   });
 
   final int id; // 1..30, or 0 for endless/daily
@@ -96,23 +98,78 @@ class LevelConfig {
   final double moving; // 0..1 how much pipes move up and down
   final double wind; // 0..1 strength of the wind in world 3
   final bool daily;
+  final String label; // EASY / MEDIUM / HARD, shown to the player
+  final String idea; // the one thing this level is about
 
   static const int totalLevels = 30;
 
+  /// The three tiers are authored by hand, not derived from one formula.
+  /// Each world has its own base speed, gap and spacing, and every level
+  /// inside it takes one small step from the one before, so level 7 and
+  /// level 8 feel like different levels instead of a few percent faster.
   factory LevelConfig.forLevel(int id) {
-    final t = (id - 1) / (totalLevels - 1); // 0..1 difficulty ramp
-    final world = math.min(3, ((id - 1) ~/ 10) + 1);
-    return LevelConfig(
-      id: id,
-      world: world,
-      speed: 0.44 + 0.40 * t,
-      gap: 0.305 - 0.115 * t,
-      pipes: (5 + 10 * t).round(),
-      spacing: 1.20 - 0.22 * t,
-      eggChance: 0.82,
-      moving: id >= 12 ? ((id - 11) / 14).clamp(0.0, 1.0) : 0,
-      wind: id >= 22 ? ((id - 21) / 9).clamp(0.0, 1.0) : 0,
-    );
+    final level = id.clamp(1, totalLevels);
+    final world = math.min(3, ((level - 1) ~/ 10) + 1);
+    final step = (level - 1) % 10; // 0..9 inside the world
+    final t = step / 9.0;
+
+    switch (world) {
+      case 1: // EASY - teaches the game, no tricks
+        return LevelConfig(
+          id: level,
+          world: 1,
+          speed: 0.28 + 0.10 * t,
+          gap: 0.34 - 0.04 * t,
+          pipes: 5 + (step * 0.5).round(),
+          spacing: 1.45 - 0.20 * t,
+          eggChance: 0.90,
+          moving: 0,
+          wind: 0,
+          label: 'EASY',
+          idea: step == 0
+              ? 'Tap to flap. That is the whole game.'
+              : step < 4
+                  ? 'Wide gaps, room to find your rhythm'
+                  : 'A little quicker, still forgiving',
+        );
+      case 2: // MEDIUM - the pipes start moving
+        return LevelConfig(
+          id: level,
+          world: 2,
+          speed: 0.40 + 0.10 * t,
+          gap: 0.28 - 0.04 * t,
+          pipes: 8 + (step * 0.4).round(),
+          spacing: 1.25 - 0.20 * t,
+          eggChance: 0.80,
+          moving: level >= 13 ? (0.35 + 0.45 * t) : 0,
+          wind: level >= 19 ? 0.25 + 0.2 * t : 0,
+          label: 'MEDIUM',
+          idea: level < 13
+              ? 'Tighter gaps, faster pipes'
+              : level < 19
+                  ? 'The pipes drift now - lead your flap'
+                  : 'Wind starts pushing you around',
+        );
+      default: // HARD - everything at once
+        final tightPair = level == 25 || level == 27;
+        return LevelConfig(
+          id: level,
+          world: 3,
+          speed: (level == 30 ? 0.68 : 0.52 + 0.10 * t),
+          gap: (level == 30 ? 0.175 : (tightPair ? 0.19 : 0.22 - 0.04 * t)),
+          pipes: level == 30 ? 15 : 10 + (step * 0.4).round(),
+          spacing: (tightPair ? 0.80 : 1.05 - 0.20 * t),
+          eggChance: 0.75,
+          moving: 0.60 + 0.40 * t,
+          wind: level >= 23 ? 0.30 + 0.50 * t : 0.2,
+          label: 'HARD',
+          idea: level == 30
+              ? 'The last one: long, fast and narrow'
+              : tightPair
+                  ? 'Tight pairs - two pipes, almost no air'
+                  : 'Drifting pipes and wind together',
+        );
+    }
   }
 
   /// Endless mode: fixed medium difficulty, no finish line.

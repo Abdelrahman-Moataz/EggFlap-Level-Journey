@@ -257,3 +257,68 @@ class PortfolioBadge extends StatelessWidget {
     );
   }
 }
+
+
+/// The studio credit. Kept as its own widget and driven by the constants in
+/// brand.dart, so the link is a one-line change.
+class LookersHubBadge extends StatelessWidget {
+  const LookersHubBadge({super.key, this.compact = false});
+
+  final bool compact;
+
+  Future<void> _open() async {
+    await launchUrl(Uri.parse(kLookersHubUrl), mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: _open,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16, vertical: compact ? 8 : 11),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0F172A), Color(0xFF334155)],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.22), blurRadius: 12, offset: const Offset(0, 6))],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: compact ? 26 : 34,
+              height: compact ? 26 : 34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.14),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+              ),
+              child: Center(
+                child: Text('LH',
+                    style: TextStyle(fontFamily: 'Fredoka', color: Colors.white, fontSize: compact ? 10 : 12)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(kLookersHubName,
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: compact ? 12 : 14)),
+                Text(
+                  compact ? 'Studio' : 'Games, prompts and experiments',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: compact ? 10 : 11, letterSpacing: 0.6),
+                ),
+              ],
+            ),
+            const SizedBox(width: 10),
+            Icon(Icons.arrow_outward_rounded, color: Colors.white.withValues(alpha: 0.8), size: compact ? 16 : 18),
+          ],
+        ),
+      ),
+    );
+  }
+}

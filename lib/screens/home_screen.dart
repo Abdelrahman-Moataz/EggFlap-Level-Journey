@@ -137,6 +137,8 @@ class HomeScreen extends StatelessWidget {
                           const SizedBox(height: 18),
                           const PortfolioBadge(),
                           const SizedBox(height: 8),
+                          const LookersHubBadge(),
+                          const SizedBox(height: 12),
                           Text(
                             save.endlessBest > 0
                                 ? 'Endless best: ${save.endlessBest} pipes'

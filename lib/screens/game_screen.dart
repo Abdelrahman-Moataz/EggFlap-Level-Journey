@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../audio.dart';
 import '../brand.dart';
@@ -238,8 +239,58 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                 ),
               ),
             ),
+            const Spacer(),
+            Align(
+              alignment: Alignment.bottomLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Opacity(
+                  opacity: 0.72,
+                  child: Text(
+                    kLookersHubName.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 9,
+                      letterSpacing: 2.2,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      shadows: [Shadow(color: Colors.black45, blurRadius: 4, offset: Offset(0, 1))],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// The quiet studio line on the result cards - the screen a player sees
+  /// after every single run.
+  Widget _brandLine() {
+    return GestureDetector(
+      onTap: () => launchUrl(Uri.parse(kLookersHubUrl), mode: LaunchMode.externalApplication),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 18,
+            height: 18,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(colors: [Color(0xFF0F172A), Color(0xFF334155)]),
+            ),
+            child: const Center(
+              child: Text('LH', style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.w700)),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            kLookersHubLabel,
+            style: const TextStyle(fontSize: 11, letterSpacing: 0.4, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+          ),
+        ],
       ),
     );
   }
@@ -273,7 +324,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         ? 'ENDLESS MODE'
         : isDaily
             ? 'DAILY CHALLENGE · ${widget.level.pipes} PIPES'
-            : 'LEVEL ${widget.level.id} · ${widget.level.pipes} PIPES';
+            : 'LEVEL ${widget.level.id} · ${widget.level.label} · ${widget.level.pipes} PIPES';
     return _overlayCard([
       Text(kicker, style: const TextStyle(fontSize: 10, letterSpacing: 2.5, fontWeight: FontWeight.w700, color: kSkyBottom)),
       const SizedBox(height: 6),
@@ -286,6 +337,14 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         textAlign: TextAlign.center,
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
       ),
+      if (widget.level.idea.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Text(
+          widget.level.idea,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: kSkyBottom.withValues(alpha: 0.9)),
+        ),
+      ],
       const SizedBox(height: 14),
       const Icon(Icons.touch_app_rounded, size: 34, color: kSkyBottom),
     ]);
@@ -300,7 +359,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       _resultRow('Eggs', '${game.eggs}'),
       const SizedBox(height: 8),
       _resultRow('Best here', '$_best'),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
+      _brandLine(),
+      const SizedBox(height: 12),
       GameButton(label: 'RETRY', onTap: _restart),
       const SizedBox(height: 6),
       GameButton(
@@ -323,7 +384,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       _resultRow('Eggs earned', '${game.eggs}'),
       const SizedBox(height: 8),
       _resultRow(widget.daily ? 'Daily bonus' : 'Bonus', '+$_bonus'),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
+      _brandLine(),
+      const SizedBox(height: 12),
       if (widget.levelId != null && widget.levelId! < LevelConfig.totalLevels)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),

@@ -32,7 +32,7 @@ class GamePainter extends CustomPainter {
     _pipes(canvas, w, h);
     _ground(canvas, w, h);
     _particles(canvas);
-    _bird(canvas);
+    _bird(canvas, w, h);
     _popups(canvas);
 
     if (game.flash > 0) {
@@ -70,6 +70,24 @@ class GamePainter extends CustomPainter {
           colors: [theme.skyTop, theme.skyBottom],
         ).createShader(rect),
     );
+
+    // A slow, soft light that drifts across the sky. It never repeats within a
+    // run, so the background reads as alive without anything racing past.
+    if (!theme.night) {
+      final t = game.scrollPx * 0.004;
+      final cx = w * (0.72 + 0.10 * math.sin(t * 0.35));
+      final cy = h * (0.14 + 0.05 * math.cos(t * 0.22));
+      final radius = w * 0.62;
+      canvas.drawCircle(
+        Offset(cx, cy),
+        radius,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0.0)],
+            stops: const [0, 1],
+          ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: radius)),
+      );
+    }
   }
 
   void _scenery(Canvas canvas, double w, double h) {
@@ -95,16 +113,22 @@ class GamePainter extends CustomPainter {
 
   void _hills(Canvas canvas, double w, double h) {
     final theme = game.theme;
-    _hillLayer(canvas, w, h, theme.hillDark, h * 0.70, h * 0.055, game.bgScroll * 0.35, 1.0, 0.55);
-    _hillLayer(canvas, w, h, theme.hill, h * 0.80, h * 0.045, game.bgScroll * 0.9, 1.35, 0.85);
+    final scroll = game.scrollPx;
+    // Far to near. A nearer layer takes more of the world's scroll, so the
+    // depth reads as depth instead of one flat sheet moving past.
+    _hillLayer(canvas, w, h, theme.hillDark, h * 0.63, h * 0.075, scroll * 0.07, 0.70, 0.28);
+    _hillLayer(canvas, w, h, theme.hillDark, h * 0.72, h * 0.055, scroll * 0.16, 1.00, 0.55);
+    _hillLayer(canvas, w, h, theme.hill, h * 0.82, h * 0.045, scroll * 0.30, 1.35, 0.85);
   }
 
-  void _hillLayer(Canvas canvas, double w, double h, Color color, double baseY, double amp, double phase, double freq, double alpha) {
+  void _hillLayer(Canvas canvas, double w, double h, Color color, double baseY, double amp, double offsetPx, double freq, double alpha) {
     final path = Path()..moveTo(-20, h + 20);
+    final off = offsetPx % 20000;
     for (var x = -20.0; x <= w + 20; x += 6) {
+      final xx = x + off;
       final y = baseY +
-          math.sin(x * 0.010 * freq + phase) * amp +
-          math.sin(x * 0.027 * freq + phase * 1.7) * amp * 0.45;
+          math.sin(xx * 0.010 * freq) * amp +
+          math.sin(xx * 0.027 * freq) * amp * 0.45;
       path.lineTo(x, y);
     }
     path
@@ -187,7 +211,7 @@ class GamePainter extends CustomPainter {
     final groundH = h * 0.055;
     canvas.drawRect(Rect.fromLTWH(0, h - groundH, w, groundH), Paint()..color = theme.ground);
     final stripe = Paint()..color = Colors.white.withValues(alpha: 0.18);
-    final offset = (game.time * 60) % 24;
+    final offset = game.scrollPx % 24;
     for (var x = -24.0; x < w + 24; x += 24) {
       canvas.drawRect(Rect.fromLTWH(x - offset, h - groundH, 12, groundH), stripe);
     }
@@ -220,71 +244,196 @@ class GamePainter extends CustomPainter {
     }
   }
 
-  void _bird(Canvas canvas) {
+  /// Bird variants, drawn to compare: 0 round chick, 1 sleek flyer,
+  /// 2 chunky parrot. One constant, so the winner is a one-line change.
+  static const int birdStyle = 1;
+
+  void _bird(Canvas canvas, double w, double h) {
     final r = game.birdR;
+    final base = game.character.color;
+    final dark = Color.lerp(base, Colors.black, 0.30)!;
+    final light = Color.lerp(base, Colors.white, 0.55)!;
+    final dead = game.phase == GamePhase.dead;
+
+    // Contact shadow on the ground: it shrinks as the bird climbs, which is
+    // what sells the height without any extra art.
+    final groundY = game.groundY;
+    final lift = ((groundY - game.birdY) / (h * 0.55)).clamp(0.0, 1.0);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(game.birdX, groundY + h * 0.004),
+        width: r * (2.0 - lift * 0.7),
+        height: r * 0.30,
+      ),
+      Paint()..color = Colors.black.withValues(alpha: 0.20 * (1 - lift)),
+    );
+
+    final bodyW = const [1.02, 1.12, 1.16][birdStyle];
+    final bodyH = const [0.98, 0.84, 1.04][birdStyle];
+    final headR = const [0.62, 0.52, 0.66][birdStyle];
+    final beakLen = const [1.02, 1.34, 1.16][birdStyle];
+
     canvas.save();
     canvas.translate(game.birdX, game.birdY);
     canvas.rotate(game.rot);
 
-    // body
-    final bodyRect = Rect.fromCircle(center: Offset.zero, radius: r);
-    canvas.drawCircle(
-      Offset.zero,
-      r,
+    // Squash on the flap, stretch on the fall.
+    final flap = game.wingT.clamp(0.0, 1.0);
+    canvas.scale(1 + flap * 0.09, 1 - flap * 0.07);
+
+    // Tail feathers.
+    final tail = Path()
+      ..moveTo(-r * bodyW * 0.86, -r * 0.12)
+      ..lineTo(-r * (bodyW + 0.62), -r * 0.34)
+      ..lineTo(-r * (bodyW + 0.48), -r * 0.02)
+      ..lineTo(-r * (bodyW + 0.66), r * 0.22)
+      ..lineTo(-r * bodyW * 0.86, r * 0.16)
+      ..close();
+    canvas.drawPath(tail, Paint()..color = Color.lerp(base, Colors.black, 0.45)!);
+
+    // Body: a teardrop, wider at the chest than at the tail.
+    final body = Path()
+      ..moveTo(-r * bodyW * 0.92, r * 0.02)
+      ..cubicTo(-r * bodyW * 0.98, -r * bodyH * 0.86, -r * bodyW * 0.28, -r * bodyH * 1.08, r * bodyW * 0.40, -r * bodyH * 0.88)
+      ..cubicTo(r * bodyW * 0.98, -r * bodyH * 0.72, r * bodyW * 1.02, r * bodyH * 0.18, r * bodyW * 0.58, r * bodyH * 0.64)
+      ..cubicTo(r * bodyW * 0.08, r * bodyH * 1.06, -r * bodyW * 0.78, r * bodyH * 0.78, -r * bodyW * 0.92, r * 0.02)
+      ..close();
+    canvas.drawPath(
+      body,
       Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-0.3, -0.35),
-          radius: 1.1,
-          colors: [Colors.white, game.character.color, game.character.color],
-          stops: const [0, 0.25, 1],
-        ).createShader(bodyRect),
+        ..shader = LinearGradient(
+          begin: const Alignment(-0.6, -0.9),
+          end: const Alignment(0.5, 1.0),
+          colors: [light, base, dark],
+          stops: const [0.0, 0.45, 1.0],
+        ).createShader(Rect.fromCircle(center: Offset.zero, radius: r * 1.5)),
     );
-    canvas.drawCircle(
-      Offset.zero,
-      r,
+    canvas.drawPath(
+      body,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(1.5, r * 0.09)
-        ..color = Colors.black.withValues(alpha: 0.35),
+        ..strokeWidth = math.max(1.2, r * 0.055)
+        ..color = Colors.black.withValues(alpha: 0.22),
     );
 
-    // wing, flapping right after a tap
+    // Belly light.
     canvas.save();
-    canvas.translate(-r * 0.15, r * 0.05);
-    canvas.rotate(game.wingT > 0 ? -0.9 : 0.35);
+    canvas.clipPath(body);
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(-r * 0.15, r * 0.1), width: r * 1.24, height: r * 0.68),
-      Paint()..color = Colors.white.withValues(alpha: 0.85),
+      Rect.fromCenter(center: Offset(-r * 0.10, r * 0.46), width: r * 1.30, height: r * 0.62),
+      Paint()..color = Colors.white.withValues(alpha: 0.30),
     );
     canvas.restore();
 
-    // eye
-    canvas.drawCircle(Offset(r * 0.34, -r * 0.28), r * 0.33, Paint()..color = Colors.white);
-    if (game.phase == GamePhase.dead) {
-      final p = Paint()
-        ..color = const Color(0xFF111827)
-        ..strokeWidth = math.max(1.5, r * 0.1)
-        ..strokeCap = StrokeCap.round;
-      final cx = r * 0.34, cy = -r * 0.28, s = r * 0.18;
-      canvas.drawLine(Offset(cx - s, cy - s), Offset(cx + s, cy + s), p);
-      canvas.drawLine(Offset(cx + s, cy - s), Offset(cx - s, cy + s), p);
-    } else {
-      canvas.drawCircle(Offset(r * 0.44, -r * 0.28), r * 0.16, Paint()..color = const Color(0xFF111827));
-    }
-
-    // beak
-    final beak = Path()
-      ..moveTo(r * 0.82, r * 0.02)
-      ..lineTo(r * 1.42, r * 0.16)
-      ..lineTo(r * 0.82, r * 0.34)
+    // Wing: three feathers on a continuous cycle, faster right after a tap.
+    final idle = 0.26 + 0.26 * math.sin(game.time * 7.5);
+    final wingAngle = flap > 0 ? -0.95 + (1 - flap) * 0.9 : idle;
+    canvas.save();
+    canvas.translate(-r * 0.10, -r * 0.05);
+    canvas.rotate(wingAngle);
+    final wing = Path()
+      ..moveTo(0, 0)
+      ..cubicTo(-r * 0.52, -r * 0.08, -r * 0.82, r * 0.18, -r * 0.66, r * 0.40)
+      ..cubicTo(-r * 0.38, r * 0.30, -r * 0.14, r * 0.20, 0, 0)
       ..close();
-    canvas.drawPath(beak, Paint()..color = const Color(0xFFF97316));
     canvas.drawPath(
-      beak,
+      wing,
+      Paint()
+        ..shader = LinearGradient(
+          begin: const Alignment(-0.2, -1.0),
+          end: const Alignment(-0.4, 0.9),
+          colors: [Color.lerp(base, Colors.white, 0.55)!, Color.lerp(base, Colors.white, 0.18)!],
+        ).createShader(Rect.fromCircle(center: Offset(-r * 0.3, r * 0.1), radius: r)),
+    );
+    canvas.drawPath(
+      wing,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.black.withValues(alpha: 0.25),
+        ..strokeWidth = math.max(1.0, r * 0.04)
+        ..color = Colors.white.withValues(alpha: 0.55),
+    );
+    final feather = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.0, r * 0.05)
+      ..strokeCap = StrokeCap.round
+      ..color = dark.withValues(alpha: 0.45);
+    for (var i = 1; i <= 2; i++) {
+      final t = i / 3.0;
+      canvas.drawLine(Offset(-r * 0.08, r * 0.02), Offset(-r * 0.70 * t - r * 0.16, r * 0.34 * t + r * 0.08), feather);
+    }
+    canvas.restore();
+
+    // Head sits on the front of the body.
+    final headCenter = Offset(r * bodyW * 0.44, -r * bodyH * 0.56);
+    canvas.drawCircle(
+      headCenter,
+      r * headR,
+      Paint()
+        ..shader = LinearGradient(
+          begin: const Alignment(-0.7, -1.0),
+          end: const Alignment(0.6, 0.9),
+          colors: [light, base, dark],
+          stops: const [0.0, 0.5, 1.0],
+        ).createShader(Rect.fromCircle(center: headCenter, radius: r * headR)),
+    );
+
+    // Beak: upper mandible lighter, lower darker, so it reads as a beak.
+    final beakTip = Offset(r * (bodyW * 0.44 + headR * 0.62 + beakLen * 0.62), headCenter.dy + r * 0.10);
+    final upper = Path()
+      ..moveTo(headCenter.dx + r * headR * 0.55, headCenter.dy - r * 0.10)
+      ..quadraticBezierTo(beakTip.dx - r * 0.06, beakTip.dy - r * 0.12, beakTip.dx, beakTip.dy)
+      ..lineTo(headCenter.dx + r * headR * 0.52, headCenter.dy + r * 0.12)
+      ..close();
+    final lower = Path()
+      ..moveTo(headCenter.dx + r * headR * 0.52, headCenter.dy + r * 0.12)
+      ..lineTo(beakTip.dx, beakTip.dy)
+      ..quadraticBezierTo(beakTip.dx - r * 0.20, beakTip.dy + r * 0.24, headCenter.dx + r * headR * 0.48, headCenter.dy + r * 0.30)
+      ..close();
+    canvas.drawPath(upper, Paint()..color = const Color(0xFFFB923C));
+    canvas.drawPath(lower, Paint()..color = const Color(0xFFEA580C));
+
+    // Eye.
+    final eye = Offset(headCenter.dx + r * headR * 0.36, headCenter.dy - r * headR * 0.28);
+    canvas.drawCircle(eye, r * headR * 0.52, Paint()..color = Colors.white);
+    if (dead) {
+      final p = Paint()
+        ..color = const Color(0xFF111827)
+        ..strokeWidth = math.max(1.4, r * 0.09)
+        ..strokeCap = StrokeCap.round;
+      final s = r * headR * 0.30;
+      canvas.drawLine(Offset(eye.dx - s, eye.dy - s), Offset(eye.dx + s, eye.dy + s), p);
+      canvas.drawLine(Offset(eye.dx + s, eye.dy - s), Offset(eye.dx - s, eye.dy + s), p);
+    } else {
+      canvas.drawCircle(eye, r * headR * 0.27, Paint()..color = const Color(0xFF111827));
+      canvas.drawCircle(
+        Offset(eye.dx - r * headR * 0.09, eye.dy - r * headR * 0.10),
+        r * headR * 0.09,
+        Paint()..color = Colors.white,
+      );
+      // A lid line keeps the eye from looking like a sticker.
+      canvas.drawArc(
+        Rect.fromCircle(center: eye, radius: r * headR * 0.52),
+        math.pi * 1.05,
+        math.pi * 0.9,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.0, r * 0.045)
+          ..color = Colors.black.withValues(alpha: 0.22),
+      );
+    }
+
+    // Rim light along the top of the body.
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset.zero, radius: r * bodyW * 0.92),
+      math.pi * 1.18,
+      math.pi * 0.46,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.2, r * 0.05)
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white.withValues(alpha: 0.38),
     );
 
     canvas.restore();

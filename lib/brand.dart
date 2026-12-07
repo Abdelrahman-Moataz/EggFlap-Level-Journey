@@ -10,6 +10,11 @@ const String kPortfolioUrl =
     'https://abdelrahman-moataz.github.io/Portofolio/flutter.html';
 const String kPortfolioLabel = 'abdelrahman-moataz.github.io/Portofolio';
 
+/// The studio credit. One line to change if he picks a different link.
+const String kLookersHubUrl = 'https://lookershub-prompts.vercel.app';
+const String kLookersHubName = 'LookersHub';
+const String kLookersHubLabel = 'Made by LookersHub';
+
 /// Colours taken from the portfolio site's hero card.
 const Color kPortfolioDark = Color(0xFF1C1917);
 const Color kPortfolioCrimson = Color(0xFFBE123C);

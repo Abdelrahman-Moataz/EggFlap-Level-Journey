@@ -86,3 +86,5 @@ Both are built automatically by `.github/workflows/flutter.yml` on every push to
 
 Made by **Abdelrahman Moataz** - Flutter developer.
 More apps at [abdelrahman-moataz.github.io/Portofolio/flutter.html](https://abdelrahman-moataz.github.io/Portofolio/flutter.html).
+
+Built at **[LookersHub](https://lookershub-prompts.vercel.app)** - the name also appears in the game itself: a quiet mark in the gameplay HUD and on the level-clear and crash cards.
