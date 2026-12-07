@@ -14,12 +14,11 @@ class HomeScreen extends StatelessWidget {
 
   final AppState state;
 
+  /// PLAY opens the level list (World Tour) rather than dropping straight into
+  /// the next level. LEVELS opens the same screen, so there are two doors.
   void _play(BuildContext context) {
     Sfx.instance.play('click');
-    final level = state.save.highestLevel.clamp(1, LevelConfig.totalLevels);
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => GameScreen(state: state, level: LevelConfig.forLevel(level), levelId: level),
-    ));
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => LevelMapScreen(state: state)));
   }
 
   @override
