@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'engine.dart';
 
@@ -122,20 +123,39 @@ class GamePainter extends CustomPainter {
     _hillLayer(canvas, w, h, theme.hill, h * 0.82, h * 0.045, scroll * 0.10, 1.35, 0.85);
   }
 
+  // Hills are rebuilt from ~75 sine points per layer, per frame. Recording
+  // each layer into a picture and reusing it while the scroll offset stays
+  // inside a 2px bucket turns that into one drawPicture call for most frames.
+  // Same picture, same pixels, far less work per frame - which is what costs
+  // frames on the web build.
+  static final Map<String, ui.Picture> _hillPics = {};
+
   void _hillLayer(Canvas canvas, double w, double h, Color color, double baseY, double amp, double offsetPx, double freq, double alpha) {
-    final path = Path()..moveTo(-20, h + 20);
-    final off = offsetPx % 20000;
-    for (var x = -20.0; x <= w + 20; x += 6) {
-      final xx = x + off;
-      final y = baseY +
-          math.sin(xx * 0.010 * freq) * amp +
-          math.sin(xx * 0.027 * freq) * amp * 0.45;
-      path.lineTo(x, y);
+    final off = (offsetPx % 20000);
+    final bucket = (off / 2).round() * 2.0;
+    final key = '${color.toARGB32()}-${baseY.round()}-${amp.round()}-$freq-$alpha-'
+        '${w.round()}-${h.round()}-${bucket.round()}';
+    var pic = _hillPics[key];
+    if (pic == null) {
+      if (_hillPics.length > 120) _hillPics.clear();
+      final rec = ui.PictureRecorder();
+      final pc = Canvas(rec);
+      final path = Path()..moveTo(-20, h + 20);
+      for (var x = -20.0; x <= w + 20; x += 6) {
+        final xx = x + bucket;
+        final y = baseY +
+            math.sin(xx * 0.010 * freq) * amp +
+            math.sin(xx * 0.027 * freq) * amp * 0.45;
+        path.lineTo(x, y);
+      }
+      path
+        ..lineTo(w + 20, h + 20)
+        ..close();
+      pc.drawPath(path, Paint()..color = color.withValues(alpha: alpha));
+      pic = rec.endRecording();
+      _hillPics[key] = pic;
     }
-    path
-      ..lineTo(w + 20, h + 20)
-      ..close();
-    canvas.drawPath(path, Paint()..color = color.withValues(alpha: alpha));
+    canvas.drawPicture(pic);
   }
 
   void _pipes(Canvas canvas, double w, double h) {
@@ -213,15 +233,29 @@ class GamePainter extends CustomPainter {
     );
   }
 
+  static final Map<String, ui.Picture> _groundPics = {};
+
   void _ground(Canvas canvas, double w, double h) {
     final theme = game.theme;
     final groundH = h * 0.055;
     canvas.drawRect(Rect.fromLTWH(0, h - groundH, w, groundH), Paint()..color = theme.ground);
-    final stripe = Paint()..color = Colors.white.withValues(alpha: 0.18);
-    final offset = game.scrollPx % 24;
-    for (var x = -24.0; x < w + 24; x += 24) {
-      canvas.drawRect(Rect.fromLTWH(x - offset, h - groundH, 12, groundH), stripe);
+    // The stripe band only has 24 distinct positions; record it once per
+    // position instead of drawing ~20 rects every frame.
+    final offset = (game.scrollPx % 24).roundToDouble();
+    final key = '${theme.ground.toARGB32()}-${w.round()}-${h.round()}-${offset.round()}';
+    var pic = _groundPics[key];
+    if (pic == null) {
+      if (_groundPics.length > 60) _groundPics.clear();
+      final rec = ui.PictureRecorder();
+      final pc = Canvas(rec);
+      final stripe = Paint()..color = Colors.white.withValues(alpha: 0.18);
+      for (var x = -24.0; x < w + 24; x += 24) {
+        pc.drawRect(Rect.fromLTWH(x - offset, h - groundH, 12, groundH), stripe);
+      }
+      pic = rec.endRecording();
+      _groundPics[key] = pic;
     }
+    canvas.drawPicture(pic);
   }
 
   void _particles(Canvas canvas) {
