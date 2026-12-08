@@ -9,10 +9,10 @@ A flappy-style arcade game built with **Flutter 3.50.2** (stable channel, Dart 3
 | **Download the Android APK** | https://github.com/Abdelrahman-Moataz/EggFlap-Level-Journey/releases/download/latest-apk/eggflap.apk |
 | **Part of my portfolio** | https://abdelrahman-moataz.github.io/Portofolio/flutter.html |
 
-![Home](docs/screenshots/1-home.png)
-![Level map](docs/screenshots/2-levels.png)
-![Game](docs/screenshots/4-game.png)
-![Shop](docs/screenshots/3-shop.png)
+![Home](docs/screenshots/live-home.png)
+![Level map](docs/screenshots/live-levels.png)
+![Game](docs/screenshots/live-game.png)
+![Shop](docs/screenshots/live-shop.png)
 
 ## Preview build
 
@@ -20,7 +20,7 @@ Every change lands on the preview link first, so it can be played before it repl
 
 The Aviary, with the full roster of birds:
 
-![The Aviary](docs/screenshots/7-roster.png)
+![The Aviary](docs/screenshots/live-roster.png)
 
 ## The game
 
