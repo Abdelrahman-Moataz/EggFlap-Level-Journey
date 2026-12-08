@@ -125,12 +125,6 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                                   top: nodes[i].dy - _nodeBox / 2,
                                   child: _node(context, i + 1, save),
                                 ),
-                              const Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: 18,
-                                child: Center(child: PortfolioBadge(compact: true)),
-                              ),
                             ],
                           ),
                         ),
