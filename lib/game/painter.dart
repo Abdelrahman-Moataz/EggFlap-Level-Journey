@@ -495,28 +495,46 @@ class GamePainter extends CustomPainter {
     canvas.translate(game.birdX, game.birdY);
     canvas.rotate(game.rot);
 
-    final wingL = BirdSprites.wingLeft(id);
-    final wingR = BirdSprites.wingRight(id);
-    if (wingL != null && wingR != null) {
-      // The Dragon's cut-out faces left; the player flies right.
-      canvas.scale(-1, 1);
-      void wing(ui.Image img, double px, double py, double a) {
-        final piv = Offset(dst.left + px / body.width * dw, dst.top + py / body.height * dh);
+    final frames = BirdSprites.frames(id);
+    final rig = BirdSprites.rig(id);
+    if (frames != null && frames.isNotEmpty) {
+      // Three real wing states from the player's own sheet, cycled closed ->
+      // half -> open -> half on a tap, and idling between closed and half so
+      // the bird is never frozen.
+      final int fi;
+      if (game.wingT > 0) {
+        const seq = [0, 1, 2, 1];
+        fi = seq[((t * 4).floor()).clamp(0, 3)];
+      } else {
+        fi = math.sin(game.time * 4.0) > 0.2 ? 1 : 0;
+      }
+      final img = frames[fi.clamp(0, frames.length - 1)];
+      final fdw = dh * img.width / img.height;
+      final fdst = Rect.fromLTWH(-fdw / 2, -dh / 2, fdw, dh);
+      final fsrc = Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble());
+      canvas.drawImageRect(img, fsrc, fdst, paint);
+    } else if (rig != null && rig.isNotEmpty) {
+      if (BirdSprites.facesLeft(id)) canvas.scale(-1, 1);
+      void wing(WingRig w, double a) {
+        final piv = Offset(dst.left + w.px / body.width * dw, dst.top + w.py / body.height * dh);
+        final wsrc = Rect.fromLTWH(0, 0, w.image.width.toDouble(), w.image.height.toDouble());
         canvas.save();
         canvas.translate(piv.dx, piv.dy);
-        canvas.rotate(a);
+        canvas.rotate(a * w.dir);
         canvas.translate(-piv.dx, -piv.dy);
-        canvas.drawImageRect(img, src, dst, paint);
+        canvas.drawImageRect(w.image, wsrc, dst, paint);
         canvas.restore();
       }
 
-      // Far wing behind the body, near wing in front of it: both have to sweep,
-      // or the near one looks pinned. The near wing is cut on a circle around
-      // its shoulder and the shoulder patch is drawn over that circle, so the
-      // root reads as a fixed joint instead of a cut edge.
-      wing(wingL, BirdSprites.pivotLX, BirdSprites.pivotLY, -ang);
+      // Far wings behind the body, near wings in front of it: both have to
+      // sweep, or the near one looks pinned.
+      for (final w in rig.where((w) => !w.front)) {
+        wing(w, ang);
+      }
       canvas.drawImageRect(body, src, dst, paint);
-      wing(wingR, BirdSprites.pivotRX, BirdSprites.pivotRY, ang);
+      for (final w in rig.where((w) => w.front)) {
+        wing(w, ang);
+      }
     } else {
       // One image: the beat shows as a short lift and squash, which is what the
       // wings baked into the art are doing anyway.
