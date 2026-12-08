@@ -5,6 +5,10 @@ const String kGameName = 'EggQuest (EggFlap Level Journey)';
 const String kGameShortName = 'EggQuest';
 const String kGameSubtitle = 'EggFlap Level Journey';
 
+/// The portfolio site root, which is where the About sheet points: the game
+/// belongs to the site, not to one page of it.
+const String kPortfolioRootUrl = 'https://abdelrahman-moataz.github.io/Portofolio/';
+
 /// The portfolio page this game belongs to.
 const String kPortfolioUrl =
     'https://abdelrahman-moataz.github.io/Portofolio/flutter.html';
