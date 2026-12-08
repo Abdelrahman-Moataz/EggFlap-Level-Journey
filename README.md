@@ -14,6 +14,14 @@ A flappy-style arcade game built with **Flutter 3.50.2** (stable channel, Dart 3
 ![Game](docs/screenshots/4-game.png)
 ![Shop](docs/screenshots/3-shop.png)
 
+## Preview build
+
+Every change lands on the preview link first, so it can be played before it replaces the main one: https://abdelrahman-moataz.github.io/EggFlap-Level-Journey/preview/
+
+The Aviary, with the full roster of birds:
+
+![The Aviary](docs/screenshots/7-roster.png)
+
 ## The game
 
 Tap anywhere to flap. Fly through the gaps, grab the eggs, and finish the level without touching a pipe.
