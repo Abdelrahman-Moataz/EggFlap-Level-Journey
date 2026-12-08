@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'app_state.dart';
 import 'audio.dart';
@@ -9,20 +11,29 @@ import 'game/sprites.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Cloud.init();
   final save = await SaveGame.load();
-  if (Cloud.instance.signedIn) {
-    try {
-      final cloud = await Cloud.instance.pull();
-      if (cloud != null) await save.adopt(cloud);
-    } catch (_) {
-      // Offline start: the local save is already loaded and play carries on.
-    }
-  }
   await BirdSprites.loadAll();
   Sfx.instance.enabled = save.sound;
   Sfx.instance.init();
-  runApp(EggQuestApp(state: AppState(save)));
+  final state = AppState(save);
+  runApp(EggQuestApp(state: state));
+  // The account path connects after the game is on screen. Waiting for it
+  // before the first frame meant a slow or blocked connection to the cloud
+  // host left the player staring at a blank page instead of playing.
+  unawaited(_connectCloud(save, state));
+}
+
+Future<void> _connectCloud(SaveGame save, AppState state) async {
+  try {
+    if (!await Cloud.ensureReady()) return;
+    if (!Cloud.instance.signedIn) return;
+    final cloud = await Cloud.instance.pull();
+    if (cloud == null) return;
+    await save.adopt(cloud);
+    state.refresh();
+  } catch (_) {
+    // Offline start: the local save is already loaded and play carries on.
+  }
 }
 
 class EggQuestApp extends StatelessWidget {
