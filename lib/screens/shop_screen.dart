@@ -202,6 +202,8 @@ class _HeroCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Row(
                   children: [
+                    Icon(_perkIcon(character.perkKey), size: 13, color: Colors.white.withValues(alpha: 0.9)),
+                    const SizedBox(width: 5),
                     Expanded(
                       child: Text(
                         character.perk,
@@ -310,6 +312,8 @@ class _ShopCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Row(
                   children: [
+                    Icon(_perkIcon(character.perkKey), size: 12, color: const Color(0xFF94A3B8)),
+                    const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         character.perk,
@@ -418,5 +422,26 @@ class _Tag extends StatelessWidget {
     );
     if (onTap == null) return tag;
     return GestureDetector(onTap: onTap, child: tag);
+  }
+}
+
+IconData _perkIcon(String key) {
+  switch (key) {
+    case 'slowfall':
+      return Icons.air_rounded;
+    case 'strongflap':
+      return Icons.bolt_rounded;
+    case 'magnet':
+      return Icons.filter_center_focus_rounded;
+    case 'small':
+      return Icons.compress_rounded;
+    case 'glide':
+      return Icons.trending_down_rounded;
+    case 'blaze':
+      return Icons.local_fire_department_rounded;
+    case 'apex':
+      return Icons.auto_awesome_rounded;
+    default:
+      return Icons.balance_rounded;
   }
 }

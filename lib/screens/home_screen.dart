@@ -214,7 +214,7 @@ class _Logo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const base = TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: 1.5);
+    const base = TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: -1);
     return Column(
       children: [
         Stack(
@@ -223,19 +223,19 @@ class _Logo extends StatelessWidget {
             Transform.translate(
               offset: const Offset(0, 7),
               child: const Text('EGGQUEST',
-                  style: TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: 1.5, color: Color(0x400F172A))),
+                  style: TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: -1, color: Color(0x400F172A))),
             ),
             Text(
               'EGGQUEST',
               style: base.copyWith(
                 foreground: Paint()
                   ..style = PaintingStyle.stroke
-                  ..strokeWidth = 12
+                  ..strokeWidth = 16
                   ..strokeJoin = StrokeJoin.round
                   ..color = const Color(0xFF0C4A6E),
               ),
             ),
-            const Text('EGGQUEST', style: TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: 1.5, color: Colors.white)),
+            const Text('EGGQUEST', style: TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: -1, color: Colors.white)),
           ],
         ),
         const SizedBox(height: 8),
