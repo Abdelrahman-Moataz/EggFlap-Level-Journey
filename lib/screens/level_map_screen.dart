@@ -37,6 +37,23 @@ List<Offset> _layout(double width) {
   return out;
 }
 
+/// One smooth road through the nodes, Catmull-Rom so it passes through every
+/// node and never bulges past the ones either side of it.
+Path _roadPath(List<Offset> nodes, int from, int to) {
+  final path = Path()..moveTo(nodes[from].dx, nodes[from].dy);
+  if (to <= from) return path;
+  for (var i = from; i < to; i++) {
+    final p0 = nodes[i > from ? i - 1 : i];
+    final p1 = nodes[i];
+    final p2 = nodes[i + 1];
+    final p3 = nodes[i + 2 <= to ? i + 2 : to];
+    final c1 = Offset(p1.dx + (p2.dx - p0.dx) / 6, p1.dy + (p2.dy - p0.dy) / 6);
+    final c2 = Offset(p2.dx - (p3.dx - p1.dx) / 6, p2.dy - (p3.dy - p1.dy) / 6);
+    path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
+  }
+  return path;
+}
+
 class LevelMapScreen extends StatefulWidget {
   const LevelMapScreen({super.key, required this.state});
 
@@ -46,16 +63,26 @@ class LevelMapScreen extends StatefulWidget {
   State<LevelMapScreen> createState() => _LevelMapScreenState();
 }
 
-class _LevelMapScreenState extends State<LevelMapScreen> {
+class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStateMixin {
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<int> _worldAt = ValueNotifier<int>(0);
   double _viewport = 600;
   bool _opened = false;
 
+  /// The bird that walks the tour: it stands on the level you are up to and
+  /// walks the road to the next one when you tap it.
+  late final AnimationController _idle;
+  late final AnimationController _walk;
+  int _birdLevel = 1;
+  int? _walkTarget;
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_syncWorld);
+    _birdLevel = widget.state.save.highestLevel.clamp(1, _totalLevels);
+    _idle = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+    _walk = AnimationController(vsync: this, duration: const Duration(milliseconds: 850));
   }
 
   @override
@@ -63,7 +90,34 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
     _scroll.removeListener(_syncWorld);
     _scroll.dispose();
     _worldAt.dispose();
+    _idle.dispose();
+    _walk.dispose();
     super.dispose();
+  }
+
+  void _openLevel(int id) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => GameScreen(state: widget.state, level: LevelConfig.forLevel(id), levelId: id),
+    ));
+  }
+
+  /// Walk the bird along the road to [level], then open that level.
+  void _walkToAndOpen(int level) {
+    final target = level.clamp(1, _totalLevels);
+    if (_walk.isAnimating) return;
+    if (target == _birdLevel) {
+      _openLevel(target);
+      return;
+    }
+    setState(() => _walkTarget = target);
+    _walk.forward(from: 0).whenComplete(() {
+      if (!mounted) return;
+      setState(() {
+        _birdLevel = target;
+        _walkTarget = null;
+      });
+      _openLevel(target);
+    });
   }
 
   /// Which world the middle of the screen is showing, for the header chip.
@@ -125,6 +179,7 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                                   top: nodes[i].dy - _nodeBox / 2,
                                   child: _node(context, i + 1, save),
                                 ),
+                              Positioned.fill(child: _birdOnMap(nodes, save)),
                             ],
                           ),
                         ),
@@ -180,6 +235,61 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
     );
   }
 
+  /// The tour bird, drawn on top of the road. It stands on the level you are
+  /// up to, and when you tap it (or tap a level further along) it walks the
+  /// road to that level, hops at the door, and the level opens.
+  Widget _birdOnMap(List<Offset> nodes, SaveGame save) {
+    final character = characterById(save.selected);
+    return AnimatedBuilder(
+      animation: Listenable.merge([_idle, _walk]),
+      builder: (context, _) {
+        final from = (_birdLevel - 1).clamp(0, nodes.length - 1);
+        final to = ((_walkTarget ?? _birdLevel) - 1).clamp(0, nodes.length - 1);
+        var pos = nodes[from];
+        var walking = false;
+        var hop = 0.0;
+        if (to != from) {
+          walking = true;
+          final path = _roadPath(nodes, from, to);
+          final metric = path.computeMetrics().first;
+          final t = Curves.easeInOut.transform(_walk.value);
+          final at = metric.getTangentForOffset(metric.length * t);
+          if (at != null) pos = at.position;
+          hop = math.sin(math.pi * _walk.value) * 8;
+        }
+        final facing = to < from ? -1 : 1;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: pos.dx - 24,
+              top: pos.dy - 52 - hop,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  Sfx.instance.play('click');
+                  _walkToAndOpen((_birdLevel + 1).clamp(1, _totalLevels));
+                },
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: CustomPaint(
+                    painter: _MapBirdPainter(
+                      color: character.color,
+                      beat: _idle.value,
+                      walking: walking,
+                      facing: facing,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _node(BuildContext context, int id, SaveGame save) {
     final unlocked = id <= save.highestLevel;
     final stars = save.stars[id] ?? 0;
@@ -189,9 +299,7 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
       onTap: () {
         Sfx.instance.play('click');
         if (!unlocked) return;
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => GameScreen(state: widget.state, level: LevelConfig.forLevel(id), levelId: id),
-        ));
+        _walkToAndOpen(id);
       },
       child: SizedBox(
         width: _nodeBox,
@@ -220,21 +328,10 @@ class _RoadPainter extends CustomPainter {
   final List<Offset> nodes;
   final int highestLevel;
 
-  Path _path(int upTo) {
-    final p = Path()..moveTo(nodes.first.dx, nodes.first.dy);
-    for (var i = 1; i < nodes.length; i++) {
-      if (i + 1 > upTo) break;
-      final prev = nodes[i - 1];
-      final cur = nodes[i];
-      final midY = (prev.dy + cur.dy) / 2;
-      p.cubicTo(prev.dx, midY, cur.dx, midY, cur.dx, cur.dy);
-    }
-    return p;
-  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final base = _path(_totalLevels);
+    final base = _roadPath(nodes, 0, nodes.length - 1);
     canvas.drawPath(
       base,
       Paint()
@@ -252,7 +349,7 @@ class _RoadPainter extends CustomPainter {
         ..color = Colors.white.withValues(alpha: 0.55),
     );
     if (highestLevel > 1) {
-      final walked = _path(highestLevel);
+      final walked = _roadPath(nodes, 0, (highestLevel - 1).clamp(0, nodes.length - 1));
       canvas.drawPath(
         walked,
         Paint()
@@ -332,109 +429,80 @@ class _MapBackground extends CustomPainter {
   void _motif(Canvas canvas, Size size, Environment env, int c, double top, double bottom) {
     final span = bottom - top;
     final w = size.width;
+    final horizon = bottom - span * 0.32;
+
+    // Ground under a real horizon line, so each chapter reads as a place with
+    // a sky above it instead of a flat colour band.
+    canvas.drawRect(Rect.fromLTRB(0, horizon, w, bottom), Paint()..color = env.hill);
+    canvas.drawRect(
+      Rect.fromLTRB(0, horizon, w, horizon + math.max(2.0, span * 0.014)),
+      Paint()..color = env.hillDark.withValues(alpha: 0.55),
+    );
+
     switch (env.scenery) {
       case Scenery.blossom:
-        _ridge(canvas, size, env, top + span * 0.72, span * 0.10, bottom);
-        for (var i = 0; i < 4; i++) {
-          final x = w * (0.12 + i * 0.26);
-          final baseY = bottom - span * 0.06;
-          canvas.drawRect(
-            Rect.fromLTWH(x - 3, baseY - 26, 6, 26),
-            Paint()..color = env.accentDark.withValues(alpha: 0.45),
-          );
-          canvas.drawCircle(Offset(x, baseY - 32), 15, Paint()..color = env.accent.withValues(alpha: 0.50));
-          canvas.drawCircle(Offset(x - 11, baseY - 25), 10, Paint()..color = env.accent.withValues(alpha: 0.42));
-          canvas.drawCircle(Offset(x + 11, baseY - 26), 9, Paint()..color = env.accent.withValues(alpha: 0.42));
+        for (var i = 0; i < 5; i++) {
+          final x = w * (0.08 + i * 0.21);
+          _tree(canvas, x, horizon + span * 0.10, env, 1.0);
         }
       case Scenery.coast:
-        final seaTop = bottom - span * 0.26;
+        // Water above the sand, with glints, and palms on the sand.
         canvas.drawRect(
-          Rect.fromLTRB(0, seaTop, w, bottom),
-          Paint()..color = env.hill.withValues(alpha: 0.55),
+          Rect.fromLTRB(0, horizon, w, horizon + span * 0.16),
+          Paint()..color = env.hill.withValues(alpha: 0.85),
         );
-        for (var i = 0; i < 10; i++) {
-          final y = seaTop + span * 0.04 + (i % 4) * span * 0.05;
-          final x = w * (0.04 + (i * 0.11) % 0.92);
+        for (var i = 0; i < 9; i++) {
+          final x = w * (0.03 + (i * 0.113) % 0.94);
           canvas.drawRect(
-            Rect.fromLTWH(x, y, w * 0.06, 1.6),
+            Rect.fromLTWH(x, horizon + span * 0.03 + (i % 3) * span * 0.035, w * 0.05, 1.8),
             Paint()..color = Colors.white.withValues(alpha: 0.35),
           );
         }
-        for (var i = 0; i < 2; i++) {
-          final x = w * (0.22 + i * 0.5);
-          final baseY = bottom - span * 0.05;
-          canvas.drawRect(
-            Rect.fromLTWH(x - 2, baseY - 34, 5, 34),
-            Paint()..color = env.accentDark.withValues(alpha: 0.55),
-          );
-          for (var f = 0; f < 4; f++) {
-            final a = -math.pi / 2 + (f - 1.5) * 0.7;
-            canvas.drawOval(
-              Rect.fromCenter(
-                center: Offset(x + math.cos(a) * 13, baseY - 34 + math.sin(a) * 13),
-                width: 26,
-                height: 8,
-              ),
-              Paint()..color = env.accent.withValues(alpha: 0.5),
-            );
-          }
+        for (var i = 0; i < 3; i++) {
+          _palm(canvas, w * (0.16 + i * 0.32), bottom - span * 0.06, env, 1.0);
         }
       case Scenery.grove:
-        _ridge(canvas, size, env, top + span * 0.74, span * 0.09, bottom);
         for (var i = 0; i < 5; i++) {
-          final x = w * (0.08 + i * 0.21);
-          final baseY = bottom - span * 0.07;
-          canvas.drawCircle(Offset(x, baseY - 18), 20, Paint()..color = env.accent.withValues(alpha: 0.42));
-          canvas.drawCircle(Offset(x - 14, baseY - 9), 12, Paint()..color = env.accent.withValues(alpha: 0.36));
-          canvas.drawCircle(Offset(x + 15, baseY - 10), 11, Paint()..color = env.accent.withValues(alpha: 0.36));
+          _tree(canvas, w * (0.06 + i * 0.22), horizon + span * 0.12, env, 1.05);
         }
       case Scenery.peaks:
         for (var i = 0; i < 3; i++) {
           final cx = w * (0.18 + i * 0.32);
-          final baseY = bottom - span * 0.06;
-          final peak = baseY - span * 0.34;
+          final peak = horizon - span * 0.30;
           final half = w * 0.20;
-          final path = Path()
-            ..moveTo(cx - half, baseY)
-            ..lineTo(cx, peak)
-            ..lineTo(cx + half, baseY)
-            ..close();
-          canvas.drawPath(path, Paint()..color = env.hillDark.withValues(alpha: 0.55));
-          final cap = Path()
-            ..moveTo(cx - half * 0.32, peak + span * 0.09)
-            ..lineTo(cx, peak)
-            ..lineTo(cx + half * 0.32, peak + span * 0.09)
-            ..close();
-          canvas.drawPath(cap, Paint()..color = Colors.white.withValues(alpha: 0.75));
+          canvas.drawPath(
+            Path()
+              ..moveTo(cx - half, horizon)
+              ..lineTo(cx, peak)
+              ..lineTo(cx + half, horizon)
+              ..close(),
+            Paint()..color = env.hillDark.withValues(alpha: 0.60),
+          );
+          canvas.drawPath(
+            Path()
+              ..moveTo(cx - half * 0.30, peak + span * 0.08)
+              ..lineTo(cx, peak)
+              ..lineTo(cx + half * 0.30, peak + span * 0.08)
+              ..close(),
+            Paint()..color = Colors.white.withValues(alpha: 0.80),
+          );
         }
-        for (var i = 0; i < 16; i++) {
-          final x = w * ((i * 0.137) % 1.0);
-          final y = top + span * ((i * 0.213) % 1.0);
-          canvas.drawCircle(Offset(x, y), 1.4, Paint()..color = Colors.white.withValues(alpha: 0.7));
+        for (var i = 0; i < 4; i++) {
+          _pine(canvas, w * (0.10 + i * 0.24), horizon + span * 0.13, env, 1.0);
         }
       case Scenery.dunes:
-        _ridge(canvas, size, env, top + span * 0.76, span * 0.13, bottom);
         for (var i = 0; i < 3; i++) {
           final x = w * (0.20 + i * 0.28);
-          final baseY = bottom - span * 0.08;
-          final paint = Paint()..color = env.accent.withValues(alpha: 0.45);
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(Rect.fromLTWH(x - 4, baseY - 30, 8, 30), const Radius.circular(4)),
-            paint,
-          );
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(Rect.fromLTWH(x - 14, baseY - 24, 8, 14), const Radius.circular(4)),
-            paint,
-          );
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(Rect.fromLTWH(x + 6, baseY - 20, 8, 12), const Radius.circular(4)),
-            paint,
-          );
+          _cactus(canvas, x, horizon + span * 0.14, env, 1.0);
         }
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(w * 0.62, horizon + span * 0.06), width: w * 0.24, height: span * 0.10),
+          Paint()..color = env.hillDark.withValues(alpha: 0.35),
+        );
       case Scenery.reef:
         for (final g in [
-          [w * 0.26, top + span * 0.34, 80.0],
-          [w * 0.76, top + span * 0.70, 64.0],
+          [w * 0.26, top + span * 0.30, 90.0],
+          [w * 0.76, top + span * 0.62, 70.0],
         ]) {
           final rect = Rect.fromCircle(center: Offset(g[0], g[1]), radius: g[2]);
           canvas.drawCircle(
@@ -443,41 +511,120 @@ class _MapBackground extends CustomPainter {
             Paint()
               ..shader = RadialGradient(
                 colors: [
-                  const Color(0xFF67E8F9).withValues(alpha: 0.26),
+                  const Color(0xFF67E8F9).withValues(alpha: 0.28),
                   const Color(0xFF67E8F9).withValues(alpha: 0.0),
                 ],
               ).createShader(rect),
           );
         }
-        for (var i = 0; i < 22; i++) {
+        for (var i = 0; i < 18; i++) {
           final x = w * ((i * 0.191) % 1.0);
-          final y = top + span * ((i * 0.271) % 1.0);
+          final y = top + span * ((i * 0.271) % 0.9);
           canvas.drawCircle(
             Offset(x, y),
             1.2 + (i % 3) * 1.2,
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1
-              ..color = Colors.white.withValues(alpha: 0.35),
+              ..color = Colors.white.withValues(alpha: 0.38),
           );
         }
-        _ridge(canvas, size, env, top + span * 0.80, span * 0.10, bottom);
+        for (var i = 0; i < 3; i++) {
+          _coral(canvas, w * (0.18 + i * 0.30), horizon + span * 0.10, env, 1.0);
+        }
     }
   }
 
-  void _ridge(Canvas canvas, Size size, Environment env, double ridgeY, double amp, double bottom) {
-    final w = size.width;
-    final path = Path()..moveTo(0, bottom)..lineTo(0, ridgeY);
-    const bumps = 6;
-    for (var i = 0; i < bumps; i++) {
-      final x0 = w * i / bumps;
-      final x1 = w * (i + 1) / bumps;
-      path.quadraticBezierTo((x0 + x1) / 2, ridgeY - amp * (i.isEven ? 1.6 : 1.0), x1, ridgeY);
+  void _tree(Canvas canvas, double x, double baseY, Environment env, double s) {
+    canvas.drawRect(
+      Rect.fromLTWH(x - 3 * s, baseY - 26 * s, 6 * s, 26 * s),
+      Paint()..color = env.accentDark.withValues(alpha: 0.55),
+    );
+    canvas.drawCircle(Offset(x, baseY - 34 * s), 16 * s, Paint()..color = env.accent.withValues(alpha: 0.75));
+    canvas.drawCircle(Offset(x - 12 * s, baseY - 26 * s), 11 * s, Paint()..color = env.accent.withValues(alpha: 0.65));
+    canvas.drawCircle(Offset(x + 12 * s, baseY - 27 * s), 10 * s, Paint()..color = env.accent.withValues(alpha: 0.65));
+  }
+
+  void _palm(Canvas canvas, double x, double baseY, Environment env, double s) {
+    final trunk = Path()
+      ..moveTo(x, baseY)
+      ..quadraticBezierTo(x + 8 * s, baseY - 20 * s, x + 4 * s, baseY - 38 * s);
+    canvas.drawPath(
+      trunk,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5 * s
+        ..strokeCap = StrokeCap.round
+        ..color = env.accentDark.withValues(alpha: 0.75),
+    );
+    final top = Offset(x + 4 * s, baseY - 38 * s);
+    for (var f = 0; f < 4; f++) {
+      final a = -math.pi / 2 + (f - 1.5) * 0.62;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: top + Offset(math.cos(a) * 15 * s, math.sin(a) * 15 * s),
+          width: 30 * s,
+          height: 9 * s,
+        ),
+        Paint()..color = env.accent.withValues(alpha: 0.8),
+      );
     }
-    path
-      ..lineTo(w, bottom)
-      ..close();
-    canvas.drawPath(path, Paint()..color = env.hill.withValues(alpha: 0.55));
+  }
+
+  void _pine(Canvas canvas, double x, double baseY, Environment env, double s) {
+    final paint = Paint()..color = env.accent.withValues(alpha: 0.85);
+    for (var t = 0; t < 3; t++) {
+      final ty = baseY - 14 * s * t;
+      final tw = 15 * s * (1 - t * 0.22);
+      canvas.drawPath(
+        Path()
+          ..moveTo(x - tw, ty)
+          ..lineTo(x, ty - 26 * s)
+          ..lineTo(x + tw, ty)
+          ..close(),
+        paint,
+      );
+    }
+  }
+
+  void _cactus(Canvas canvas, double x, double baseY, Environment env, double s) {
+    final paint = Paint()..color = env.accent.withValues(alpha: 0.85);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(x - 5 * s, baseY - 34 * s, 10 * s, 34 * s), Radius.circular(5 * s)),
+      paint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(x - 18 * s, baseY - 26 * s, 10 * s, 14 * s), Radius.circular(5 * s)),
+      paint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(x + 8 * s, baseY - 21 * s, 10 * s, 12 * s), Radius.circular(5 * s)),
+      paint,
+    );
+  }
+
+  void _coral(Canvas canvas, double x, double baseY, Environment env, double s) {
+    final stem = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4 * s
+      ..strokeCap = StrokeCap.round
+      ..color = env.accent.withValues(alpha: 0.85);
+    for (var a = 0; a < 3; a++) {
+      final lean = (a - 1) * 0.5;
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, baseY)
+          ..quadraticBezierTo(x + lean * 8 * s, baseY - 16 * s, x + lean * 14 * s, baseY - 28 * s),
+        stem,
+      );
+    }
+    for (var a = 0; a < 3; a++) {
+      canvas.drawCircle(
+        Offset(x + (a - 1) * 14 * s, baseY - 28 * s),
+        4 * s,
+        Paint()..color = const Color(0xFFF9A8D4).withValues(alpha: 0.9),
+      );
+    }
   }
 
   @override
@@ -716,4 +863,105 @@ class _NodeArt extends CustomPainter {
   @override
   bool shouldRepaint(_NodeArt old) =>
       old.level != level || old.unlocked != unlocked || old.current != current;
+}
+
+/// A small bird for the tour map: stands and breathes, then walks with a step
+/// cycle and a wing beat while it travels the road.
+class _MapBirdPainter extends CustomPainter {
+  _MapBirdPainter({
+    required this.color,
+    required this.beat,
+    required this.walking,
+    required this.facing,
+  });
+
+  final Color color;
+  final double beat;
+  final bool walking;
+  final int facing;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.width * 0.26;
+    final c = Offset(size.width / 2, size.height * 0.44);
+    final dark = Color.lerp(color, Colors.black, 0.35)!;
+    final light = Color.lerp(color, Colors.white, 0.55)!;
+
+    canvas.save();
+    if (facing < 0) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+
+    final step = walking ? math.sin(beat * math.pi * 6) : 0.0;
+    final bob = walking ? (math.sin(beat * math.pi * 6).abs() * r * 0.10) : math.sin(beat * math.pi * 2) * r * 0.04;
+
+    // Legs.
+    final leg = Paint()
+      ..color = const Color(0xFFB45309)
+      ..strokeWidth = math.max(1.4, r * 0.16)
+      ..strokeCap = StrokeCap.round;
+    for (final side in [-1.0, 1.0]) {
+      final swing = step * side * r * 0.34;
+      canvas.drawLine(
+        Offset(c.dx + side * r * 0.16, c.dy + r * 0.52 - bob),
+        Offset(c.dx + side * r * 0.16 + swing, c.dy + r * 1.02),
+        leg,
+      );
+    }
+
+    // Tail.
+    final tail = Path()
+      ..moveTo(c.dx - r * 0.72, c.dy - r * 0.10 - bob)
+      ..lineTo(c.dx - r * 1.32, c.dy - r * 0.42 - bob)
+      ..lineTo(c.dx - r * 1.24, c.dy + r * 0.12 - bob)
+      ..close();
+    canvas.drawPath(tail, Paint()..color = dark);
+
+    // Body.
+    final body = Rect.fromCenter(center: Offset(c.dx, c.dy - bob), width: r * 1.9, height: r * 1.6);
+    canvas.drawOval(
+      body,
+      Paint()
+        ..shader = LinearGradient(
+          begin: const Alignment(-0.6, -1),
+          end: const Alignment(0.6, 1),
+          colors: [light, color, dark],
+          stops: const [0.0, 0.5, 1.0],
+        ).createShader(body),
+    );
+
+    // Wing, beating while it walks.
+    final flap = walking ? 0.35 + 0.45 * math.sin(beat * math.pi * 6).abs() : 0.30 + 0.18 * math.sin(beat * math.pi * 2);
+    canvas.save();
+    canvas.translate(c.dx - r * 0.06, c.dy - r * 0.10 - bob);
+    canvas.rotate(-flap);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(-r * 0.34, 0), width: r * 1.05, height: r * 0.60),
+      Paint()..color = Color.lerp(color, Colors.white, 0.35)!,
+    );
+    canvas.restore();
+
+    // Head, beak, eye.
+    final head = Offset(c.dx + r * 0.66, c.dy - r * 0.62 - bob);
+    canvas.drawCircle(head, r * 0.52, Paint()..color = color);
+    canvas.drawCircle(head, r * 0.52, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.0, r * 0.08)
+      ..color = Colors.black.withValues(alpha: 0.18));
+    final beak = Path()
+      ..moveTo(head.dx + r * 0.34, head.dy - r * 0.06)
+      ..lineTo(head.dx + r * 0.86, head.dy + r * 0.08)
+      ..lineTo(head.dx + r * 0.32, head.dy + r * 0.22)
+      ..close();
+    canvas.drawPath(beak, Paint()..color = const Color(0xFFF59E0B));
+    canvas.drawCircle(Offset(head.dx + r * 0.20, head.dy - r * 0.16), r * 0.15, Paint()..color = Colors.white);
+    canvas.drawCircle(Offset(head.dx + r * 0.23, head.dy - r * 0.15), r * 0.08, Paint()..color = const Color(0xFF111827));
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_MapBirdPainter old) =>
+      old.beat != beat || old.walking != walking || old.facing != facing || old.color != color;
 }

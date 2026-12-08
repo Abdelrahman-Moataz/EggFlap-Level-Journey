@@ -1183,6 +1183,10 @@ class GamePainter extends CustomPainter {
     final dark = Color.lerp(base, Colors.black, 0.30)!;
     final light = Color.lerp(base, Colors.white, 0.55)!;
     final dead = game.phase == GamePhase.dead;
+    // How hard the bird is climbing (negative) or falling (positive), and the
+    // wing beat, both reused for the body movement below.
+    final lead = (game.vy / 700).clamp(-1.0, 1.0);
+    final beat = math.sin(game.time * 7.5);
 
     // Contact shadow on the ground: it shrinks as the bird climbs, which is
     // what sells the height without any extra art.
@@ -1205,6 +1209,10 @@ class GamePainter extends CustomPainter {
     canvas.save();
     canvas.translate(game.birdX, game.birdY);
     canvas.rotate(game.rot);
+    // The body travels with the beat instead of the wings doing all the work:
+    // it lifts on the upstroke and rocks slowly side to side.
+    canvas.translate(0, -r * (0.06 + 0.05 * game.wingT.clamp(0.0, 1.0)) * beat);
+    canvas.rotate(0.05 * math.sin(game.time * 2.1));
 
     // Squash on the flap, stretch on the fall.
     final flap = game.wingT.clamp(0.0, 1.0);
@@ -1293,7 +1301,11 @@ class GamePainter extends CustomPainter {
     canvas.restore();
 
     // Head sits on the front of the body.
-    final headCenter = Offset(r * bodyW * 0.44, -r * bodyH * 0.56);
+    // The head leads the climb and drops back on the way down.
+    final headCenter = Offset(
+      r * bodyW * 0.44 + r * 0.10 * (-lead),
+      -r * bodyH * 0.56 - r * 0.08 * (-lead) + r * 0.035 * beat,
+    );
     canvas.drawCircle(
       headCenter,
       r * headR,
