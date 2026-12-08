@@ -20,6 +20,8 @@ class SaveGame {
     this.sound = true,
     this.seenTutorial = false,
     this.totalRuns = 0,
+    this.freeSkips = 1,
+    this.skipAwards = 0,
   });
 
   String name;
@@ -35,6 +37,11 @@ class SaveGame {
   bool sound;
   bool seenTutorial;
   int totalRuns;
+
+  /// Free pipe skips in hand, and how many level-milestone awards have been
+  /// granted so far (so a milestone is never paid twice).
+  int freeSkips;
+  int skipAwards;
 
   static const _key = 'eggquest.save.v2';
 
@@ -52,6 +59,8 @@ class SaveGame {
         sound: j['sound'] as bool? ?? true,
         seenTutorial: j['seenTutorial'] as bool? ?? false,
         totalRuns: j['totalRuns'] as int? ?? 0,
+        freeSkips: j['freeSkips'] as int? ?? 1,
+        skipAwards: j['skipAwards'] as int? ?? 0,
       );
 
   Map<String, dynamic> _toJson() => {
@@ -68,6 +77,8 @@ class SaveGame {
         'sound': sound,
         'seenTutorial': seenTutorial,
         'totalRuns': totalRuns,
+        'freeSkips': freeSkips,
+        'skipAwards': skipAwards,
       };
 
   static Future<SaveGame> load() async {
@@ -111,6 +122,8 @@ class SaveGame {
     sound = other.sound;
     seenTutorial = other.seenTutorial;
     totalRuns = other.totalRuns;
+    freeSkips = other.freeSkips;
+    skipAwards = other.skipAwards;
     await saveLocal();
   }
 

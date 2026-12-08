@@ -63,6 +63,12 @@ class AppState extends ChangeNotifier {
     save.eggs += eggs + bonus;
     final prevStars = save.stars[levelId] ?? 0;
     save.stars = {...save.stars, levelId: stars > prevStars ? stars : prevStars};
+    // Every kLevelsPerFreeSkip levels cleared hands him another free skip.
+    final earned = save.stars.length ~/ kLevelsPerFreeSkip;
+    if (earned > save.skipAwards) {
+      save.freeSkips += earned - save.skipAwards;
+      save.skipAwards = earned;
+    }
     if (levelId + 1 > save.highestLevel && levelId < LevelConfig.totalLevels) {
       save.highestLevel = levelId + 1;
     }
@@ -70,6 +76,21 @@ class AppState extends ChangeNotifier {
     await save.save();
     notifyListeners();
     return stars;
+  }
+
+  /// Spends one of the free pipe skips he is holding.
+  Future<void> useFreeSkip() async {
+    if (save.freeSkips <= 0) return;
+    save.freeSkips--;
+    await save.save();
+    notifyListeners();
+  }
+
+  /// Pays the egg price of a pipe skip.
+  Future<void> spendEggs(int amount) async {
+    save.eggs = save.eggs - amount < 0 ? 0 : save.eggs - amount;
+    await save.save();
+    notifyListeners();
   }
 
   /// Daily challenge reward, once per day.

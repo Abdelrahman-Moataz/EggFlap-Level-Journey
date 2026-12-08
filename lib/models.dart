@@ -72,6 +72,12 @@ const List<WorldTheme> kWorlds = [
 
 /// Tuning for a single level. All distances are fractions of the screen,
 /// so every phone feels the same.
+/// Pipe skips. The save starts with one free skip; every
+/// [kLevelsPerFreeSkip] levels cleared earns another; once the free ones are
+/// gone a skip costs [kSkipEggCost] eggs, about one level's takings.
+const int kSkipEggCost = 20;
+const int kLevelsPerFreeSkip = 5;
+
 class LevelConfig {
   const LevelConfig({
     required this.id,

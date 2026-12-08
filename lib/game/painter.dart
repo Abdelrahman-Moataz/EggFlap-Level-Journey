@@ -456,10 +456,9 @@ class GamePainter extends CustomPainter {
 
   /// The player bird, in the art of the bird the player actually selected.
   ///
-  /// The Owl and the dark bird are drawn in layers, so their folded wing pivots
-  /// on the shoulder. Every other bird is one cut-out with the wings baked into
-  /// the art, so the whole bird beats with the flap curve instead of standing
-  /// still.
+  /// Every bird is drawn in layers: a back, a wing that pivots on the shoulder,
+  /// then a front with the head and feet, so the wing beats while the body
+  /// holds still.
   void _birdSprite(Canvas canvas, double w, double h) {
     final id = game.character.id;
     final body = BirdSprites.body(id);

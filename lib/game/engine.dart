@@ -195,6 +195,28 @@ class EggGame {
     _burst(birdX - birdR * 0.6, birdY + birdR * 0.4, 4, Colors.white, 0.35);
   }
 
+  /// True while a pipe is still ahead of the bird and the run is live, so a
+  /// press on the skip button will actually do something.
+  bool get canSkipNow =>
+      phase == GamePhase.playing && pipes.any((p) => p.x + pipeW > birdX - birdR);
+
+  /// Takes out the next pipe ahead of the bird. The screen charges the skip
+  /// before calling this. The skipped pipe scores nothing and its egg goes with
+  /// it, so the star count stays honest.
+  bool skipNextPipe() {
+    if (!canSkipNow) return false;
+    final i = pipes.indexWhere((p) => p.x + pipeW > birdX - birdR);
+    if (i < 0) return false;
+    final pipe = pipes.removeAt(i);
+    if (pipe.hasEgg && !pipe.eggTaken) totalEggs--;
+    popText('SKIP');
+    return true;
+  }
+
+  /// A short word over the bird, for the HUD's own messages.
+  void popText(String text) =>
+      _popup(birdX + birdR * 2.2, birdY - birdR * 1.5, text, Colors.white);
+
   void update(double dt) {
     if (hitstop > 0) {
       hitstop -= dt;

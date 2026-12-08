@@ -152,6 +152,22 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     game.flap();
   }
 
+  /// A press spends a free skip if he is holding one, otherwise the egg price.
+  /// The button shows which of the two it will be before it is pressed.
+  void _skip() {
+    if (!game.canSkipNow) return;
+    if (widget.state.save.freeSkips > 0) {
+      widget.state.useFreeSkip();
+    } else if (widget.state.save.eggs >= kSkipEggCost) {
+      widget.state.spendEggs(kSkipEggCost);
+    } else {
+      game.popText('NEED $kSkipEggCost EGGS');
+      return;
+    }
+    Sfx.instance.play('click');
+    setState(() => game.skipNextPipe());
+  }
+
   void _restart() {
     setState(() {
       _showDead = false;
@@ -203,6 +219,13 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
             Row(
               children: [
                 _HudButton(icon: Icons.pause_rounded, onTap: () => setState(() => _paused = true)),
+                const SizedBox(width: 8),
+                _SkipButton(
+                  free: widget.state.save.freeSkips,
+                  eggs: widget.state.save.eggs,
+                  enabled: game.canSkipNow,
+                  onTap: _skip,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Container(
@@ -458,6 +481,55 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
           Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF475569))),
           Text(value, style: const TextStyle(fontFamily: 'Fredoka', fontSize: 18, color: kInk)),
         ],
+      ),
+    );
+  }
+}
+
+/// The pipe skip, next to pause. It shows how many free skips are in hand, and
+/// switches to the egg price once they run out, so the cost is visible before
+/// the press rather than after it.
+class _SkipButton extends StatelessWidget {
+  const _SkipButton({
+    required this.free,
+    required this.eggs,
+    required this.onTap,
+    required this.enabled,
+  });
+
+  final int free;
+  final int eggs;
+  final VoidCallback onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final freeLeft = free > 0;
+    final live = enabled && (freeLeft || eggs >= kSkipEggCost);
+    final ink = live ? Colors.white : Colors.white24;
+    return GestureDetector(
+      onTap: live ? onTap : null,
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: live ? 0.35 : 0.16),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.skip_next_rounded, color: ink, size: 18),
+            const SizedBox(width: 3),
+            if (freeLeft)
+              Text('x$free', style: TextStyle(fontFamily: 'Fredoka', fontSize: 12, color: ink))
+            else ...[
+              Opacity(opacity: live ? 1 : 0.4, child: const EggIcon(size: 11)),
+              const SizedBox(width: 2),
+              Text('$kSkipEggCost', style: TextStyle(fontFamily: 'Fredoka', fontSize: 12, color: ink)),
+            ],
+          ],
+        ),
       ),
     );
   }
