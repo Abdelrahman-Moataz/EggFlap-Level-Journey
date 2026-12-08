@@ -21,138 +21,160 @@ class HomeScreen extends StatelessWidget {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => LevelMapScreen(state: state)));
   }
 
+  void _shop(BuildContext context) {
+    Sfx.instance.play('click');
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ShopScreen(state: state)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
+      body: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF38BDF8), kSkyBottom, Color(0xFF0284C7)],
+            colors: [Color(0xFF5EC8F8), Color(0xFF38BDF8), kSkyBottom, Color(0xFF0369A1)],
+            stops: [0, 0.3, 0.66, 1],
           ),
         ),
-        child: SafeArea(
-          child: AnimatedBuilder(
-            animation: state,
-            builder: (context, _) {
-              final save = state.save;
-              final bird = characterById(save.selected);
-              final dailyDone = save.lastDaily == SaveGame.todayKey();
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _SoundButton(state: state),
-                        EggPill(count: save.eggs),
-                      ],
+        child: Stack(
+          children: [
+            Positioned(
+              top: -120,
+              left: -80,
+              right: -80,
+              child: IgnorePointer(
+                child: Container(
+                  height: 420,
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      radius: 0.75,
+                      colors: [Colors.white.withValues(alpha: 0.30), Colors.white.withValues(alpha: 0)],
                     ),
                   ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 8),
-                          const _Logo(),
-                          const SizedBox(height: 16),
-                          BirdAvatar(color: bird.color, size: 80),
-                          const SizedBox(height: 8),
-                          Text(save.name, style: const TextStyle(fontFamily: 'Fredoka', fontSize: 22, color: Colors.white)),
-                          Text(
-                            '${save.totalStars} / ${LevelConfig.totalLevels * 3} stars',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.85)),
-                          ),
-                          const SizedBox(height: 18),
-                          GameButton(
-                            label: 'PLAY',
-                            fontSize: 24,
-                            height: 62,
-                            onTap: () => _play(context),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
+                ),
+              ),
+            ),
+            SafeArea(
+              child: AnimatedBuilder(
+                animation: state,
+                builder: (context, _) {
+                  final save = state.save;
+                  final bird = characterById(save.selected);
+                  final dailyDone = save.lastDaily == SaveGame.todayKey();
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _SoundButton(state: state),
+                            EggPill(count: save.eggs),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: LayoutBuilder(builder: (context, box) {
+                          return SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: box.maxHeight - 20),
+                            child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Expanded(
-                                child: GameButton(
-                                  label: 'LEVELS',
-                                  color: Colors.white,
-                                  textColor: const Color(0xFF0369A1),
-                                  onTap: () {
-                                    Sfx.instance.play('click');
-                                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => LevelMapScreen(state: state)));
-                                  },
-                                ),
+                              Column(children: [
+                              const _Logo(),
+                              const SizedBox(height: 16),
+                              _FlyerCard(save: save, bird: bird),
+                              const SizedBox(height: 18),
+                              _PlayButton(onTap: () => _play(context)),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _Tile(
+                                      label: 'LEVELS',
+                                      icon: Icons.map_rounded,
+                                      tint: const Color(0xFF0EA5E9),
+                                      onTap: () => _play(context),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _Tile(
+                                      label: 'SHOP',
+                                      icon: Icons.storefront_rounded,
+                                      tint: const Color(0xFFF59E0B),
+                                      onTap: () => _shop(context),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: GameButton(
-                                  label: 'SHOP',
-                                  color: Colors.white,
-                                  textColor: const Color(0xFF0369A1),
-                                  onTap: () {
-                                    Sfx.instance.play('click');
-                                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ShopScreen(state: state)));
-                                  },
-                                ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _MiniTile(
+                                      label: 'ENDLESS',
+                                      icon: Icons.all_inclusive_rounded,
+                                      onTap: () {
+                                        Sfx.instance.play('click');
+                                        Navigator.of(context).push(MaterialPageRoute(
+                                          builder: (_) => GameScreen(state: state, level: LevelConfig.endless()),
+                                        ));
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _MiniTile(
+                                      label: dailyDone ? 'DAILY · DONE' : 'DAILY · 25 EGGS',
+                                      icon: dailyDone ? Icons.check_circle_rounded : Icons.calendar_month_rounded,
+                                      onTap: () {
+                                        Sfx.instance.play('click');
+                                        Navigator.of(context).push(MaterialPageRoute(
+                                          builder: (_) => GameScreen(
+                                            state: state,
+                                            level: LevelConfig.daily(dailySeedFor(SaveGame.todayKey())),
+                                            daily: true,
+                                          ),
+                                        ));
+                                      },
+                                    ),
+                                  ),
+                                ],
                               ),
+                              const SizedBox(height: 12),
+                              _StatsRow(save: save),
+                              ]),
+                              const SizedBox(height: 22),
+                              Column(children: [
+                                const PortfolioBadge(compact: true),
+                                const SizedBox(height: 8),
+                                const LookersHubBadge(compact: true),
+                                const SizedBox(height: 12),
+                                Text(
+                                  save.endlessBest > 0
+                                      ? 'Endless best: ${save.endlessBest} pipes'
+                                      : 'Made with Flutter · plays in the browser and on Android',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.75)),
+                                ),
+                              ]),
                             ],
                           ),
-                          const SizedBox(height: 10),
-                          GameButton(
-                            label: 'ENDLESS MODE',
-                            height: 46,
-                            fontSize: 15,
-                            color: Colors.white.withValues(alpha: 0.18),
-                            textColor: Colors.white,
-                            onTap: () {
-                              Sfx.instance.play('click');
-                              Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => GameScreen(state: state, level: LevelConfig.endless()),
-                              ));
-                            },
                           ),
-                          const SizedBox(height: 8),
-                          GameButton(
-                            label: dailyDone ? 'DAILY CHALLENGE · DONE TODAY' : 'DAILY CHALLENGE · 25 EGGS',
-                            height: 46,
-                            fontSize: 14,
-                            color: Colors.white.withValues(alpha: 0.18),
-                            textColor: Colors.white,
-                            onTap: () {
-                              Sfx.instance.play('click');
-                              Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => GameScreen(
-                                  state: state,
-                                  level: LevelConfig.daily(dailySeedFor(SaveGame.todayKey())),
-                                  daily: true,
-                                ),
-                              ));
-                            },
-                          ),
-                          const SizedBox(height: 18),
-                          const PortfolioBadge(),
-                          const SizedBox(height: 8),
-                          const LookersHubBadge(),
-                          const SizedBox(height: 12),
-                          Text(
-                            save.endlessBest > 0
-                                ? 'Endless best: ${save.endlessBest} pipes'
-                                : 'Made with Flutter · plays in the browser and on Android',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.7)),
-                          ),
-                        ],
+                          );
+                        }),
                       ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -173,9 +195,15 @@ class _SoundButton extends StatelessWidget {
         if (!on) Sfx.instance.play('click');
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(999)),
-        child: Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: Colors.white, size: 20),
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.22),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), offset: const Offset(0, 4), blurRadius: 10)],
+        ),
+        child: Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: Colors.white, size: 21),
       ),
     );
   }
@@ -186,36 +214,303 @@ class _Logo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const base = TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: 1.5);
     return Column(
       children: [
         Stack(
+          alignment: Alignment.center,
           children: [
+            Transform.translate(
+              offset: const Offset(0, 7),
+              child: const Text('EGGQUEST',
+                  style: TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: 1.5, color: Color(0x400F172A))),
+            ),
             Text(
               'EGGQUEST',
-              style: TextStyle(
-                fontFamily: 'Fredoka',
-                fontSize: 44,
-                letterSpacing: 1,
+              style: base.copyWith(
                 foreground: Paint()
                   ..style = PaintingStyle.stroke
-                  ..strokeWidth = 10
-                  ..color = const Color(0x59207CA8),
+                  ..strokeWidth = 12
+                  ..strokeJoin = StrokeJoin.round
+                  ..color = const Color(0xFF0C4A6E),
               ),
             ),
+            const Text('EGGQUEST', style: TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: 1.5, color: Colors.white)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0x2E0C4A6E),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+          ),
+          child: const Text(
+            '(EggFlap Level Journey)',
+            style: TextStyle(fontFamily: 'Fredoka', fontSize: 13, color: kYellow, letterSpacing: 0.3),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'FLAPPY ADVENTURE',
+          style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 3.4, color: Colors.white.withValues(alpha: 0.82)),
+        ),
+      ],
+    );
+  }
+}
+
+/// The player's badge: who is flying, how many stars are banked.
+class _FlyerCard extends StatelessWidget {
+  const _FlyerCard({required this.save, required this.bird});
+
+  final SaveGame save;
+  final CharacterData bird;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxStars = LevelConfig.totalLevels * 3;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 16, 14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.white.withValues(alpha: 0.28), Colors.white.withValues(alpha: 0.12)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.38), width: 1.5),
+        boxShadow: [BoxShadow(color: const Color(0x33024A6B), offset: const Offset(0, 10), blurRadius: 20)],
+      ),
+      child: Row(
+        children: [
+          BirdAvatar(color: bird.color, size: 58),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        save.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontFamily: 'Fredoka', fontSize: 18, color: Colors.white),
+                      ),
+                    ),
+                    const Icon(Icons.star_rounded, color: kYellow, size: 16),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${save.totalStars}/$maxStars',
+                      style: const TextStyle(fontFamily: 'Fredoka', fontSize: 13, color: Colors.white),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${bird.name} · ${bird.perk}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.85)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlayButton extends StatefulWidget {
+  const _PlayButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  State<_PlayButton> createState() => _PlayButtonState();
+}
+
+class _PlayButtonState extends State<_PlayButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final depth = _down ? 2.0 : 7.0;
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
+      onTap: widget.onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 80),
+        height: 68,
+        margin: EdgeInsets.only(top: 7 - depth),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFDE68A), kYellow, Color(0xFFF59E0B)],
+          ),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 2),
+          boxShadow: [
+            BoxShadow(color: const Color(0xFFB45309), offset: Offset(0, depth), blurRadius: 0),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.18), offset: const Offset(0, 12), blurRadius: 22),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF7C2D12)),
+              child: const Icon(Icons.play_arrow_rounded, color: Color(0xFFFDE68A), size: 26),
+            ),
+            const SizedBox(width: 12),
             const Text(
-              'EGGQUEST',
-              style: TextStyle(fontFamily: 'Fredoka', fontSize: 44, letterSpacing: 1, color: Colors.white),
+              'PLAY',
+              style: TextStyle(fontFamily: 'Fredoka', fontSize: 28, letterSpacing: 2.5, color: Color(0xFF7C2D12)),
             ),
           ],
         ),
-        const Text(
-          '(EggFlap Level Journey)',
-          style: TextStyle(fontFamily: 'Fredoka', fontSize: 16, color: kYellow, letterSpacing: 0.4),
+      ),
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.label, required this.icon, required this.tint, required this.onTap});
+
+  final String label;
+  final IconData icon;
+  final Color tint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 64,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(color: const Color(0x33024A6B), offset: const Offset(0, 5), blurRadius: 0),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.10), offset: const Offset(0, 8), blurRadius: 14),
+          ],
         ),
-        const SizedBox(height: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(color: tint.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, size: 18, color: tint),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: const TextStyle(fontFamily: 'Fredoka', fontSize: 17, letterSpacing: 0.8, color: Color(0xFF0F172A)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniTile extends StatelessWidget {
+  const _MiniTile({required this.label, required this.icon, required this.onTap});
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 50,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.9)),
+            const SizedBox(width: 7),
+            Text(
+              label,
+              style: const TextStyle(fontFamily: 'Fredoka', fontSize: 13, letterSpacing: 0.9, color: Colors.white),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatsRow extends StatelessWidget {
+  const _StatsRow({required this.save});
+
+  final SaveGame save;
+
+  @override
+  Widget build(BuildContext context) {
+    final birds = save.unlocked.length;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: _Stat(icon: Icons.flag_rounded, value: '${save.highestLevel}/${LevelConfig.totalLevels}', label: 'LEVEL')),
+          Container(width: 1, height: 26, color: Colors.white.withValues(alpha: 0.22)),
+          Expanded(child: _Stat(icon: Icons.pets_rounded, value: '$birds/${kCharacters.length}', label: 'BIRDS')),
+          Container(width: 1, height: 26, color: Colors.white.withValues(alpha: 0.22)),
+          Expanded(child: _Stat(icon: Icons.all_inclusive_rounded, value: '${save.endlessBest}', label: 'ENDLESS')),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.icon, required this.value, required this.label});
+
+  final IconData icon;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 13, color: Colors.white.withValues(alpha: 0.85)),
+            const SizedBox(width: 5),
+            Text(value, style: const TextStyle(fontFamily: 'Fredoka', fontSize: 15, color: Colors.white)),
+          ],
+        ),
+        const SizedBox(height: 1),
         Text(
-          'FLAPPY ADVENTURE',
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 3, color: Colors.white.withValues(alpha: 0.8)),
+          label,
+          style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Colors.white.withValues(alpha: 0.7)),
         ),
       ],
     );
