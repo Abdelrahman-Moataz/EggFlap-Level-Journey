@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../brand.dart';
+import '../game/sprites.dart';
 
 /// A chunky, pressable game button.
 class GameButton extends StatefulWidget {
@@ -82,6 +85,114 @@ class BirdAvatar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The shop bird, drawn from the character's own layers so a tap makes it beat
+/// its wings. Exactly two beats, then it settles and holds still.
+class BirdFlapAvatar extends StatefulWidget {
+  const BirdFlapAvatar({super.key, required this.id, this.size = 60, this.dim = false});
+
+  final String id;
+  final double size;
+  final bool dim;
+
+  @override
+  State<BirdFlapAvatar> createState() => BirdFlapAvatarState();
+}
+
+class BirdFlapAvatarState extends State<BirdFlapAvatar> with SingleTickerProviderStateMixin {
+  /// Two beats at roughly the in-game tempo, then the wings rest.
+  late final AnimationController _beat = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  );
+
+  @override
+  void dispose() {
+    _beat.dispose();
+    super.dispose();
+  }
+
+  /// Plays one pair of beats. A tap mid-beat does not restart or stack them.
+  void flap() {
+    if (_beat.isAnimating) return;
+    _beat.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: flap,
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: Opacity(
+          opacity: widget.dim ? 0.72 : 1,
+          child: AnimatedBuilder(
+            animation: _beat,
+            builder: (context, _) => CustomPaint(
+              painter: _BirdFlapPainter(widget.id, _beat.value),
+              size: Size.square(widget.size),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BirdFlapPainter extends CustomPainter {
+  _BirdFlapPainter(this.id, this.t);
+
+  final String id;
+
+  /// 0 at rest, sweeping to 1 across the two beats.
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final body = BirdSprites.body(id);
+    if (body == null) return;
+
+    final paint = Paint()..filterQuality = FilterQuality.medium;
+    final scale = math.min(size.width / body.width, size.height / body.height);
+    final dw = body.width * scale;
+    final dh = body.height * scale;
+    final dst = Rect.fromLTWH((size.width - dw) / 2, (size.height - dh) / 2, dw, dh);
+    final src = Rect.fromLTWH(0, 0, body.width.toDouble(), body.height.toDouble());
+
+    // sin(4*pi*t) is zero at both ends, so the wings leave rest, sweep twice
+    // and land back on rest: two beats, no loop and no fade-out pop.
+    final ang = 0.55 * math.sin(4 * math.pi * t);
+
+    void wing(WingRig w, double a) {
+      final piv = Offset(dst.left + w.px / body.width * dw, dst.top + w.py / body.height * dh);
+      final wsrc = Rect.fromLTWH(0, 0, w.image.width.toDouble(), w.image.height.toDouble());
+      canvas.save();
+      canvas.translate(piv.dx, piv.dy);
+      canvas.rotate(a * w.dir);
+      canvas.translate(-piv.dx, -piv.dy);
+      canvas.drawImageRect(w.image, wsrc, dst, paint);
+      canvas.restore();
+    }
+
+    final rig = BirdSprites.rig(id);
+    if (rig == null || rig.isEmpty) {
+      canvas.drawImageRect(body, src, dst, paint);
+      return;
+    }
+    for (final w in rig.where((w) => !w.front)) {
+      wing(w, ang);
+    }
+    canvas.drawImageRect(body, src, dst, paint);
+    for (final w in rig.where((w) => w.front)) {
+      wing(w, ang);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BirdFlapPainter old) => old.t != t || old.id != id;
 }
 
 class EggIcon extends StatelessWidget {

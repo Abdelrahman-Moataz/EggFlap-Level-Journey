@@ -245,14 +245,24 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-class _ShopCard extends StatelessWidget {
+class _ShopCard extends StatefulWidget {
   const _ShopCard({required this.character, required this.state});
 
   final CharacterData character;
   final AppState state;
 
   @override
+  State<_ShopCard> createState() => _ShopCardState();
+}
+
+class _ShopCardState extends State<_ShopCard> {
+  /// Tapping the card beats the bird's wings twice.
+  final GlobalKey<BirdFlapAvatarState> _bird = GlobalKey<BirdFlapAvatarState>();
+
+  @override
   Widget build(BuildContext context) {
+    final character = widget.character;
+    final state = widget.state;
     final owned = state.owns(character.id);
     final selected = state.save.selected == character.id;
     final canBuy = state.canBuy(character);
@@ -288,7 +298,10 @@ class _ShopCard extends StatelessWidget {
 
     final progress = character.price == 0 ? 1.0 : (eggs / character.price).clamp(0.0, 1.0);
 
-    return Container(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _bird.currentState?.flap(),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       decoration: BoxDecoration(
@@ -302,7 +315,7 @@ class _ShopCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _ArtBadge(color: character.color, asset: character.asset, dim: !owned),
+          _ArtBadge(birdKey: _bird, id: character.id, color: character.color, dim: !owned),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -349,15 +362,17 @@ class _ShopCard extends StatelessWidget {
           action,
         ],
       ),
+      ),
     );
   }
 }
 
 class _ArtBadge extends StatelessWidget {
-  const _ArtBadge({required this.color, required this.asset, required this.dim});
+  const _ArtBadge({required this.birdKey, required this.id, required this.color, required this.dim});
 
+  final GlobalKey<BirdFlapAvatarState> birdKey;
+  final String id;
   final Color color;
-  final String asset;
   final bool dim;
 
   @override
@@ -373,7 +388,7 @@ class _ArtBadge extends StatelessWidget {
           colors: [color.withValues(alpha: dim ? 0.10 : 0.20), color.withValues(alpha: dim ? 0.04 : 0.08)],
         ),
       ),
-      child: Center(child: BirdAvatar(color: color, asset: asset, size: 60, dim: dim)),
+      child: Center(child: BirdFlapAvatar(key: birdKey, id: id, size: 60, dim: dim)),
     );
   }
 }
