@@ -113,6 +113,16 @@ class LevelConfig {
   /// Each world has its own base speed, gap and spacing, and every level
   /// inside it takes one small step from the one before, so level 7 and
   /// level 8 feel like different levels instead of a few percent faster.
+  /// Pipes per level rise with the level itself: 7 on level 1, one more every
+  /// two levels, capped at 22 so a run stays a phone-sized run.
+  static int pipesFor(int level) =>
+      math.min(22, 7 + ((level - 1) * 0.5).round());
+
+  /// Pipes stay still through the easy levels and start moving at level 11,
+  /// the first medium level: a quarter of the way at 11, full movement at 24.
+  static double movingFor(int level) =>
+      level <= 10 ? 0 : (0.25 + 0.75 * ((level - 11) / 13)).clamp(0.0, 1.0);
+
   factory LevelConfig.forLevel(int id) {
     final level = id.clamp(1, totalLevels);
     final world = math.min(3, ((level - 1) ~/ 10) + 1);
@@ -126,10 +136,10 @@ class LevelConfig {
           world: 1,
           speed: 0.28 + 0.10 * t,
           gap: 0.34 - 0.04 * t,
-          pipes: 7 + (step * 0.7).round(),
+          pipes: pipesFor(level),
           spacing: 1.45 - 0.20 * t,
           eggChance: 0.90,
-          moving: 0,
+          moving: movingFor(level),
           wind: 0,
           label: 'EASY',
           idea: step == 0
@@ -144,10 +154,10 @@ class LevelConfig {
           world: 2,
           speed: 0.40 + 0.10 * t,
           gap: 0.28 - 0.04 * t,
-          pipes: 11 + (step * 0.6).round(),
+          pipes: pipesFor(level),
           spacing: 1.25 - 0.20 * t,
           eggChance: 0.80,
-          moving: level >= 13 ? (0.35 + 0.45 * t) : 0,
+          moving: movingFor(level),
           wind: level >= 19 ? 0.25 + 0.2 * t : 0,
           label: 'MEDIUM',
           idea: level < 13
@@ -163,10 +173,10 @@ class LevelConfig {
           world: 3,
           speed: (level == 30 ? 0.68 : 0.52 + 0.10 * t),
           gap: level == 30 ? 0.175 : (tightPair ? 0.19 : 0.22 - 0.04 * t),
-          pipes: level == 30 ? 20 : 14 + (step * 0.5).round(),
+          pipes: pipesFor(level),
           spacing: tightPair ? 0.80 : 1.05 - 0.20 * t,
           eggChance: 0.75,
-          moving: 0.60 + 0.40 * t,
+          moving: movingFor(level),
           wind: level >= 23 ? 0.30 + 0.50 * t : 0.2,
           label: 'HARD',
           idea: level == 30
