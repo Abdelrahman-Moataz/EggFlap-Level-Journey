@@ -24,18 +24,6 @@ create policy "insert own save" on public.saves
 create policy "update own save" on public.saves
   for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
--- Keep updated_at honest without trusting the client clock.
-create or replace function public.touch_saves_updated_at()
-returns trigger
-language plpgsql
-as $$
-begin
-  new.updated_at = now();
-  return new;
-end;
-$$;
-
-drop trigger if exists saves_touch_updated_at on public.saves;
-create trigger saves_touch_updated_at
-  before update on public.saves
-  for each row execute function public.touch_saves_updated_at();
+-- Applied to project jbzvfxdvbihevxtvnheb on 8 Dec 2026 through the SQL editor.
+-- updated_at is set by the client on write for now; add the touch trigger when
+-- the sync code lands and we know which side wins a conflict.
