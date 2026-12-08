@@ -69,6 +69,22 @@ class BirdSprites {
       WingRig(await _load('assets/birds/bird_5_wR.png'), 176, 84, front: true, dir: 1),
     ];
 
+    // Stormbeak: the two wing blades sit behind the body, like Paperwing's.
+    _bodies['bird_6'] = await _load('assets/birds/bird_6_body.png');
+    _rigs['bird_6'] = [
+      WingRig(await _load('assets/birds/bird_6_wU.png'), 90, 42,
+          front: false, dir: 1),
+      WingRig(await _load('assets/birds/bird_6_wL.png'), 86, 60,
+          front: false, dir: -1),
+    ];
+
+    // Cinder: one wing fin on the near side of the body.
+    _bodies['bird_7'] = await _load('assets/birds/bird_7_body.png');
+    _rigs['bird_7'] = [
+      WingRig(await _load('assets/birds/bird_7_wR.png'), 100, 76,
+          front: true, dir: 1),
+    ];
+
     // The Dragon flies on its rig body, not the card art, so the wing joints
     // line up with the shoulders they were cut from.
     _bodies['bird_8'] = await _load('assets/birds/t8_body.png');
