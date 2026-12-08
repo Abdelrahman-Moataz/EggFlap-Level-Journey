@@ -219,9 +219,12 @@ class PortfolioBadge extends StatelessWidget {
 /// The studio credit. Kept as its own widget and driven by the constants in
 /// brand.dart, so the link is a one-line change.
 class LookersHubBadge extends StatelessWidget {
-  const LookersHubBadge({super.key, this.compact = false});
+  const LookersHubBadge({super.key, this.compact = false, this.soft = false});
 
   final bool compact;
+
+  /// The quiet version used at the bottom of home: a line of type, no card.
+  final bool soft;
 
   Future<void> _open() async {
     await launchUrl(Uri.parse(kLookersHubUrl), mode: LaunchMode.externalApplication);
@@ -229,6 +232,46 @@ class LookersHubBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (soft) {
+      return GestureDetector(
+        onTap: _open,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.18),
+                ),
+                child: Center(
+                  child: Text('LH',
+                      style: TextStyle(
+                          fontFamily: 'Fredoka',
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 8)),
+                ),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                kLookersHubLabel,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.72),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Icon(Icons.arrow_outward_rounded, color: Colors.white.withValues(alpha: 0.55), size: 12),
+            ],
+          ),
+        ),
+      );
+    }
     return GestureDetector(
       onTap: _open,
       child: Container(

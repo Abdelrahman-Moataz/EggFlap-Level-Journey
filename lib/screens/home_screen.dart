@@ -5,6 +5,7 @@ import '../brand.dart';
 import '../models.dart';
 import '../save_game.dart';
 import '../widgets/ui.dart';
+import 'profile_screen.dart';
 import 'level_map_screen.dart';
 import 'shop_screen.dart';
 import 'game_screen.dart';
@@ -152,9 +153,11 @@ class HomeScreen extends StatelessWidget {
                               const SizedBox(height: 22),
                               Column(children: [
                                 const PortfolioBadge(compact: true),
-                                const SizedBox(height: 8),
-                                const LookersHubBadge(compact: true),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 10),
+                                const LookersHubBadge(compact: true, soft: true),
+                                const SizedBox(height: 14),
+                                _ProfilePill(state: state),
+                                const SizedBox(height: 14),
                                 Text(
                                   save.endlessBest > 0
                                       ? 'Endless best: ${save.endlessBest} pipes'
@@ -209,6 +212,47 @@ class _SoundButton extends StatelessWidget {
   }
 }
 
+/// Solid dark bridges across the seam between each pair of letters. The letters
+/// are drawn with a thick round outline, and where two of those outlines come
+/// close they can leave a thin channel of sky between them. These bridges sit
+/// behind the letters and close every seam, without touching the Q's counter.
+class _LogoJoins extends CustomPainter {
+  const _LogoJoins(this.style);
+
+  final TextStyle style;
+
+  static const String _word = 'EGGQUEST';
+  static const Color _ink = Color(0xFF0C4A6E);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tp = TextPainter(
+      text: TextSpan(text: _word, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final line = tp.computeLineMetrics().first;
+    final fs = style.fontSize ?? 46;
+    // Fredoka's cap height is 0.69 em; the outline adds half its 16px width.
+    final top = line.baseline - fs * 0.69 - 8 + 5;
+    final bottom = line.baseline + 9;
+    final paint = Paint()..color = _ink;
+    for (var i = 1; i < _word.length; i++) {
+      final x = tp.getOffsetForCaret(TextPosition(offset: i), Rect.zero).dx;
+      canvas.drawRect(Rect.fromLTRB(x - 16, top, x + 16, bottom), paint);
+      // Two round letter tops meet in a V that is widest at the very top; fill it.
+      final wedge = Path()
+        ..moveTo(x - 16, top)
+        ..lineTo(x + 16, top)
+        ..lineTo(x, top + 20)
+        ..close();
+      canvas.drawPath(wedge, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 class _Logo extends StatelessWidget {
   const _Logo();
 
@@ -225,7 +269,12 @@ class _Logo extends StatelessWidget {
               child: const Text('EGGQUEST',
                   style: TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: -1, color: Color(0x400F172A))),
             ),
-            Text(
+            // 26px of outline is the width where the round letter tops of every
+            // neighbouring pair finally overlap: no sky between any two letters,
+            // and the Q's counter stays the only hole in the mark.
+            CustomPaint(
+              painter: _LogoJoins(base),
+              child: Text(
               'EGGQUEST',
               style: base.copyWith(
                 foreground: Paint()
@@ -233,6 +282,7 @@ class _Logo extends StatelessWidget {
                   ..strokeWidth = 16
                   ..strokeJoin = StrokeJoin.round
                   ..color = const Color(0xFF0C4A6E),
+                ),
               ),
             ),
             const Text('EGGQUEST', style: TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: -1, color: Colors.white)),
@@ -513,6 +563,46 @@ class _Stat extends StatelessWidget {
           style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Colors.white.withValues(alpha: 0.7)),
         ),
       ],
+    );
+  }
+}
+
+/// The quiet door to the profile shelf: small, outlined, always at the bottom.
+class _ProfilePill extends StatelessWidget {
+  const _ProfilePill({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        Sfx.instance.play('click');
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.38)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.person_outline_rounded, size: 16, color: Colors.white.withValues(alpha: 0.92)),
+            const SizedBox(width: 7),
+            Text('Profile',
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    color: Colors.white.withValues(alpha: 0.92))),
+            const SizedBox(width: 3),
+            Icon(Icons.chevron_right_rounded, size: 16, color: Colors.white.withValues(alpha: 0.7)),
+          ],
+        ),
+      ),
     );
   }
 }
