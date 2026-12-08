@@ -34,6 +34,10 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // TEMPORARY: this sandbox has one core, and R8 alone needs several
+            // minutes, longer than one build step is allowed to run.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }
