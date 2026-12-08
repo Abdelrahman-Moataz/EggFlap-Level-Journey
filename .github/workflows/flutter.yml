@@ -74,3 +74,4 @@ jobs:
           files: eggflap.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

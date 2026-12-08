@@ -1,6 +1,6 @@
 # EggQuest (EggFlap Level Journey)
 
-A flappy-style arcade game. Play it in the browser or install it on an Android phone.
+A flappy-style arcade game built with **Flutter 3.50.2** (stable channel, Dart 3.14.2). One codebase, two ways to play: in the browser and as an Android app.
 
 | | |
 |---|---|
@@ -35,23 +35,56 @@ Tap anywhere to flap. Fly through the gaps, grab the eggs, and finish the level 
 | Pause | The pause button in the top-left corner |
 | Back | The back button on each screen |
 
-## Where the code is
+## Code layout
 
-- `flutter` branch - the game itself, written in Flutter. That is the current version, and it is what builds the web page and the APK above.
-- `main` (this branch) - the original React / TypeScript prototype, kept for reference.
+```
+lib/
+  main.dart              app entry, theme, first screen
+  brand.dart             the game name, the portfolio link and brand colours
+  models.dart            worlds, level tuning, characters, star rules
+  save_game.dart         the save file (shared_preferences / localStorage)
+  app_state.dart         the rules that change the save: eggs, stars, purchases
+  audio.dart             tiny sound-effect player
+  game/
+    engine.dart          physics, pipes, eggs, particles, scoring - no widgets
+    painter.dart         draws the engine on a canvas
+  screens/
+    home_screen.dart     logo, play, levels, shop, endless, daily, portfolio credit
+    level_map_screen.dart  the three worlds and their 30 levels
+    shop_screen.dart     the aviary
+    game_screen.dart     canvas, HUD and the ready / crash / clear / pause cards
+  widgets/ui.dart        buttons, egg counter, stars, the portfolio badge
+```
 
-To read or change the game, switch to the `flutter` branch:
+The engine is deliberately plain Dart with no Flutter widgets in it, so the game rules can be read and tested on their own.
+
+## Run it
 
 ```bash
-git clone -b flutter https://github.com/Abdelrahman-Moataz/EggFlap-Level-Journey.git
-cd EggFlap-Level-Journey
 flutter pub get
 flutter run -d chrome          # or: flutter run -d <android device>
 ```
 
-The `flutter` branch's README has the full code layout and the build commands. Both builds run automatically from `.github/workflows/flutter.yml`: the web build is published to the `gh-pages` branch, and the APK is attached to the `latest-apk` release so the download link never changes.
+## Build it
+
+```bash
+# web
+flutter build web --release --base-href "/EggFlap-Level-Journey/"
+
+# Android APK
+flutter build apk --release
+```
+
+Both are built automatically by `.github/workflows/flutter.yml` on every push to the `flutter` branch: the web build is published to the `gh-pages` branch, and the APK is attached to the `latest-apk` release so the download link never changes.
+
+## Branches
+
+- `flutter` - the Flutter game, this version.
+- `main` - the original React / TypeScript version, kept for reference.
 
 ---
 
 Made by **Abdelrahman Moataz** - Flutter developer.
 More apps at [abdelrahman-moataz.github.io/Portofolio/flutter.html](https://abdelrahman-moataz.github.io/Portofolio/flutter.html).
+
+Built at **[LookersHub](https://lookershub-prompts.vercel.app)** - the name also appears in the game itself: a quiet mark in the gameplay HUD and on the level-clear and crash cards.
