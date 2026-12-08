@@ -109,6 +109,10 @@ class EggGame {
   double birdY = 0;
   double vy = 0;
   double rot = 0;
+  double rotVel = 0;
+
+  /// 1 on the frame the bird is hit and fading out: the hurt flash and squash.
+  double hurt = 0;
 
   final List<Pipe> pipes = [];
   final List<Particle> particles = [];
@@ -129,7 +133,7 @@ class EggGame {
   double clearTimer = 0;
 
   /// The finish gate, once the last pipe is behind the bird.
-  double finishX = -1;
+  double finishX = -1000;
   bool finishing = false;
 
   /// 1 right after a flap and decaying: drives the squash and stretch.
@@ -177,6 +181,8 @@ class EggGame {
     birdY = height * 0.42;
     vy = 0;
     rot = 0;
+    rotVel = 0;
+    hurt = 0;
     pipes.clear();
     particles.clear();
     popups.clear();
@@ -193,7 +199,7 @@ class EggGame {
     wingT = 0;
     bgScroll = 0;
     windT = 0;
-    finishX = -1;
+    finishX = -1000;
     finishing = false;
     flapEnergy = 0;
     _confettiT = 0;
@@ -281,6 +287,7 @@ class EggGame {
     }
     if (phase == GamePhase.dead) {
       deadTimer += dt;
+      hurt = math.max(0.0, hurt - dt * 2.5);
       vy += 2.0 * height * dt;
       birdY = math.min(groundY - birdR * 0.6, birdY + vy * dt);
       rot = math.min(math.pi / 2, rot + dt * 6);
@@ -343,7 +350,10 @@ class EggGame {
     // The body swings towards the climb with a little lag rather than snapping
     // to the velocity every frame.
     final targetRot = (vy / (1.05 * height)).clamp(-0.50, 1.05);
-    rot += (targetRot - rot) * math.min(1.0, dt * 12);
+    // A spring rather than a lerp: the body leans, overshoots a touch and
+    // settles, which is what stops it reading as a sprite glued to a vector.
+    rotVel += ((targetRot - rot) * 120.0 - rotVel * 15.0) * dt;
+    rot += rotVel * dt;
     flapEnergy = math.max(0.0, flapEnergy - dt * 5.0);
 
     // Ceiling: a soft bounce, not instant death.
@@ -482,6 +492,7 @@ class EggGame {
     if (phase == GamePhase.dead) return;
     phase = GamePhase.dead;
     deadTimer = 0;
+    hurt = 1;
     vy = -height * 0.10;
     shake = 1;
     flash = 0.7;

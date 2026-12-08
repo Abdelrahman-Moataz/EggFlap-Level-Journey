@@ -122,6 +122,9 @@ class GamePainter extends CustomPainter {
   /// The checkered gate that ends a level: it scrolls in once the last pipe is
   /// behind the bird, so finishing is something the bird flies through.
   void _finishGate(Canvas canvas, double w, double h) {
+    // Only once the run is actually finishing: the sentinel sits far off
+    // screen, and the gate stays up through the celebration behind the bird.
+    if (!game.finishing && game.phase != GamePhase.cleared) return;
     final x = game.finishX;
     if (x < -w * 0.2 || x > w * 1.2) return;
     final cell = h * 0.024;
@@ -508,13 +511,20 @@ class GamePainter extends CustomPainter {
     final dst = Rect.fromLTWH(-dw / 2, -dh / 2, dw, dh);
     final src = Rect.fromLTWH(0, 0, body.width.toDouble(), body.height.toDouble());
     final paint = Paint()..filterQuality = FilterQuality.medium;
+    // A hit flashes the bird red, so the crash reads as the bird getting hurt.
+    if (game.hurt > 0.01) {
+      paint.colorFilter = ColorFilter.mode(
+        const Color(0xFFFF3B30).withValues(alpha: game.hurt.clamp(0.0, 1.0) * 0.8),
+        BlendMode.srcATop,
+      );
+    }
 
     // wingT is 0.14 right after a tap and decays; t sweeps 0 -> 1 over it.
     // One full flap is 30 degrees up, 30 down, back up, then it eases into the
     // idle flutter so the changeover never pops.
     final t = game.wingT > 0 ? (1 - (game.wingT / 0.14).clamp(0.0, 1.0)) : 1.0;
-    final idle = 0.10 * math.sin(game.time * 6.0);
-    final cycle = -0.52 * math.cos(2 * math.pi * t);
+    final idle = 0.26 * math.sin(game.time * 4.4);
+    final cycle = -0.64 * math.cos(2 * math.pi * t);
     final ease = ((t - 0.70) / 0.30).clamp(0.0, 1.0);
     final ang = game.wingT > 0 ? cycle * (1 - ease) + idle * ease : idle;
 
@@ -526,8 +536,19 @@ class GamePainter extends CustomPainter {
     // body is never a rigid shape sliding up and down.
     final energy = game.flapEnergy.clamp(0.0, 1.0);
     final dive = (game.vy / (1.05 * h)).clamp(0.0, 1.0);
-    canvas.translate(0, math.sin(game.time * 3.1) * r * 0.05 * (1 - energy));
-    canvas.scale(1 + 0.10 * energy - 0.05 * dive, 1 - 0.12 * energy + 0.07 * dive);
+    // A slow sideways sway and a body bob keep the bird off a perfectly
+    // straight vertical line, and the snap tilts the nose up on a flap.
+    canvas.translate(math.sin(game.time * 4.4) * r * 0.07,
+        math.sin(game.time * 4.4 + 0.9) * r * 0.10 * (1 - energy));
+    canvas.rotate(-0.07 * math.sin(energy * math.pi));
+    final hurt = game.hurt.clamp(0.0, 1.0);
+    canvas.scale(1 + 0.13 * energy - 0.05 * dive + 0.12 * hurt,
+        1 - 0.15 * energy + 0.08 * dive - 0.10 * hurt);
+    // The tail end swings under the wings, so the body is never a still shape.
+    final wag = 0.07 * math.sin(game.time * 4.4 + 1.1) * (1 - energy * 0.5);
+    canvas.translate(0, dh * 0.22);
+    canvas.rotate(wag);
+    canvas.translate(0, -dh * 0.22);
 
     final rig = BirdSprites.rig(id);
     if (rig != null && rig.isNotEmpty) {
