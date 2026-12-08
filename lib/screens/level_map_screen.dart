@@ -340,7 +340,7 @@ class _MapBackground extends CustomPainter {
     final w = size.width;
     switch (env.scenery) {
       case Scenery.blossom:
-        _ridge(canvas, size, env, top + span * 0.72, span * 0.10);
+        _ridge(canvas, size, env, top + span * 0.72, span * 0.10, bottom);
         for (var i = 0; i < 4; i++) {
           final x = w * (0.12 + i * 0.26);
           final baseY = bottom - span * 0.06;
@@ -386,7 +386,7 @@ class _MapBackground extends CustomPainter {
           }
         }
       case Scenery.grove:
-        _ridge(canvas, size, env, top + span * 0.74, span * 0.09);
+        _ridge(canvas, size, env, top + span * 0.74, span * 0.09, bottom);
         for (var i = 0; i < 5; i++) {
           final x = w * (0.08 + i * 0.21);
           final baseY = bottom - span * 0.07;
@@ -419,7 +419,7 @@ class _MapBackground extends CustomPainter {
           canvas.drawCircle(Offset(x, y), 1.4, Paint()..color = Colors.white.withValues(alpha: 0.7));
         }
       case Scenery.dunes:
-        _ridge(canvas, size, env, top + span * 0.76, span * 0.13);
+        _ridge(canvas, size, env, top + span * 0.76, span * 0.13, bottom);
         for (var i = 0; i < 3; i++) {
           final x = w * (0.20 + i * 0.28);
           final baseY = bottom - span * 0.08;
@@ -467,13 +467,13 @@ class _MapBackground extends CustomPainter {
               ..color = Colors.white.withValues(alpha: 0.35),
           );
         }
-        _ridge(canvas, size, env, top + span * 0.80, span * 0.10);
+        _ridge(canvas, size, env, top + span * 0.80, span * 0.10, bottom);
     }
   }
 
-  void _ridge(Canvas canvas, Size size, Environment env, double ridgeY, double amp) {
+  void _ridge(Canvas canvas, Size size, Environment env, double ridgeY, double amp, double bottom) {
     final w = size.width;
-    final path = Path()..moveTo(0, size.height)..lineTo(0, ridgeY);
+    final path = Path()..moveTo(0, bottom)..lineTo(0, ridgeY);
     const bumps = 6;
     for (var i = 0; i < bumps; i++) {
       final x0 = w * i / bumps;
@@ -481,7 +481,7 @@ class _MapBackground extends CustomPainter {
       path.quadraticBezierTo((x0 + x1) / 2, ridgeY - amp * (i.isEven ? 1.6 : 1.0), x1, ridgeY);
     }
     path
-      ..lineTo(w, size.height)
+      ..lineTo(w, bottom)
       ..close();
     canvas.drawPath(path, Paint()..color = env.hill.withValues(alpha: 0.55));
   }
