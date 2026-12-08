@@ -456,9 +456,10 @@ class GamePainter extends CustomPainter {
 
   /// The player bird, in the art of the bird the player actually selected.
   ///
-  /// The Dragon has a separate wing pair, so its wings pivot on the shoulder.
-  /// The other birds are one cut-out with the wings baked in, so the whole bird
-  /// beats with the flap curve instead of standing still.
+  /// The Owl and the dark bird are drawn in layers, so their folded wing pivots
+  /// on the shoulder. Every other bird is one cut-out with the wings baked into
+  /// the art, so the whole bird beats with the flap curve instead of standing
+  /// still.
   void _birdSprite(Canvas canvas, double w, double h) {
     final id = game.character.id;
     final body = BirdSprites.body(id);
@@ -495,26 +496,8 @@ class GamePainter extends CustomPainter {
     canvas.translate(game.birdX, game.birdY);
     canvas.rotate(game.rot);
 
-    final frames = BirdSprites.frames(id);
     final rig = BirdSprites.rig(id);
-    if (frames != null && frames.isNotEmpty) {
-      // Three real wing states from the player's own sheet, cycled closed ->
-      // half -> open -> half on a tap, and idling between closed and half so
-      // the bird is never frozen.
-      final int fi;
-      if (game.wingT > 0) {
-        const seq = [0, 1, 2, 1];
-        fi = seq[((t * 4).floor()).clamp(0, 3)];
-      } else {
-        fi = math.sin(game.time * 4.0) > 0.2 ? 1 : 0;
-      }
-      final img = frames[fi.clamp(0, frames.length - 1)];
-      final fdw = dh * img.width / img.height;
-      final fdst = Rect.fromLTWH(-fdw / 2, -dh / 2, fdw, dh);
-      final fsrc = Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble());
-      canvas.drawImageRect(img, fsrc, fdst, paint);
-    } else if (rig != null && rig.isNotEmpty) {
-      if (BirdSprites.facesLeft(id)) canvas.scale(-1, 1);
+    if (rig != null && rig.isNotEmpty) {
       void wing(WingRig w, double a) {
         final piv = Offset(dst.left + w.px / body.width * dw, dst.top + w.py / body.height * dh);
         final wsrc = Rect.fromLTWH(0, 0, w.image.width.toDouble(), w.image.height.toDouble());
