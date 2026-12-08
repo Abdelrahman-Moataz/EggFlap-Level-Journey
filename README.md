@@ -5,6 +5,7 @@ A flappy-style arcade game built with **Flutter 3.50.2** (stable channel, Dart 3
 | | |
 |---|---|
 | **Play in the browser** | https://abdelrahman-moataz.github.io/EggFlap-Level-Journey/ |
+| **Preview build** | https://abdelrahman-moataz.github.io/EggFlap-Level-Journey/preview/ |
 | **Download the Android APK** | https://github.com/Abdelrahman-Moataz/EggFlap-Level-Journey/releases/download/latest-apk/eggflap.apk |
 | **Part of my portfolio** | https://abdelrahman-moataz.github.io/Portofolio/flutter.html |
 
@@ -75,16 +76,17 @@ flutter build web --release --base-href "/EggFlap-Level-Journey/"
 flutter build apk --release
 ```
 
-Both are built automatically by `.github/workflows/flutter.yml` on every push to the `flutter` branch: the web build is published to the `gh-pages` branch, and the APK is attached to the `latest-apk` release so the download link never changes.
+The web build is published to the `gh-pages` branch, which is what GitHub Pages serves: the game at the site root and the same build under `/preview/`. The APK is attached to the `latest-apk` release, so the download link never changes. `.github/workflows/flutter.yml` can rebuild both from the Actions tab when you want it done on a runner instead of locally.
 
 ## Branches
 
-- `flutter` - the Flutter game, this version.
-- `main` - the original React / TypeScript version, kept for reference.
+- `main` - the Flutter game, this version.
+- `gh-pages` - the published web build: the game at the site root and the preview build under `/preview/`.
+- The original React / TypeScript version now lives only in the history; it is no longer built or served.
 
 ---
 
 Made by **Abdelrahman Moataz** - Flutter developer.
 More apps at [abdelrahman-moataz.github.io/Portofolio/flutter.html](https://abdelrahman-moataz.github.io/Portofolio/flutter.html).
 
-Built at **[LookersHub](https://lookershub-prompts.vercel.app)** - the name also appears in the game itself: a quiet mark in the gameplay HUD and on the level-clear and crash cards.
+Built at **[LookersHub](https://lookershub.com)** - the name also appears in the game itself: a quiet mark in the gameplay HUD and on the level-clear and crash cards.
