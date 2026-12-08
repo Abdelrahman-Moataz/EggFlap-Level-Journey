@@ -85,6 +85,25 @@ class BirdSprites {
           front: true, dir: 1),
     ];
 
+    // Owl and the dark bird, drawn by the artist: torso, one folded wing on
+    // the shoulder, then head and feet on top. The head layer rides along
+    // unrotated (dir 0) so the wing sweeps under it.
+    _bodies['bird_4'] = await _load('assets/birds/bird_4_back.png');
+    _rigs['bird_4'] = [
+      WingRig(await _load('assets/birds/bird_4_wing.png'), 212, 141,
+          front: true, dir: 1),
+      WingRig(await _load('assets/birds/bird_4_front.png'), 212, 141,
+          front: true, dir: 0),
+    ];
+
+    _bodies['bird_3'] = await _load('assets/birds/bird_3_back.png');
+    _rigs['bird_3'] = [
+      WingRig(await _load('assets/birds/bird_3_wing.png'), 212, 141,
+          front: true, dir: 1),
+      WingRig(await _load('assets/birds/bird_3_front.png'), 212, 141,
+          front: true, dir: 0),
+    ];
+
     // The Dragon flies on its rig body, not the card art, so the wing joints
     // line up with the shoulders they were cut from.
     _bodies['bird_8'] = await _load('assets/birds/t8_body.png');
