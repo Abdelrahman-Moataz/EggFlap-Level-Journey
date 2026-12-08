@@ -39,10 +39,18 @@ class Particle {
 }
 
 class Popup {
-  Popup({required this.x, required this.y, required this.text, required this.color});
-  double x, y, life = 0.9;
+  Popup({
+    required this.x,
+    required this.y,
+    required this.text,
+    required this.color,
+    this.scale = 1,
+    this.life = 0.9,
+  });
+  double x, y, life;
   final String text;
   final Color color;
+  final double scale;
 }
 
 class Star {
@@ -120,6 +128,14 @@ class EggGame {
   double deadTimer = 0;
   double clearTimer = 0;
 
+  /// The finish gate, once the last pipe is behind the bird.
+  double finishX = -1;
+  bool finishing = false;
+
+  /// 1 right after a flap and decaying: drives the squash and stretch.
+  double flapEnergy = 0;
+  double _confettiT = 0;
+
   /// Called for sounds and for the screens: 'flap', 'point', 'egg',
   /// 'die', 'clear', 'start'.
   void Function(String type, Map<String, dynamic> data)? onEvent;
@@ -177,20 +193,31 @@ class EggGame {
     wingT = 0;
     bgScroll = 0;
     windT = 0;
+    finishX = -1;
+    finishing = false;
+    flapEnergy = 0;
+    _confettiT = 0;
   }
 
   void flap() {
     if (phase == GamePhase.ready) {
       phase = GamePhase.playing;
-      vy = -0.60 * height * perk.flap;
+      vy = -0.52 * height * perk.flap;
       wingT = 0.14;
+      flapEnergy = 1;
       _emit('start');
       _emit('flap');
       return;
     }
     if (phase != GamePhase.playing) return;
-    vy = -0.60 * height * perk.flap;
+    // A tap sets the climb instead of adding to it: pressing again while the
+    // bird is already rising re-sets the same speed rather than stacking on top
+    // of it, so a quick double tap cannot rocket the bird and a steady rhythm
+    // gives a steady climb the player can steer.
+    final base = 0.52 * height * perk.flap;
+    vy = -base;
     wingT = 0.14;
+    flapEnergy = 1;
     _emit('flap');
     _burst(birdX - birdR * 0.6, birdY + birdR * 0.4, 4, Colors.white, 0.35);
   }
@@ -261,6 +288,13 @@ class EggGame {
     }
     if (phase == GamePhase.cleared) {
       clearTimer += dt;
+      _confettiT += dt;
+      // Confetti keeps falling for the first couple of seconds of the party.
+      if (_confettiT > 0.05 && clearTimer < 2.4) {
+        _confettiT = 0;
+        _burst(rand.nextDouble() * width, -height * 0.04, 4,
+            _confettiColors[rand.nextInt(_confettiColors.length)], 0.45, size: 1.2);
+      }
       for (final p in pipes) {
         p.x -= level.speed * width * dt * 0.25;
       }
@@ -295,14 +329,22 @@ class EggGame {
   void _updatePlaying(double dt) {
     final speed = level.speed * width;
     final gravity = 2.0 * height * perk.gravity;
-    final terminal = 1.15 * height;
+    final terminal = 1.05 * height;
 
     // The night world pushes the bird up and down with the wind.
     final windAccel = level.wind == 0 ? 0.0 : math.sin(windT * 1.1) * 0.45 * level.wind * height;
 
-    vy = (vy + (gravity + windAccel) * dt).clamp(-1.4 * height, terminal);
+    // Lighter gravity at the top of the arc, so the bird hangs for a moment
+    // instead of snapping over the apex. That hang is what makes the climb
+    // feel like flying instead of a rigid object sliding up and down.
+    final apex = vy.abs() < 0.10 * height ? 0.72 : 1.0;
+    vy = (vy + (gravity * apex + windAccel) * dt).clamp(-1.4 * height, terminal);
     birdY += vy * dt;
-    rot = (vy / (0.9 * height)).clamp(-0.55, 1.25);
+    // The body swings towards the climb with a little lag rather than snapping
+    // to the velocity every frame.
+    final targetRot = (vy / (1.05 * height)).clamp(-0.50, 1.05);
+    rot += (targetRot - rot) * math.min(1.0, dt * 12);
+    flapEnergy = math.max(0.0, flapEnergy - dt * 5.0);
 
     // Ceiling: a soft bounce, not instant death.
     if (birdY < birdR * 0.9) {
@@ -323,8 +365,17 @@ class EggGame {
     pipes.removeWhere((p) => p.x + pipeW < -10);
 
     final last = pipes.isEmpty ? null : pipes.last;
-    if (last == null || last.x < width - speed * level.spacing) {
+    if (!finishing && (last == null || last.x < width - speed * level.spacing)) {
       _spawnPipe();
+    }
+
+    // The finish gate scrolls in and the bird flies through it.
+    if (finishing) {
+      finishX -= speed * dt;
+      if (finishX <= birdX) {
+        _celebrate();
+        return;
+      }
     }
 
     final hitR = birdR * perk.hitbox * 0.88;
@@ -365,9 +416,11 @@ class EggGame {
         passed++;
         _emit('point', {'passed': passed});
         _popup(birdX + birdR * 2, birdY - birdR, '+1', Colors.white);
-        if (!endless && passed >= level.pipes) {
-          _clear();
-          return;
+        if (!endless && passed >= level.pipes && !finishing) {
+          // No more pipes: a finish gate comes in and the run ends by flying
+          // through it, so the last pipe is not the end of the level.
+          finishing = true;
+          finishX = width + width * 0.30;
         }
       }
     }
@@ -402,7 +455,8 @@ class EggGame {
     if (hasEgg) totalEggs++;
   }
 
-  void _burst(double x, double y, int n, Color color, double speed) {
+  void _burst(double x, double y, int n, Color color, double speed,
+      {double size = 1}) {
     for (var i = 0; i < n; i++) {
       final a = rand.nextDouble() * math.pi * 2;
       final s = (0.06 + rand.nextDouble() * 0.16) * height * speed;
@@ -414,13 +468,14 @@ class EggGame {
         life: 0.35 + rand.nextDouble() * 0.4,
         max: 0.75,
         color: color,
-        r: height * (0.004 + rand.nextDouble() * 0.007),
+        r: height * (0.004 + rand.nextDouble() * 0.007) * size,
       ));
     }
   }
 
-  void _popup(double x, double y, String text, Color color) {
-    popups.add(Popup(x: x, y: y, text: text, color: color));
+  void _popup(double x, double y, String text, Color color,
+      {double scale = 1, double life = 0.9}) {
+    popups.add(Popup(x: x, y: y, text: text, color: color, scale: scale, life: life));
   }
 
   void _die() {
@@ -439,5 +494,39 @@ class EggGame {
     phase = GamePhase.cleared;
     clearTimer = 0;
     _emit('clear', {'passed': passed, 'eggs': eggs, 'totalEggs': totalEggs});
+  }
+
+  static const List<Color> _confettiColors = [
+    Color(0xFFFDE047),
+    Color(0xFFFFFFFF),
+    Color(0xFF38BDF8),
+    Color(0xFFFB923C),
+    Color(0xFF34D399),
+  ];
+
+  /// Flying through the gate: a real bang, then the clear card.
+  void _celebrate() {
+    // The gate goes first: it bursts along its whole height, then the party
+    // starts, so the finish reads as something breaking open.
+    for (var i = 0; i < 30; i++) {
+      _burst(finishX, rand.nextDouble() * height * 0.9, 1,
+          i.isEven ? Colors.white : const Color(0xFF1F2937), 1.9, size: 1.4);
+    }
+    for (var i = 0; i < 8; i++) {
+      _burst(
+        birdX + (rand.nextDouble() - 0.5) * width * 0.5,
+        birdY + (rand.nextDouble() - 0.5) * height * 0.3,
+        26,
+        _confettiColors[i % _confettiColors.length],
+        2.0,
+        size: 1.5,
+      );
+    }
+    _popup(birdX + birdR * 2.6, birdY - birdR * 2.0, 'FINISH!',
+        const Color(0xFFFDE047), scale: 1.9, life: 1.5);
+    flash = 1.0;
+    shake = 1.0;
+    hitstop = 0.06;
+    _clear();
   }
 }

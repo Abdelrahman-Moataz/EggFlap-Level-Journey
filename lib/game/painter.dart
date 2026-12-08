@@ -31,6 +31,7 @@ class GamePainter extends CustomPainter {
     _sky(canvas, w, h);
     _scenery(canvas, w, h);
     _hills(canvas, w, h);
+    _finishGate(canvas, w, h);
     _pipes(canvas, w, h);
     _ground(canvas, w, h);
     _particles(canvas);
@@ -40,7 +41,11 @@ class GamePainter extends CustomPainter {
     if (game.flash > 0) {
       canvas.drawRect(
         Rect.fromLTWH(-20, -20, w + 40, h + 40),
-        Paint()..color = const Color(0xFFFF5050).withValues(alpha: game.flash * 0.35),
+        Paint()
+          ..color = (game.phase == GamePhase.cleared
+                  ? const Color(0xFFFDE047)
+                  : const Color(0xFFFF5050))
+              .withValues(alpha: game.flash * 0.35),
       );
     }
 
@@ -112,6 +117,28 @@ class GamePainter extends CustomPainter {
       canvas.drawCircle(Offset(w * 0.78, h * 0.14), h * 0.045, Paint()..color = const Color(0xFFFEF3C7));
       canvas.drawCircle(Offset(w * 0.80, h * 0.128), h * 0.042, Paint()..color = theme.skyTop);
     }
+  }
+
+  /// The checkered gate that ends a level: it scrolls in once the last pipe is
+  /// behind the bird, so finishing is something the bird flies through.
+  void _finishGate(Canvas canvas, double w, double h) {
+    final x = game.finishX;
+    if (x < -w * 0.2 || x > w * 1.2) return;
+    final cell = h * 0.024;
+    final paint = Paint();
+    for (double y = 0; y < h; y += cell) {
+      final row = (y / cell).round();
+      for (var c = 0; c < 2; c++) {
+        paint.color = (row + c) % 2 == 0
+            ? Colors.white.withValues(alpha: 0.95)
+            : const Color(0xFF1F2937).withValues(alpha: 0.92);
+        canvas.drawRect(Rect.fromLTWH(x + c * cell, y, cell, cell), paint);
+      }
+    }
+    // A pole caps the gate at the top and the bottom.
+    final pole = Paint()..color = const Color(0xFF1F2937);
+    canvas.drawRect(Rect.fromLTWH(x - h * 0.006, 0, cell * 2 + h * 0.012, h * 0.026), pole);
+    canvas.drawRect(Rect.fromLTWH(x - h * 0.006, h - h * 0.026, cell * 2 + h * 0.012, h * 0.026), pole);
   }
 
   void _hills(Canvas canvas, double w, double h) {
@@ -288,7 +315,7 @@ class GamePainter extends CustomPainter {
           text: p.text,
           style: TextStyle(
             color: p.color.withValues(alpha: alpha),
-            fontSize: game.height * 0.026,
+            fontSize: game.height * 0.026 * p.scale,
             fontWeight: FontWeight.w700,
             fontFamily: 'Fredoka',
             shadows: const [Shadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))],
@@ -494,6 +521,13 @@ class GamePainter extends CustomPainter {
     canvas.save();
     canvas.translate(game.birdX, game.birdY);
     canvas.rotate(game.rot);
+
+    // Squash on the flap, stretch on the dive, plus a small idle bob, so the
+    // body is never a rigid shape sliding up and down.
+    final energy = game.flapEnergy.clamp(0.0, 1.0);
+    final dive = (game.vy / (1.05 * h)).clamp(0.0, 1.0);
+    canvas.translate(0, math.sin(game.time * 3.1) * r * 0.05 * (1 - energy));
+    canvas.scale(1 + 0.10 * energy - 0.05 * dive, 1 - 0.12 * energy + 0.07 * dive);
 
     final rig = BirdSprites.rig(id);
     if (rig != null && rig.isNotEmpty) {

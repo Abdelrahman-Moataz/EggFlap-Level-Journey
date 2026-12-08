@@ -127,6 +127,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   Future<void> _handleClear(Map<String, dynamic> data) async {
     final eggs = data['eggs'] as int;
     final total = data['totalEggs'] as int;
+    // Let the finish celebration play out before the card covers it.
+    await Future<void>.delayed(const Duration(milliseconds: 1300));
+    if (!mounted) return;
     if (widget.daily) {
       final reward = await widget.state.recordDailyClear(eggs: eggs, passed: data['passed'] as int);
       if (!mounted) return;
