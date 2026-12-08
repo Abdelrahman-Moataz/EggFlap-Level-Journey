@@ -8,6 +8,10 @@ class AppState extends ChangeNotifier {
 
   final SaveGame save;
 
+  /// The save was replaced from outside the app's own edits (a sign-in pulled a
+  /// cloud row down), so screens should redraw from it.
+  void refresh() => notifyListeners();
+
   bool owns(String id) => save.unlocked.contains(id);
 
   bool canBuy(CharacterData c) => save.eggs >= c.price;

@@ -578,7 +578,7 @@ class _ProfilePill extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         Sfx.instance.play('click');
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(state: state)));
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cloud.dart';
+
 /// Everything the player keeps between sessions.
 /// Stored as one JSON string in shared_preferences (localStorage on web).
 class SaveGame {
@@ -79,10 +81,41 @@ class SaveGame {
     }
   }
 
+  /// Writes the save where the player is: always on this device, and to their
+  /// account too when they are signed in.
   Future<void> save() async {
+    await saveLocal();
+    Cloud.instance.pushQuietly(_toJson());
+  }
+
+  /// Local only. Used when adopting a cloud save, so it is not pushed back up
+  /// unchanged the moment it lands.
+  Future<void> saveLocal() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, jsonEncode(_toJson()));
   }
+
+  /// Take the account's copy as the truth (cloud wins on sign-in).
+  Future<void> adopt(Map<String, dynamic> json) async {
+    final other = _fromJson(json);
+    name = other.name;
+    eggs = other.eggs;
+    unlocked = other.unlocked;
+    selected = other.selected;
+    highestLevel = other.highestLevel;
+    stars = other.stars;
+    best = other.best;
+    endlessBest = other.endlessBest;
+    dailyBest = other.dailyBest;
+    lastDaily = other.lastDaily;
+    sound = other.sound;
+    seenTutorial = other.seenTutorial;
+    totalRuns = other.totalRuns;
+    await saveLocal();
+  }
+
+  /// The whole save as the JSON that goes over the wire.
+  Map<String, dynamic> toJson() => _toJson();
 
   int get totalStars => stars.values.fold(0, (a, b) => a + b);
 

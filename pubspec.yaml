@@ -12,6 +12,7 @@ dependencies:
   shared_preferences: ^2.3.2
   audioplayers: ^6.1.0
   url_launcher: ^6.3.1
+  supabase_flutter: ^2.18.4
 
 dev_dependencies:
   flutter_test:

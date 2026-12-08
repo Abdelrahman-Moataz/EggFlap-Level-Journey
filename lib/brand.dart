@@ -18,6 +18,12 @@ const String kLookersHubSiteUrl = 'https://lookershub.com';
 const String kLookersHubName = 'LookersHub';
 const String kLookersHubLabel = 'Made by LookersHub';
 
+/// The game's own Supabase project (Abdelrahman-Moataz's Org, free plan).
+/// Both strings are public by design; row level security is the fence.
+const String kSupabaseUrl = 'https://jbzvfxdvbihevxtvnheb.supabase.co';
+const String kSupabaseAnonKey =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpienZmeGR2YmloZXZ4dHZuaGViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MDA1ODgsImV4cCI6MjExMjI3NjU4OH0.cHunhiLgUvw_G6dPZKQDinJt3OhagRsIzHeIel52jkw';
+
 /// Colours taken from the portfolio site's hero card.
 const Color kPortfolioDark = Color(0xFF1C1917);
 const Color kPortfolioCrimson = Color(0xFFBE123C);

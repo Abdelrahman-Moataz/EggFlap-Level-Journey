@@ -1,16 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app_state.dart';
 import '../audio.dart';
 import '../brand.dart';
+import '../cloud.dart';
+import '../save_game.dart';
 
 /// The profile shelf: the small, quiet door at the bottom of home. Two pages
 /// behind it for now - who made the game, and what it does with your data.
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key, required this.state});
+
+  final AppState state;
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  Future<void> _openAccountSheet() async {
+    Sfx.instance.play('click');
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _SignInSheet(save: widget.state.save, onSynced: widget.state.refresh),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _signOut() async {
+    Sfx.instance.play('click');
+    try {
+      await Cloud.instance.signOut();
+    } catch (_) {
+      // Already gone, or offline. Either way the device keeps its save.
+    }
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
+    final signedIn = Cloud.instance.signedIn;
     return Scaffold(
       body: DecoratedBox(
         decoration: const BoxDecoration(
@@ -56,6 +88,12 @@ class ProfileScreen extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 26),
                   children: [
+                    _AccountCard(
+                      signedIn: signedIn,
+                      email: Cloud.instance.email,
+                      onTap: signedIn ? _signOut : _openAccountSheet,
+                    ),
+                    const SizedBox(height: 12),
                     _Tile(
                       icon: Icons.info_rounded,
                       title: 'About',
@@ -81,6 +119,291 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The account row at the top of the profile shelf. Guest is the default and
+/// stays a complete way to play; the button is the only way in.
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({required this.signedIn, required this.email, required this.onTap});
+
+  final bool signedIn;
+  final String email;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.16), blurRadius: 14, offset: const Offset(0, 6))],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE0F2FE),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(signedIn ? Icons.cloud_done_rounded : Icons.person_outline_rounded,
+                size: 20, color: const Color(0xFF0369A1)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(signedIn ? 'Signed in' : 'Playing as a guest',
+                    style: const TextStyle(fontFamily: 'Fredoka', fontSize: 16, color: Color(0xFF0F172A))),
+                const SizedBox(height: 2),
+                Text(
+                  signedIn ? email : 'Progress stays on this device',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(
+                color: signedIn ? const Color(0xFFF1F5F9) : const Color(0xFF0EA5E9),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Text(
+                signedIn ? 'Sign out' : 'Sign in',
+                style: TextStyle(
+                  fontFamily: 'Fredoka',
+                  fontSize: 13,
+                  color: signedIn ? const Color(0xFF475569) : Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Email and password only. On success the cloud row wins when the account
+/// already has one; otherwise the save on this device is pushed up.
+class _SignInSheet extends StatefulWidget {
+  const _SignInSheet({required this.save, required this.onSynced});
+
+  final SaveGame save;
+  final VoidCallback onSynced;
+
+  @override
+  State<_SignInSheet> createState() => _SignInSheetState();
+}
+
+class _SignInSheetState extends State<_SignInSheet> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _create = false;
+  bool _busy = false;
+  String? _error;
+  String? _notice;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final mail = _email.text.trim();
+    final password = _password.text;
+    if (!mail.contains('@') || mail.length < 5) {
+      setState(() => _error = 'Enter your email address.');
+      return;
+    }
+    if (password.length < 6) {
+      setState(() => _error = 'Passwords are at least 6 characters.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      if (_create) {
+        final needsConfirm = await Cloud.instance.signUp(mail, password);
+        if (needsConfirm) {
+          if (!mounted) return;
+          setState(() {
+            _busy = false;
+            _create = false;
+            _notice = 'Check your inbox to confirm the address, then sign in.';
+          });
+          return;
+        }
+      } else {
+        await Cloud.instance.signIn(mail, password);
+      }
+      final cloud = await Cloud.instance.pull();
+      if (cloud != null) {
+        await widget.save.adopt(cloud);
+      } else {
+        await widget.save.save();
+      }
+      widget.onSynced();
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = _message(e);
+      });
+    }
+  }
+
+  String _message(Object e) {
+    final text = e.toString();
+    final lower = text.toLowerCase();
+    if (lower.contains('invalid login credentials')) return 'That email and password do not match an account.';
+    if (lower.contains('already registered')) return 'That email already has an account. Sign in instead.';
+    if (lower.contains('password')) return 'That password is not accepted. Use at least 6 characters.';
+    if (lower.contains('email')) return 'That email address is not accepted.';
+    return 'Could not reach the server. Check your connection and try again.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(_create ? 'Create your account' : 'Sign in',
+                      style: const TextStyle(fontFamily: 'Fredoka', fontSize: 21, color: Color(0xFF0F172A))),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: const Icon(Icons.close_rounded, color: Color(0xFF94A3B8)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Keep your birds, stars and best runs on every device. Guest play keeps working either way.',
+              style: TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF64748B)),
+            ),
+            const SizedBox(height: 16),
+            _Field(
+              controller: _email,
+              hint: 'Email',
+              icon: Icons.alternate_email_rounded,
+              keyboard: TextInputType.emailAddress,
+            ),
+            const SizedBox(height: 10),
+            _Field(
+              controller: _password,
+              hint: 'Password',
+              icon: Icons.lock_outline_rounded,
+              obscure: true,
+            ),
+            if (_notice != null) ...[
+              const SizedBox(height: 12),
+              Text(_notice!, style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF0284C7))),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFFDC2626))),
+            ],
+            const SizedBox(height: 16),
+            GestureDetector(
+              onTap: _submit,
+              child: Container(
+                height: 50,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0EA5E9),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [BoxShadow(color: const Color(0xFF0EA5E9).withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 6))],
+                ),
+                child: _busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2.4, valueColor: AlwaysStoppedAnimation(Colors.white)),
+                      )
+                    : Text(_create ? 'Create account' : 'Sign in',
+                        style: const TextStyle(fontFamily: 'Fredoka', fontSize: 17, color: Colors.white)),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() {
+                        _create = !_create;
+                        _error = null;
+                        _notice = null;
+                      }),
+              child: Text(
+                _create ? 'I already have an account' : 'New here? Create an account',
+                style: const TextStyle(fontFamily: 'Fredoka', fontSize: 13.5, color: Color(0xFF0369A1)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Field extends StatelessWidget {
+  const _Field({required this.controller, required this.hint, required this.icon, this.obscure = false, this.keyboard});
+
+  final TextEditingController controller;
+  final String hint;
+  final IconData icon;
+  final bool obscure;
+  final TextInputType? keyboard;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      keyboardType: keyboard,
+      autocorrect: false,
+      enableSuggestions: false,
+      style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(fontSize: 13.5, color: Color(0xFF94A3B8)),
+        prefixIcon: Icon(icon, size: 18, color: const Color(0xFF94A3B8)),
+        filled: true,
+        fillColor: const Color(0xFFF1F5F9),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(vertical: 15),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
       ),
     );
   }
@@ -131,9 +454,25 @@ class PrivacyScreen extends StatelessWidget {
       title: 'Privacy Agreement',
       children: const [
         _Body(
-          'EggQuest keeps your progress on this device only. There is no account, '
-          'no sign-in, and nothing is uploaded anywhere.',
+          'EggQuest keeps your progress on this device. If you never sign in there is no '
+          'account, and nothing about your play is uploaded anywhere.',
           alpha: 1,
+        ),
+        SizedBox(height: 16),
+        _Heading('Playing as a guest'),
+        _Body(
+          'Guest play is the default and needs nothing from you. Your save is written to '
+          'this browser\'s local storage, or to the app\'s own private storage on Android, '
+          'and it stays there.',
+        ),
+        SizedBox(height: 16),
+        _Heading('Playing with an account'),
+        _Body(
+          'Signing in from the Profile page is optional. With an account, your save is also '
+          'stored under your email address in the game\'s database, so the same birds, stars '
+          'and best runs follow you to another device or browser. Signing in loads the copy '
+          'in your account; if the account has none yet, the save on this device becomes it. '
+          'Signing out leaves the save on the device and stops any upload.',
         ),
         SizedBox(height: 16),
         _Heading('What the game saves'),
@@ -145,20 +484,31 @@ class PrivacyScreen extends StatelessWidget {
         SizedBox(height: 16),
         _Heading('Where it is saved'),
         _Body(
-          'In this browser\'s local storage, or in the app\'s own private storage on '
-          'Android. It stays inside this device and is never sent over the network.',
+          'On this device as described above. When you are signed in it is also sent over '
+          'an encrypted connection to Supabase, the database service that hosts the game\'s '
+          'account system, and stored there in a row only your account can read or change.',
+        ),
+        SizedBox(height: 16),
+        _Heading('Your email and password'),
+        _Body(
+          'The address you sign up with is stored with the account so you can sign in again. '
+          'The password is stored only as a hash by Supabase; the game never sees it and '
+          'cannot read it back.',
         ),
         SizedBox(height: 16),
         _Heading('What leaves the device'),
         _Body(
-          'Nothing. The game has no server, no analytics, no ads and no tracking of any kind.',
+          'As a guest, nothing. With an account, only the save described above and the email '
+          'address you signed up with. There are no analytics, no ads and no tracking of any '
+          'kind, signed in or not.',
         ),
         SizedBox(height: 16),
         _Heading('Deleting your progress'),
         _Body(
-          'Clearing this site\'s data in your browser, or clearing the app\'s storage on '
-          'Android, erases the save completely. It cannot be recovered, so clear it only '
-          'if you mean to start over.',
+          'Clearing this site\'s data in your browser, or the app\'s storage on Android, erases '
+          'the save on this device and it cannot be recovered. If you were signed in, the copy '
+          'in your account stays, and signing in again brings it back. Deleting the account '
+          'removes that copy as well.',
         ),
         SizedBox(height: 16),
         _Heading('Links out'),
@@ -169,8 +519,7 @@ class PrivacyScreen extends StatelessWidget {
         SizedBox(height: 16),
         _Heading('Changes'),
         _Body(
-          'If the game ever starts saving to an account, this page will say so before '
-          'that happens.',
+          'If the game starts storing anything else, this page will say so before that happens.',
         ),
         SizedBox(height: 18),
         _Body('Last updated 8 December 2026.', alpha: 0.6),
