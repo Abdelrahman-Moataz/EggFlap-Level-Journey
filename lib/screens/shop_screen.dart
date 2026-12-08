@@ -169,7 +169,7 @@ class _HeroCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          BirdAvatar(color: character.color, size: 72),
+          BirdAvatar(color: character.color, asset: character.asset, size: 104),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -202,8 +202,6 @@ class _HeroCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Row(
                   children: [
-                    Icon(_perkIcon(character.perkKey), size: 13, color: Colors.white.withValues(alpha: 0.9)),
-                    const SizedBox(width: 5),
                     Expanded(
                       child: Text(
                         character.perk,
@@ -302,7 +300,7 @@ class _ShopCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _ArtBadge(color: character.color, dim: !owned),
+          _ArtBadge(color: character.color, asset: character.asset, dim: !owned),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -312,8 +310,6 @@ class _ShopCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Row(
                   children: [
-                    Icon(_perkIcon(character.perkKey), size: 12, color: const Color(0xFF94A3B8)),
-                    const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         character.perk,
@@ -354,23 +350,26 @@ class _ShopCard extends StatelessWidget {
 }
 
 class _ArtBadge extends StatelessWidget {
-  const _ArtBadge({required this.color, required this.dim});
+  const _ArtBadge({required this.color, required this.asset, required this.dim});
 
   final Color color;
+  final String asset;
   final bool dim;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 54,
-      height: 54,
+      width: 64,
+      height: 64,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color.withValues(alpha: dim ? 0.10 : 0.24), color.withValues(alpha: dim ? 0.04 : 0.10)],
+        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [color.withValues(alpha: dim ? 0.10 : 0.20), color.withValues(alpha: dim ? 0.04 : 0.08)],
         ),
       ),
-      child: Center(child: BirdAvatar(color: dim ? Color.lerp(color, const Color(0xFFCBD5E1), 0.55)! : color, size: 42)),
+      child: Center(child: BirdAvatar(color: color, asset: asset, size: 60, dim: dim)),
     );
   }
 }
@@ -419,20 +418,5 @@ class _Tag extends StatelessWidget {
     );
     if (onTap == null) return tag;
     return GestureDetector(onTap: onTap, child: tag);
-  }
-}
-
-IconData _perkIcon(String key) {
-  switch (key) {
-    case 'slowfall':
-      return Icons.air_rounded;
-    case 'strongflap':
-      return Icons.bolt_rounded;
-    case 'magnet':
-      return Icons.filter_center_focus_rounded;
-    case 'small':
-      return Icons.compress_rounded;
-    default:
-      return Icons.balance_rounded;
   }
 }

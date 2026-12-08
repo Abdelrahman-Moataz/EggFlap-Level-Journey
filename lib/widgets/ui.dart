@@ -61,70 +61,27 @@ class _GameButtonState extends State<GameButton> {
 }
 
 /// Small round bird used in the shop and on the home screen.
+/// The bird's own art, cropped from the reference sheets with its outline and
+/// ground shadow already baked in, so it reads on light and dark cards alike.
 class BirdAvatar extends StatelessWidget {
-  const BirdAvatar({super.key, required this.color, this.size = 56});
+  const BirdAvatar({super.key, required this.color, required this.asset, this.size = 56, this.dim = false});
 
   final Color color;
+  final String asset;
   final double size;
+  final bool dim;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          center: const Alignment(-0.35, -0.35),
-          radius: 1.1,
-          colors: [Colors.white, color, color],
-          stops: const [0, 0.25, 1],
-        ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.8), width: size * 0.05),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: size * 0.2, offset: Offset(0, size * 0.08))],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: size * 0.16,
-            top: size * 0.24,
-            child: Container(
-              width: size * 0.22,
-              height: size * 0.22,
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: Center(
-                child: Container(
-                  width: size * 0.1,
-                  height: size * 0.1,
-                  decoration: const BoxDecoration(color: Color(0xFF111827), shape: BoxShape.circle),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: -size * 0.02,
-            top: size * 0.42,
-            child: CustomPaint(size: Size(size * 0.26, size * 0.16), painter: _BeakPainter()),
-          ),
-        ],
+      child: Opacity(
+        opacity: dim ? 0.72 : 1,
+        child: Image.asset(asset, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
       ),
     );
   }
-}
-
-class _BeakPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width, size.height * 0.5)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(path, Paint()..color = const Color(0xFFF97316));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class EggIcon extends StatelessWidget {
