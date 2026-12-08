@@ -112,8 +112,8 @@ class AboutScreen extends StatelessWidget {
         const SizedBox(height: 10),
         _LinkRow(
           label: 'LookersHub',
-          value: kLookersHubUrl.replaceFirst('https://', ''),
-          url: kLookersHubUrl,
+          value: kLookersHubSiteUrl.replaceFirst('https://', ''),
+          url: kLookersHubSiteUrl,
         ),
         const SizedBox(height: 22),
         const _Body('Made by Abdelrahman Moataz.', alpha: 0.7),

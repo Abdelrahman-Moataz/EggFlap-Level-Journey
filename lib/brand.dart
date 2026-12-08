@@ -12,6 +12,9 @@ const String kPortfolioLabel = 'abdelrahman-moataz.github.io/Portofolio';
 
 /// The studio credit. One line to change if he picks a different link.
 const String kLookersHubUrl = 'https://lookershub-prompts.vercel.app';
+
+/// The studio's own site (the prompt library above is a different thing).
+const String kLookersHubSiteUrl = 'https://lookershub.com';
 const String kLookersHubName = 'LookersHub';
 const String kLookersHubLabel = 'Made by LookersHub';
 
