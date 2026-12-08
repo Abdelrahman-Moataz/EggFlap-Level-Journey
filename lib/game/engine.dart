@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models.dart';
+import 'environments.dart';
 
 enum GamePhase { ready, playing, dead, cleared }
 
@@ -79,7 +80,7 @@ class EggGame {
   final LevelConfig level;
   final CharacterData character;
   final Perk perk;
-  final WorldTheme theme;
+  final Environment theme;
   final bool endless;
   final math.Random rand;
 

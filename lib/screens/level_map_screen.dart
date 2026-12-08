@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../audio.dart';
 import '../brand.dart';
+import '../game/environments.dart';
 import '../models.dart';
 import '../save_game.dart';
 import '../widgets/ui.dart';
@@ -12,10 +13,11 @@ import 'game_screen.dart';
 
 /// World Tour: one continuous path, thirty levels, level 1 at the bottom and
 /// level 30 at the top, so the only way to go is up. Each node carries a small
-/// scene disc from its world, and the map's backdrop changes as the path
-/// climbs from the meadow through the canyon into the nebula.
+/// scene disc from its environment, and the map's backdrop changes place as
+/// the path climbs: spring, summer coast, autumn, snow, dunes, and finally the
+/// reef.
 const int _totalLevels = 30;
-const int _levelsPerWorld = 10;
+const int _levelsPerWorld = kLevelsPerEnvironment;
 const double _stepY = 92;
 const double _topPad = 64;
 const double _bottomPad = 118;
@@ -70,7 +72,7 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
     final y = _scroll.offset + _viewport * 0.45;
     final index = ((_topPad + (_totalLevels - 1) * _stepY - y) / _stepY).round();
     final level = (index + 1).clamp(1, _totalLevels);
-    final w = (level - 1) ~/ _levelsPerWorld;
+    final w = ((level - 1) ~/ _levelsPerWorld).clamp(0, kEnvironments.length - 1);
     if (w != _worldAt.value) _worldAt.value = w;
   }
 
@@ -157,7 +159,7 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
             child: ValueListenableBuilder<int>(
               valueListenable: _worldAt,
               builder: (context, w, _) {
-                final world = kWorlds[w];
+                final world = kEnvironments[w];
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -272,40 +274,54 @@ class _RoadPainter extends CustomPainter {
   bool shouldRepaint(_RoadPainter old) => old.highestLevel != highestLevel || old.nodes != nodes;
 }
 
-/// The world backdrop: three bands behind the path, meadow at the bottom,
-/// canyon in the middle, nebula at the top, with a soft join between them.
+/// The map backdrop: one band per environment, spring at the bottom and the
+/// reef at the top, with a soft join between neighbours and a small motif
+/// from each place so the climb reads as travel.
 class _MapBackground extends CustomPainter {
   _MapBackground({required this.nodes});
 
   final List<Offset> nodes;
 
-  static const _top = [Color(0xFF3AA0D0), Color(0xFF8A3410), Color(0xFF100B2E)];
-  static const _bottom = [Color(0xFF4C9E2C), Color(0xFFF59E0B), Color(0xFF3B2E7E)];
+  /// The y of the seam between chapter [c] and the chapter above it.
+  double _seamAbove(int c, double h) {
+    final first = c * _levelsPerWorld; // index of this chapter's lowest node
+    final last = first + _levelsPerWorld - 1;
+    if (c == kEnvironments.length - 1) return 0;
+    return (nodes[last].dy + nodes[last + 1].dy) / 2;
+  }
+
+  double _seamBelow(int c, double h) {
+    if (c == 0) return h;
+    final first = c * _levelsPerWorld;
+    return (nodes[first - 1].dy + nodes[first].dy) / 2;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     final h = size.height;
-    final join01 = (nodes[9].dy + nodes[10].dy) / 2;
-    final join12 = (nodes[19].dy + nodes[20].dy) / 2;
-    final bounds = [
-      [join01, h],
-      [join12, join01],
-      [0.0, join12],
-    ];
-    for (var w = 0; w < 3; w++) {
-      final rect = Rect.fromLTRB(0, bounds[w][0], size.width, bounds[w][1]);
+    final tops = <double>[];
+    final bottoms = <double>[];
+    for (var c = 0; c < kEnvironments.length; c++) {
+      tops.add(_seamAbove(c, h));
+      bottoms.add(_seamBelow(c, h));
+    }
+    for (var c = 0; c < kEnvironments.length; c++) {
+      final env = kEnvironments[c];
+      final rect = Rect.fromLTRB(0, tops[c], size.width, bottoms[c]);
       canvas.drawRect(
         rect,
         Paint()
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [_top[w], _bottom[w]],
+            colors: [env.skyTop, env.skyBottom],
           ).createShader(rect),
       );
+      _motif(canvas, size, env, c, tops[c], bottoms[c]);
     }
-    // Soften the two joins so a world does not end on a hard line.
-    void joinBand(double y, int lower, int upper) {
+    // Soften each seam so a place does not end on a hard line.
+    for (var c = 0; c < kEnvironments.length - 1; c++) {
+      final y = tops[c];
       final rect = Rect.fromLTRB(0, y - 45, size.width, y + 45);
       canvas.drawRect(
         rect,
@@ -313,97 +329,161 @@ class _MapBackground extends CustomPainter {
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [_bottom[upper], _top[lower]],
+            colors: [kEnvironments[c + 1].skyBottom, kEnvironments[c].skyTop],
           ).createShader(rect),
       );
     }
-
-    joinBand(join01, 0, 1);
-    joinBand(join12, 1, 2);
-    _meadow(canvas, size, join01, h);
-    _canyon(canvas, size, join12, join01);
-    _nebula(canvas, size, 0, join12);
   }
 
-  void _meadow(Canvas canvas, Size size, double top, double bottom) {
+  void _motif(Canvas canvas, Size size, Environment env, int c, double top, double bottom) {
     final span = bottom - top;
-    final ridge = bottom - span * 0.16;
-    final hills = Path()
-      ..moveTo(0, bottom)
-      ..lineTo(0, ridge);
-    const bumps = 7;
+    final w = size.width;
+    switch (env.scenery) {
+      case Scenery.blossom:
+        _ridge(canvas, size, env, top + span * 0.72, span * 0.10);
+        for (var i = 0; i < 4; i++) {
+          final x = w * (0.12 + i * 0.26);
+          final baseY = bottom - span * 0.06;
+          canvas.drawRect(
+            Rect.fromLTWH(x - 3, baseY - 26, 6, 26),
+            Paint()..color = env.accentDark.withValues(alpha: 0.45),
+          );
+          canvas.drawCircle(Offset(x, baseY - 32), 15, Paint()..color = env.accent.withValues(alpha: 0.50));
+          canvas.drawCircle(Offset(x - 11, baseY - 25), 10, Paint()..color = env.accent.withValues(alpha: 0.42));
+          canvas.drawCircle(Offset(x + 11, baseY - 26), 9, Paint()..color = env.accent.withValues(alpha: 0.42));
+        }
+      case Scenery.coast:
+        final seaTop = bottom - span * 0.26;
+        canvas.drawRect(
+          Rect.fromLTRB(0, seaTop, w, bottom),
+          Paint()..color = env.hill.withValues(alpha: 0.55),
+        );
+        for (var i = 0; i < 10; i++) {
+          final y = seaTop + span * 0.04 + (i % 4) * span * 0.05;
+          final x = w * (0.04 + (i * 0.11) % 0.92);
+          canvas.drawRect(
+            Rect.fromLTWH(x, y, w * 0.06, 1.6),
+            Paint()..color = Colors.white.withValues(alpha: 0.35),
+          );
+        }
+        for (var i = 0; i < 2; i++) {
+          final x = w * (0.22 + i * 0.5);
+          final baseY = bottom - span * 0.05;
+          canvas.drawRect(
+            Rect.fromLTWH(x - 2, baseY - 34, 5, 34),
+            Paint()..color = env.accentDark.withValues(alpha: 0.55),
+          );
+          for (var f = 0; f < 4; f++) {
+            final a = -math.pi / 2 + (f - 1.5) * 0.7;
+            canvas.drawOval(
+              Rect.fromCenter(
+                center: Offset(x + math.cos(a) * 13, baseY - 34 + math.sin(a) * 13),
+                width: 26,
+                height: 8,
+              ),
+              Paint()..color = env.accent.withValues(alpha: 0.5),
+            );
+          }
+        }
+      case Scenery.grove:
+        _ridge(canvas, size, env, top + span * 0.74, span * 0.09);
+        for (var i = 0; i < 5; i++) {
+          final x = w * (0.08 + i * 0.21);
+          final baseY = bottom - span * 0.07;
+          canvas.drawCircle(Offset(x, baseY - 18), 20, Paint()..color = env.accent.withValues(alpha: 0.42));
+          canvas.drawCircle(Offset(x - 14, baseY - 9), 12, Paint()..color = env.accent.withValues(alpha: 0.36));
+          canvas.drawCircle(Offset(x + 15, baseY - 10), 11, Paint()..color = env.accent.withValues(alpha: 0.36));
+        }
+      case Scenery.peaks:
+        for (var i = 0; i < 3; i++) {
+          final cx = w * (0.18 + i * 0.32);
+          final baseY = bottom - span * 0.06;
+          final peak = baseY - span * 0.34;
+          final half = w * 0.20;
+          final path = Path()
+            ..moveTo(cx - half, baseY)
+            ..lineTo(cx, peak)
+            ..lineTo(cx + half, baseY)
+            ..close();
+          canvas.drawPath(path, Paint()..color = env.hillDark.withValues(alpha: 0.55));
+          final cap = Path()
+            ..moveTo(cx - half * 0.32, peak + span * 0.09)
+            ..lineTo(cx, peak)
+            ..lineTo(cx + half * 0.32, peak + span * 0.09)
+            ..close();
+          canvas.drawPath(cap, Paint()..color = Colors.white.withValues(alpha: 0.75));
+        }
+        for (var i = 0; i < 16; i++) {
+          final x = w * ((i * 0.137) % 1.0);
+          final y = top + span * ((i * 0.213) % 1.0);
+          canvas.drawCircle(Offset(x, y), 1.4, Paint()..color = Colors.white.withValues(alpha: 0.7));
+        }
+      case Scenery.dunes:
+        _ridge(canvas, size, env, top + span * 0.76, span * 0.13);
+        for (var i = 0; i < 3; i++) {
+          final x = w * (0.20 + i * 0.28);
+          final baseY = bottom - span * 0.08;
+          final paint = Paint()..color = env.accent.withValues(alpha: 0.45);
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(Rect.fromLTWH(x - 4, baseY - 30, 8, 30), const Radius.circular(4)),
+            paint,
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(Rect.fromLTWH(x - 14, baseY - 24, 8, 14), const Radius.circular(4)),
+            paint,
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(Rect.fromLTWH(x + 6, baseY - 20, 8, 12), const Radius.circular(4)),
+            paint,
+          );
+        }
+      case Scenery.reef:
+        for (final g in [
+          [w * 0.26, top + span * 0.34, 80.0],
+          [w * 0.76, top + span * 0.70, 64.0],
+        ]) {
+          final rect = Rect.fromCircle(center: Offset(g[0], g[1]), radius: g[2]);
+          canvas.drawCircle(
+            Offset(g[0], g[1]),
+            g[2],
+            Paint()
+              ..shader = RadialGradient(
+                colors: [
+                  const Color(0xFF67E8F9).withValues(alpha: 0.26),
+                  const Color(0xFF67E8F9).withValues(alpha: 0.0),
+                ],
+              ).createShader(rect),
+          );
+        }
+        for (var i = 0; i < 22; i++) {
+          final x = w * ((i * 0.191) % 1.0);
+          final y = top + span * ((i * 0.271) % 1.0);
+          canvas.drawCircle(
+            Offset(x, y),
+            1.2 + (i % 3) * 1.2,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1
+              ..color = Colors.white.withValues(alpha: 0.35),
+          );
+        }
+        _ridge(canvas, size, env, top + span * 0.80, span * 0.10);
+    }
+  }
+
+  void _ridge(Canvas canvas, Size size, Environment env, double ridgeY, double amp) {
+    final w = size.width;
+    final path = Path()..moveTo(0, size.height)..lineTo(0, ridgeY);
+    const bumps = 6;
     for (var i = 0; i < bumps; i++) {
-      final x0 = size.width * i / bumps;
-      final x1 = size.width * (i + 1) / bumps;
-      hills.quadraticBezierTo((x0 + x1) / 2, ridge - 40 - (i.isEven ? 22 : 0), x1, ridge + (i % 3) * 5);
+      final x0 = w * i / bumps;
+      final x1 = w * (i + 1) / bumps;
+      path.quadraticBezierTo((x0 + x1) / 2, ridgeY - amp * (i.isEven ? 1.6 : 1.0), x1, ridgeY);
     }
-    hills
-      ..lineTo(size.width, bottom)
+    path
+      ..lineTo(w, size.height)
       ..close();
-    canvas.drawPath(hills, Paint()..color = const Color(0xFF2F6B1B).withValues(alpha: 0.30));
-    // A few pipes standing on the ridge, the game's own furniture.
-    final pipe = Paint()..color = const Color(0xFF1E4D12).withValues(alpha: 0.35);
-    for (var i = 0; i < 3; i++) {
-      final x = size.width * (0.18 + i * 0.3);
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, ridge - 46, 12, 46), const Radius.circular(3)), pipe);
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 4, ridge - 52, 20, 10), const Radius.circular(3)), pipe);
-    }
-  }
-
-  void _canyon(Canvas canvas, Size size, double top, double bottom) {
-    final span = bottom - top;
-    final paint = Paint()..color = const Color(0xFF5C1F08).withValues(alpha: 0.26);
-    final light = Paint()..color = const Color(0xFF7C2D12).withValues(alpha: 0.24);
-    for (var i = 0; i < 4; i++) {
-      final w = size.width * (0.22 + (i % 2) * 0.10);
-      final x = size.width * (0.02 + i * 0.26);
-      final baseY = bottom - span * (0.05 + (i % 3) * 0.03);
-      final height = span * (0.20 + (i % 3) * 0.08);
-      final mesa = Path()
-        ..moveTo(x, baseY)
-        ..lineTo(x + w * 0.24, baseY - height)
-        ..lineTo(x + w * 0.76, baseY - height)
-        ..lineTo(x + w, baseY)
-        ..close();
-      canvas.drawPath(mesa, i.isEven ? paint : light);
-      // A strata line across the mesa face.
-      canvas.drawLine(
-        Offset(x + w * 0.2, baseY - height * 0.55),
-        Offset(x + w * 0.8, baseY - height * 0.55),
-        Paint()
-          ..color = const Color(0xFF3B1204).withValues(alpha: 0.22)
-          ..strokeWidth = 2,
-      );
-    }
-  }
-
-  void _nebula(Canvas canvas, Size size, double top, double bottom) {
-    final rnd = math.Random(11);
-    for (var i = 0; i < 90; i++) {
-      final x = rnd.nextDouble() * size.width;
-      final y = top + rnd.nextDouble() * (bottom - top);
-      final r = 0.7 + rnd.nextDouble() * 1.3;
-      canvas.drawCircle(
-        Offset(x, y),
-        r,
-        Paint()..color = Colors.white.withValues(alpha: 0.30 + rnd.nextDouble() * 0.45),
-      );
-    }
-    // Two soft glows, the nebula itself.
-    for (final g in [
-      [size.width * 0.28, top + (bottom - top) * 0.32, 90.0],
-      [size.width * 0.74, top + (bottom - top) * 0.72, 70.0],
-    ]) {
-      final rect = Rect.fromCircle(center: Offset(g[0], g[1]), radius: g[2]);
-      canvas.drawCircle(
-        Offset(g[0], g[1]),
-        g[2],
-        Paint()
-          ..shader = RadialGradient(
-            colors: [const Color(0xFFA855F7).withValues(alpha: 0.30), const Color(0xFFA855F7).withValues(alpha: 0.0)],
-          ).createShader(rect),
-      );
-    }
+    canvas.drawPath(path, Paint()..color = env.hill.withValues(alpha: 0.55));
   }
 
   @override
@@ -424,8 +504,9 @@ class _NodeArt extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.width / 2 - 3;
-    final world = math.min(2, (level - 1) ~/ _levelsPerWorld);
-    final theme = kWorlds[world];
+    final env = ((level - 1) ~/ _levelsPerWorld).clamp(0, kEnvironments.length - 1);
+    final world = math.min(2, env ~/ 2);
+    final theme = kEnvironments[env];
 
     canvas.drawCircle(c + const Offset(0, 3), r, Paint()..color = Colors.black.withValues(alpha: 0.20));
 

@@ -1,74 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-/// One of the three worlds of the level map. Each world has its own palette.
-class WorldTheme {
-  const WorldTheme({
-    required this.name,
-    required this.tagline,
-    required this.skyTop,
-    required this.skyBottom,
-    required this.hill,
-    required this.hillDark,
-    required this.pipe,
-    required this.pipeDark,
-    required this.pipeLight,
-    required this.ground,
-    this.night = false,
-  });
-
-  final String name;
-  final String tagline;
-  final Color skyTop;
-  final Color skyBottom;
-  final Color hill;
-  final Color hillDark;
-  final Color pipe;
-  final Color pipeDark;
-  final Color pipeLight;
-  final Color ground;
-  final bool night;
-}
-
-const List<WorldTheme> kWorlds = [
-  WorldTheme(
-    name: 'Sunny Meadow',
-    tagline: 'First flights',
-    skyTop: Color(0xFF7DD3FC),
-    skyBottom: Color(0xFF0EA5E9),
-    hill: Color(0xFF38BDF8),
-    hillDark: Color(0xFF0284C7),
-    pipe: Color(0xFF22C55E),
-    pipeDark: Color(0xFF15803D),
-    pipeLight: Color(0xFF4ADE80),
-    ground: Color(0xFF65A30D),
-  ),
-  WorldTheme(
-    name: 'Sunset Canyon',
-    tagline: 'Mind the rocks',
-    skyTop: Color(0xFFFDBA74),
-    skyBottom: Color(0xFFC2410C),
-    hill: Color(0xFFF59E0B),
-    hillDark: Color(0xFFB45309),
-    pipe: Color(0xFFC2410C),
-    pipeDark: Color(0xFF7C2D12),
-    pipeLight: Color(0xFFEA580C),
-    ground: Color(0xFF78350F),
-  ),
-  WorldTheme(
-    name: 'Night Nebula',
-    tagline: 'No gravity to help you',
-    skyTop: Color(0xFF1E1B4B),
-    skyBottom: Color(0xFF312E81),
-    hill: Color(0xFF4338CA),
-    hillDark: Color(0xFF312E81),
-    pipe: Color(0xFFA855F7),
-    pipeDark: Color(0xFF6B21A8),
-    pipeLight: Color(0xFFD8B4FE),
-    ground: Color(0xFF4C1D95),
-    night: true,
-  ),
-];
+import 'game/environments.dart';
 
 /// Tuning for a single level. All distances are fractions of the screen,
 /// so every phone feels the same.
@@ -82,6 +15,7 @@ class LevelConfig {
   const LevelConfig({
     required this.id,
     required this.world,
+    required this.env,
     required this.speed,
     required this.gap,
     required this.pipes,
@@ -95,7 +29,8 @@ class LevelConfig {
   });
 
   final int id; // 1..30, or 0 for endless/daily
-  final int world; // 1..3
+  final int world; // 1..3 difficulty tier, also the map's band
+  final int env; // 0..5 the place this level is flown in
   final double speed; // screen widths per second
   final double gap; // gap height as a fraction of screen height
   final int pipes; // pipes needed to clear the level
@@ -134,6 +69,7 @@ class LevelConfig {
         return LevelConfig(
           id: level,
           world: 1,
+          env: environmentIndexFor(level),
           speed: 0.28 + 0.10 * t,
           gap: 0.34 - 0.04 * t,
           pipes: pipesFor(level),
@@ -152,6 +88,7 @@ class LevelConfig {
         return LevelConfig(
           id: level,
           world: 2,
+          env: environmentIndexFor(level),
           speed: 0.40 + 0.10 * t,
           gap: 0.28 - 0.04 * t,
           pipes: pipesFor(level),
@@ -171,6 +108,7 @@ class LevelConfig {
         return LevelConfig(
           id: level,
           world: 3,
+          env: environmentIndexFor(level),
           speed: (level == 30 ? 0.68 : 0.52 + 0.10 * t),
           gap: level == 30 ? 0.175 : (tightPair ? 0.19 : 0.22 - 0.04 * t),
           pipes: pipesFor(level),
@@ -192,6 +130,7 @@ class LevelConfig {
   factory LevelConfig.endless() => const LevelConfig(
         id: 0,
         world: 2,
+        env: 1,
         speed: 0.60,
         gap: 0.27,
         pipes: 999999,
@@ -208,6 +147,7 @@ class LevelConfig {
     return LevelConfig(
       id: 0,
       world: base.world,
+      env: base.env,
       speed: base.speed,
       gap: base.gap,
       pipes: 8,
@@ -219,7 +159,7 @@ class LevelConfig {
     );
   }
 
-  WorldTheme get theme => kWorlds[(world - 1).clamp(0, 2)];
+  Environment get theme => kEnvironments[env.clamp(0, kEnvironments.length - 1)];
 }
 
 /// A flyable bird. The perk is a real gameplay difference, not just a skin.

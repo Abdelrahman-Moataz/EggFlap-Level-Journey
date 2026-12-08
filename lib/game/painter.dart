@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'engine.dart';
+import 'environments.dart';
 import 'sprites.dart';
 
 /// Draws the whole game on a canvas. Everything is drawn in the engine's
@@ -29,11 +30,13 @@ class GamePainter extends CustomPainter {
     }
 
     _sky(canvas, w, h);
-    _scenery(canvas, w, h);
+    _sceneryFar(canvas, w, h);
     _hills(canvas, w, h);
+    _sceneryNear(canvas, w, h);
     _finishGate(canvas, w, h);
     _pipes(canvas, w, h);
     _ground(canvas, w, h);
+    _ambient(canvas, w, h);
     _particles(canvas);
     _bird(canvas, w, h);
     _popups(canvas);
@@ -106,17 +109,472 @@ class GamePainter extends CustomPainter {
     }
   }
 
-  void _scenery(Canvas canvas, double w, double h) {
-    final theme = game.theme;
-    if (theme.night) {
-      for (final s in game.stars) {
-        final tw = 0.55 + 0.45 * math.sin(game.time * 2 + s.tw);
-        canvas.drawCircle(Offset(s.x, s.y), s.r, Paint()..color = Colors.white.withValues(alpha: tw));
-      }
-      // Moon with a bite taken out of it.
-      canvas.drawCircle(Offset(w * 0.78, h * 0.14), h * 0.045, Paint()..color = const Color(0xFFFEF3C7));
-      canvas.drawCircle(Offset(w * 0.80, h * 0.128), h * 0.042, Paint()..color = theme.skyTop);
+  // ---------------------------------------------------------------------
+  // Scenery. Each environment grows its own props at two depths, plus its own
+  // ambient drift (petals, leaves, snow, sand, bubbles). The props are
+  // recorded into a picture per scroll bucket, the same trick the hills use,
+  // so a frame costs one drawPicture per layer instead of dozens of paths.
+  static final Map<String, ui.Picture> _propPics = {};
+
+  static double _seed(int i) {
+    final x = math.sin(i * 12.9898) * 43758.5453;
+    return x - x.floorToDouble();
+  }
+
+  void _sceneryFar(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    switch (env.scenery) {
+      case Scenery.reef:
+        _waterLight(canvas, w, h);
+        _propLayer(canvas, w, h, far: true);
+        return;
+      case Scenery.peaks:
+        _mountainRange(canvas, w, h);
+      case Scenery.coast:
+        _sunAndGlint(canvas, w, h);
+      case Scenery.dunes:
+        _hazySun(canvas, w, h);
+      default:
+        break;
     }
+    _propLayer(canvas, w, h, far: true);
+  }
+
+  void _sceneryNear(Canvas canvas, double w, double h) {
+    _propLayer(canvas, w, h, far: false);
+  }
+
+  /// The sun sits low and the water glints under it. No sky clouds: the user
+  /// does not want any.
+  void _sunAndGlint(Canvas canvas, double w, double h) {
+    final sun = Offset(w * 0.74, h * 0.19);
+    final r = h * 0.075;
+    canvas.drawCircle(
+      sun,
+      r * 2.6,
+      Paint()
+        ..shader = _cached('sun-glow-${r.round()}', () => RadialGradient(
+              colors: [const Color(0xFFFFF3C4).withValues(alpha: 0.55), const Color(0xFFFFF3C4).withValues(alpha: 0)],
+              stops: const [0.3, 1],
+            ).createShader(Rect.fromCircle(center: Offset.zero, radius: r * 2.6))),
+    );
+    canvas.drawCircle(sun, r, Paint()..color = const Color(0xFFFFF7DA));
+    // Glints on the water: short horizontal dashes that shimmer.
+    final baseY = h * 0.60;
+    for (var i = 0; i < 14; i++) {
+      final r1 = _seed(i * 17 + 5);
+      final r2 = _seed(i * 23 + 9);
+      final y = baseY + r2 * h * 0.16;
+      final x = w * 0.74 + math.sin(game.time * 1.1 + i) * w * 0.14 - r1 * w * 0.1;
+      final len = w * (0.02 + r1 * 0.05);
+      canvas.drawRect(
+        Rect.fromLTWH(x, y, len, math.max(1.0, h * 0.004)),
+        Paint()..color = Colors.white.withValues(alpha: 0.18 + 0.22 * math.sin(game.time * 2 + i).abs()),
+      );
+    }
+  }
+
+  /// The desert sun: high, pale, with the haze ring around it.
+  void _hazySun(Canvas canvas, double w, double h) {
+    final sun = Offset(w * 0.30, h * 0.155);
+    final r = h * 0.046;
+    canvas.drawCircle(
+      sun,
+      r * 3.4,
+      Paint()
+        ..shader = _cached('haze-${r.round()}', () => RadialGradient(
+              colors: [const Color(0xFFFFE9A8).withValues(alpha: 0.50), const Color(0xFFFFE9A8).withValues(alpha: 0)],
+              stops: const [0.30, 1],
+            ).createShader(Rect.fromCircle(center: Offset.zero, radius: r * 3.4))),
+    );
+    canvas.drawCircle(sun, r, Paint()..color = const Color(0xFFFFF4C9));
+    canvas.drawCircle(
+      sun,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.2, h * 0.003)
+        ..color = const Color(0xFFE8892B).withValues(alpha: 0.55),
+    );
+    // Heat shimmer: a few thin wavering lines low over the dunes.
+    for (var i = 0; i < 3; i++) {
+      final y = h * (0.56 + i * 0.06);
+      final path = Path()..moveTo(0, y);
+      for (var x = 0.0; x <= w; x += 12) {
+        path.lineTo(x, y + math.sin(x * 0.06 + game.time * 2.4 + i) * h * 0.004);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.0, h * 0.002)
+          ..color = Colors.white.withValues(alpha: 0.09),
+      );
+    }
+  }
+
+  /// A jagged range behind the snow hills, caps picked out in white.
+  void _mountainRange(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    final off = game.scrollPx * 0.012;
+    final bucket = (off / 3).round() * 3.0;
+    final key = 'range-${w.round()}-${h.round()}-${bucket.round()}-${game.level.id}';
+    var pic = _propPics[key];
+    if (pic == null) {
+      if (_propPics.length > 90) _propPics.clear();
+      final rec = ui.PictureRecorder();
+      final pc = Canvas(rec);
+      final baseY = h * 0.62;
+      final body = Paint()..color = env.hillDark.withValues(alpha: 0.55);
+      final cap = Paint()..color = Colors.white.withValues(alpha: 0.75);
+      final span = w * 0.34;
+      for (var i = -1; i < (w / span).ceil() + 2; i++) {
+        final r1 = _seed(i * 19 + 3 + game.level.id * 5);
+        final cx = i * span - bucket + r1 * span * 0.4;
+        final peak = baseY - h * (0.16 + r1 * 0.12);
+        final half = span * (0.42 + r1 * 0.2);
+        final path = Path()
+          ..moveTo(cx - half, baseY + 4)
+          ..lineTo(cx, peak)
+          ..lineTo(cx + half, baseY + 4)
+          ..close();
+        pc.drawPath(path, body);
+        final capPath = Path()
+          ..moveTo(cx - half * 0.30, peak + (baseY - peak) * 0.26)
+          ..lineTo(cx, peak)
+          ..lineTo(cx + half * 0.30, peak + (baseY - peak) * 0.26)
+          ..lineTo(cx + half * 0.10, peak + (baseY - peak) * 0.34)
+          ..lineTo(cx - half * 0.06, peak + (baseY - peak) * 0.22)
+          ..close();
+        pc.drawPath(capPath, cap);
+      }
+      pic = rec.endRecording();
+      _propPics[key] = pic;
+    }
+    canvas.drawPicture(pic);
+  }
+
+  /// Underwater: a bright surface band at the top and slow shafts of light.
+  void _waterLight(Canvas canvas, double w, double h) {
+    final top = Rect.fromLTWH(0, 0, w, h * 0.30);
+    canvas.drawRect(
+      top,
+      Paint()
+        ..shader = _cached('surface-${w.round()}-${h.round()}', () => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.white.withValues(alpha: 0.42), Colors.white.withValues(alpha: 0)],
+            ).createShader(top)),
+    );
+    for (var i = 0; i < 4; i++) {
+      final r1 = _seed(i * 29 + 7);
+      final x = w * (0.08 + r1 * 0.9);
+      final sway = math.sin(game.time * 0.5 + i * 1.7) * w * 0.03;
+      final width = w * (0.028 + r1 * 0.034);
+      final path = Path()
+        ..moveTo(x + sway, -20)
+        ..lineTo(x + sway + width, -20)
+        ..lineTo(x + sway + width * 2.2, h * 0.95)
+        ..lineTo(x + sway + width * 1.1, h * 0.95)
+        ..close();
+      canvas.drawPath(
+        path,
+        Paint()
+          ..shader = _cached('shaft-${w.round()}-${h.round()}', () => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.white.withValues(alpha: 0.10), Colors.white.withValues(alpha: 0)],
+              ).createShader(Rect.fromLTWH(0, 0, w, h))),
+      );
+    }
+  }
+
+  void _propLayer(Canvas canvas, double w, double h, {required bool far}) {
+    final env = game.theme;
+    final parallax = far ? 0.045 : 0.12;
+    final scale = far ? 0.62 : 1.0;
+    final baseY = far
+        ? h * 0.742
+        : (env.scenery == Scenery.coast ? h * 0.905 : h * 0.855);
+    final alpha = far ? 0.55 : 0.95;
+    final spacing = far ? 205.0 : 148.0;
+    final off = game.scrollPx * parallax;
+    final bucket = (off / 2).round() * 2.0;
+    final key = 'prop-${env.scenery.name}-$far-${w.round()}-${h.round()}-${bucket.round()}-${game.level.id}';
+    var pic = _propPics[key];
+    if (pic == null) {
+      if (_propPics.length > 90) _propPics.clear();
+      final rec = ui.PictureRecorder();
+      final pc = Canvas(rec);
+      final n = (w / spacing).ceil() + 3;
+      for (var i = 0; i < n; i++) {
+        final r1 = _seed(i * 7 + (far ? 31 : 71) + game.level.id * 13);
+        final r2 = _seed(i * 11 + (far ? 53 : 97) + game.level.id * 13);
+        final x = i * spacing - bucket - spacing + r1 * spacing * 0.45;
+        final s = scale * (0.80 + r2 * 0.45);
+        _prop(pc, env, x, baseY - (far ? h * 0.018 * r2 : 0), h, s, alpha);
+      }
+      pic = rec.endRecording();
+      _propPics[key] = pic;
+    }
+    canvas.drawPicture(pic);
+  }
+
+  /// One prop, drawn standing on (x, baseY).
+  void _prop(Canvas pc, Environment env, double x, double baseY, double h, double s, double alpha) {
+    final paint = Paint();
+    switch (env.scenery) {
+      case Scenery.blossom:
+        final trunkH = h * 0.075 * s;
+        paint.color = env.accentDark.withValues(alpha: alpha);
+        pc.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x - h * 0.008 * s, baseY - trunkH, h * 0.016 * s, trunkH + 4),
+            Radius.circular(h * 0.006),
+          ),
+          paint,
+        );
+        final canopyY = baseY - trunkH - h * 0.030 * s;
+        final blobs = [
+          [0.0, 0.0, 1.0],
+          [-0.75, 0.28, 0.72],
+          [0.75, 0.24, 0.66],
+        ];
+        for (final b in blobs) {
+          paint.color = env.accent.withValues(alpha: alpha * 0.92);
+          pc.drawCircle(
+            Offset(x + b[0] * h * 0.030 * s, canopyY + b[1] * h * 0.020 * s),
+            h * 0.030 * s * b[2],
+            paint,
+          );
+        }
+        paint.color = Colors.white.withValues(alpha: alpha * 0.55);
+        pc.drawCircle(Offset(x - h * 0.014 * s, canopyY - h * 0.008 * s), h * 0.011 * s, paint);
+      case Scenery.coast:
+        final trunkH = h * 0.095 * s;
+        final path = Path()
+          ..moveTo(x, baseY)
+          ..quadraticBezierTo(x + h * 0.018 * s, baseY - trunkH * 0.6, x + h * 0.008 * s, baseY - trunkH);
+        paint
+          ..color = env.accentDark.withValues(alpha: alpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = h * 0.009 * s
+          ..strokeCap = StrokeCap.round;
+        pc.drawPath(path, paint);
+        paint.style = PaintingStyle.fill;
+        final top = Offset(x + h * 0.008 * s, baseY - trunkH);
+        for (var f = 0; f < 5; f++) {
+          final a = -math.pi / 2 + (f - 2) * 0.62;
+          paint.color = env.accent.withValues(alpha: alpha);
+          pc.drawOval(
+            Rect.fromCenter(
+              center: top + Offset(math.cos(a) * h * 0.026 * s, math.sin(a) * h * 0.026 * s),
+              width: h * 0.052 * s,
+              height: h * 0.016 * s,
+            ),
+            paint,
+          );
+        }
+        pc.drawCircle(top, h * 0.008 * s, Paint()..color = env.accentDark.withValues(alpha: alpha));
+      case Scenery.grove:
+        final trunkH = h * 0.082 * s;
+        paint.color = env.accentDark.withValues(alpha: alpha);
+        pc.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x - h * 0.009 * s, baseY - trunkH, h * 0.018 * s, trunkH + 4),
+            Radius.circular(h * 0.006),
+          ),
+          paint,
+        );
+        final canopyY = baseY - trunkH - h * 0.026 * s;
+        paint.color = env.accent.withValues(alpha: alpha * 0.95);
+        pc.drawCircle(Offset(x, canopyY), h * 0.042 * s, paint);
+        paint.color = const Color(0xFFF0A33C).withValues(alpha: alpha * 0.85);
+        pc.drawCircle(Offset(x - h * 0.026 * s, canopyY + h * 0.012 * s), h * 0.026 * s, paint);
+        pc.drawCircle(Offset(x + h * 0.028 * s, canopyY + h * 0.010 * s), h * 0.024 * s, paint);
+      case Scenery.peaks:
+        paint.color = env.accent.withValues(alpha: alpha);
+        for (var t = 0; t < 3; t++) {
+          final ty = baseY - h * 0.028 * s * t;
+          final tw = h * 0.030 * s * (1 - t * 0.22);
+          final path = Path()
+            ..moveTo(x - tw, ty)
+            ..lineTo(x, ty - h * 0.055 * s)
+            ..lineTo(x + tw, ty)
+            ..close();
+          pc.drawPath(path, paint);
+        }
+        paint.color = Colors.white.withValues(alpha: alpha * 0.8);
+        final tip = Path()
+          ..moveTo(x - h * 0.014 * s, baseY - h * 0.111 * s + h * 0.014 * s)
+          ..lineTo(x, baseY - h * 0.111 * s)
+          ..lineTo(x + h * 0.014 * s, baseY - h * 0.111 * s + h * 0.014 * s)
+          ..close();
+        pc.drawPath(tip, paint);
+      case Scenery.dunes:
+        // A cactus, and a rock beside it.
+        paint.color = env.accent.withValues(alpha: alpha);
+        final ch = h * 0.070 * s;
+        final cw = h * 0.014 * s;
+        pc.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x - cw / 2, baseY - ch, cw, ch + 4),
+            Radius.circular(cw / 2),
+          ),
+          paint,
+        );
+        pc.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x - cw * 2.0, baseY - ch * 0.78, cw, ch * 0.46),
+            Radius.circular(cw / 2),
+          ),
+          paint,
+        );
+        pc.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x + cw * 1.0, baseY - ch * 0.62, cw, ch * 0.40),
+            Radius.circular(cw / 2),
+          ),
+          paint,
+        );
+        paint.color = env.accentDark.withValues(alpha: alpha * 0.7);
+        pc.drawOval(
+          Rect.fromCenter(center: Offset(x + h * 0.048 * s, baseY - h * 0.008 * s), width: h * 0.036 * s, height: h * 0.016 * s),
+          paint,
+        );
+      case Scenery.reef:
+        // A coral fan: a trunk that splits into arms.
+        paint
+          ..color = env.accent.withValues(alpha: alpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = h * 0.008 * s
+          ..strokeCap = StrokeCap.round;
+        final ch = h * 0.115 * s;
+        final sway = math.sin(game.time * 0.8 + x * 0.01) * h * 0.004;
+        for (var a = 0; a < 4; a++) {
+          final lean = (a - 1.5) * 0.45;
+          final path = Path()
+            ..moveTo(x, baseY)
+            ..quadraticBezierTo(
+              x + lean * h * 0.02 * s,
+              baseY - ch * 0.6,
+              x + lean * h * 0.035 * s + sway,
+              baseY - ch,
+            );
+          pc.drawPath(path, paint);
+        }
+        paint.style = PaintingStyle.fill;
+        paint.color = const Color(0xFFF9A8D4).withValues(alpha: alpha * 0.85);
+        for (var a = 0; a < 4; a++) {
+          pc.drawCircle(
+            Offset(x + (a - 1.5) * h * 0.024 * s + sway, baseY - ch),
+            h * 0.008 * s,
+            paint,
+          );
+        }
+    }
+  }
+
+  /// A few fish crossing the reef, in silhouette so they read as distance.
+  void _fish(Canvas canvas, double w, double h) {
+    for (var i = 0; i < 3; i++) {
+      final speed = w * (0.035 + 0.02 * i);
+      final x = ((game.time * speed + i * w * 0.45) % (w + 160)) - 80;
+      final y = h * (0.28 + 0.19 * i) + math.sin(game.time * 0.9 + i * 2.1) * h * 0.018;
+      final len = h * (0.046 + 0.012 * i);
+      final paint = Paint()..color = const Color(0xFFBFF5FF).withValues(alpha: 0.34);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(x, y), width: len, height: len * 0.45),
+        paint,
+      );
+      final tail = Path()
+        ..moveTo(x - len * 0.48, y)
+        ..lineTo(x - len * 0.80, y - len * 0.24)
+        ..lineTo(x - len * 0.80, y + len * 0.24)
+        ..close();
+      canvas.drawPath(tail, paint);
+      final fin = Path()
+        ..moveTo(x - len * 0.10, y - len * 0.22)
+        ..lineTo(x + len * 0.16, y - len * 0.40)
+        ..lineTo(x + len * 0.22, y - len * 0.20)
+        ..close();
+      canvas.drawPath(fin, paint);
+    }
+  }
+
+  /// What drifts through the air here. Kept light: two dozen marks a frame.
+  void _ambient(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    final t = game.time;
+    final paint = Paint();
+    final int count;
+    switch (env.scenery) {
+      case Scenery.coast:
+        return;
+      case Scenery.reef:
+        count = 16;
+      default:
+        count = 22;
+    }
+    for (var i = 0; i < count; i++) {
+      final r1 = _seed(i * 3 + 11);
+      final r2 = _seed(i * 5 + 23);
+      final r3 = _seed(i * 9 + 37);
+      switch (env.scenery) {
+        case Scenery.blossom:
+          final y = ((r2 * h + t * h * 0.05 * (0.7 + r3)) % (h + 40)) - 20;
+          final x = ((r1 * w + t * w * 0.045 + math.sin(t * 0.9 + r3 * 6) * w * 0.02) % (w + 40)) - 20;
+          paint.color = env.accent.withValues(alpha: 0.6);
+          canvas.save();
+          canvas.translate(x, y);
+          canvas.rotate(t * 1.1 + r3 * 6);
+          canvas.drawOval(
+            Rect.fromCenter(center: Offset.zero, width: h * 0.013, height: h * 0.007),
+            paint,
+          );
+          canvas.restore();
+        case Scenery.grove:
+          final y = ((r2 * h + t * h * 0.10 * (0.7 + r3)) % (h + 40)) - 20;
+          final x = ((r1 * w - t * w * 0.06 + math.sin(t * 1.4 + r3 * 5) * w * 0.03) % (w + 40));
+          paint.color = (i.isEven ? env.accent : const Color(0xFFF0A33C)).withValues(alpha: 0.7);
+          canvas.save();
+          canvas.translate(x + 20, y);
+          canvas.rotate(t * 2.2 + r3 * 6);
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromCenter(center: Offset.zero, width: h * 0.016, height: h * 0.009),
+              Radius.circular(h * 0.004),
+            ),
+            paint,
+          );
+          canvas.restore();
+        case Scenery.peaks:
+          final y = ((r2 * h + t * h * 0.055 * (0.6 + r3)) % (h + 30)) - 15;
+          final x = ((r1 * w + math.sin(t * 0.7 + r3 * 7) * w * 0.018) % (w + 30)) - 15;
+          paint.color = Colors.white.withValues(alpha: 0.55 + 0.3 * r3);
+          canvas.drawCircle(Offset(x, y), h * (0.0025 + r1 * 0.0035), paint);
+        case Scenery.dunes:
+          final y = h * (0.45 + r2 * 0.5);
+          final x = ((r1 * w + t * w * 0.10 * (0.6 + r3)) % (w + 60)) - 30;
+          paint.color = Colors.white.withValues(alpha: 0.10 + 0.10 * r3);
+          canvas.drawRect(
+            Rect.fromLTWH(x, y, w * (0.05 + r1 * 0.07), math.max(1.0, h * 0.0022)),
+            paint,
+          );
+        case Scenery.reef:
+          final y = h - (((r2 * h) + t * h * 0.06 * (0.5 + r3)) % (h + 30));
+          final x = r1 * w + math.sin(t * 1.6 + r3 * 6) * w * 0.012;
+          paint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.0, h * 0.0022)
+            ..color = Colors.white.withValues(alpha: 0.45);
+          canvas.drawCircle(Offset(x, y), h * (0.004 + r2 * 0.006), paint);
+          paint.style = PaintingStyle.fill;
+        case Scenery.coast:
+          break;
+      }
+    }
+    if (env.scenery == Scenery.reef) _fish(canvas, w, h);
   }
 
   /// The checkered gate that ends a level: it scrolls in once the last pipe is
@@ -147,11 +605,103 @@ class GamePainter extends CustomPainter {
   void _hills(Canvas canvas, double w, double h) {
     final theme = game.theme;
     final scroll = game.scrollPx;
+    if (theme.scenery == Scenery.coast) {
+      _sea(canvas, w, h);
+      return;
+    }
+    if (theme.scenery == Scenery.reef) {
+      _seafloor(canvas, w, h);
+      return;
+    }
+    final strong = theme.scenery == Scenery.peaks;
     // Far to near. A nearer layer takes more of the world's scroll, so the
     // depth reads as depth instead of one flat sheet moving past.
-    _hillLayer(canvas, w, h, theme.hillDark, h * 0.63, h * 0.075, scroll * 0.02, 0.70, 0.28);
-    _hillLayer(canvas, w, h, theme.hillDark, h * 0.72, h * 0.055, scroll * 0.05, 1.00, 0.55);
-    _hillLayer(canvas, w, h, theme.hill, h * 0.82, h * 0.045, scroll * 0.10, 1.35, 0.85);
+    _hillLayer(canvas, w, h, theme.hillDark, h * 0.63, h * 0.075, scroll * 0.02, 0.70, strong ? 0.40 : 0.28);
+    _hillLayer(canvas, w, h, theme.hillDark, h * 0.72, h * 0.055, scroll * 0.05, 1.00, strong ? 0.62 : 0.55);
+    _hillLayer(canvas, w, h, theme.hill, h * 0.82, h * 0.045, scroll * 0.10, 1.35, 0.92);
+  }
+
+  /// Flat water with a horizon, wave lines, and the sand the palms stand on.
+  void _sea(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    final top = h * 0.545;
+    final sandTop = h * 0.885;
+    final rect = Rect.fromLTRB(0, top, w, sandTop);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = _cached('sea-${w.round()}-${h.round()}-${env.hill.toARGB32()}-${env.hillDark.toARGB32()}', () =>
+            LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [env.hill, env.hillDark],
+            ).createShader(rect)),
+    );
+    // The horizon catches the light.
+    canvas.drawRect(
+      Rect.fromLTWH(0, top, w, math.max(1.5, h * 0.003)),
+      Paint()..color = Colors.white.withValues(alpha: 0.55),
+    );
+    // Wave lines that slide sideways, so the water is moving, not a blue wall.
+    for (var i = 0; i < 9; i++) {
+      final r1 = _seed(i * 13 + 3);
+      final y = top + (sandTop - top) * (0.10 + r1 * 0.82);
+      final speed = 0.6 + r1;
+      final x = ((r1 * w * 2 + game.time * w * 0.035 * speed) % (w + 80)) - 40;
+      final len = w * (0.05 + r1 * 0.09);
+      canvas.drawRect(
+        Rect.fromLTWH(x, y, len, math.max(1.0, h * 0.0028)),
+        Paint()..color = Colors.white.withValues(alpha: 0.22 + 0.12 * r1),
+      );
+    }
+    // Wet sand, then the dry sand band.
+    canvas.drawRect(
+      Rect.fromLTRB(0, sandTop, w, h),
+      Paint()..color = env.ground,
+    );
+    canvas.drawRect(
+      Rect.fromLTRB(0, sandTop, w, sandTop + h * 0.012),
+      Paint()..color = Colors.white.withValues(alpha: 0.35),
+    );
+    for (var i = 0; i < 10; i++) {
+      final r1 = _seed(i * 31 + 11);
+      final x = (r1 * w + game.scrollPx * 0.2) % w;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(x, sandTop + h * 0.02 + r1 * h * 0.02),
+          width: h * 0.012,
+          height: h * 0.005,
+        ),
+        Paint()..color = const Color(0xFFB08A4E).withValues(alpha: 0.35),
+      );
+    }
+  }
+
+  /// Underwater floor: soft ridges with the light landing on them.
+  void _seafloor(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    final scroll = game.scrollPx;
+    _hillLayer(canvas, w, h, env.hillDark, h * 0.78, h * 0.07, scroll * 0.03, 0.75, 0.85);
+    _hillLayer(canvas, w, h, env.hill, h * 0.86, h * 0.05, scroll * 0.07, 1.15, 0.95);
+    // Seaweed in the foreground, swaying with the current.
+    for (var i = 0; i < 11; i++) {
+      final r1 = _seed(i * 41 + 7);
+      final x = ((r1 * w * 1.6 - scroll * 0.16) % (w + 60)) - 30;
+      final baseY = h * (0.93 + r1 * 0.03);
+      final tall = h * (0.07 + r1 * 0.07);
+      final sway = math.sin(game.time * 1.3 + i) * w * 0.02;
+      final path = Path()
+        ..moveTo(x, baseY)
+        ..quadraticBezierTo(x + sway * 0.6, baseY - tall * 0.55, x + sway, baseY - tall);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(2.0, h * 0.007)
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFF3FBF8B).withValues(alpha: 0.70),
+      );
+    }
   }
 
   // Hills are rebuilt from ~75 sine points per layer, per frame. Recording
@@ -242,7 +792,6 @@ class GamePainter extends CustomPainter {
   }
 
   void _egg(Canvas canvas, double x, double y, double r) {
-    final glow = 0.55 + 0.45 * math.sin(game.time * 3);
     final glowRect = Rect.fromCenter(center: Offset(x, y), width: r * 2.4, height: r * 2.9);
     canvas.drawOval(
       glowRect,
@@ -280,6 +829,43 @@ class GamePainter extends CustomPainter {
     canvas.drawRect(Rect.fromLTWH(0, h - groundH, w, groundH), Paint()..color = theme.ground);
     // The stripe band only has 24 distinct positions; record it once per
     // position instead of drawing ~20 rects every frame.
+    if (theme.scenery == Scenery.coast ||
+        theme.scenery == Scenery.dunes ||
+        theme.scenery == Scenery.reef) {
+      // Sand has no stripes: a soft darker lip and a few pebbles instead.
+      canvas.drawRect(
+        Rect.fromLTWH(0, h - groundH, w, math.max(1.0, h * 0.004)),
+        Paint()..color = Colors.white.withValues(alpha: 0.25),
+      );
+      final pebble = Paint()..color = const Color(0xFF000000).withValues(alpha: 0.10);
+      for (var i = 0; i < 12; i++) {
+        final r1 = _seed(i * 37 + 5);
+        final x = (r1 * w * 1.7 - game.scrollPx * 0.5) % (w + 30) - 15;
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(x, h - groundH * (0.3 + r1 * 0.5)),
+            width: h * 0.014,
+            height: h * 0.006,
+          ),
+          pebble,
+        );
+      }
+      return;
+    }
+    if (theme.scenery == Scenery.blossom || theme.scenery == Scenery.grove) {
+      final dot = Paint()
+        ..color = (theme.scenery == Scenery.blossom ? Colors.white : theme.accent)
+            .withValues(alpha: theme.scenery == Scenery.blossom ? 0.55 : 0.35);
+      for (var i = 0; i < 14; i++) {
+        final r1 = _seed(i * 47 + 9);
+        final x = (r1 * w * 1.6 - game.scrollPx * 0.45) % (w + 30) - 15;
+        canvas.drawCircle(
+          Offset(x, h - groundH * (0.25 + r1 * 0.55)),
+          math.max(1.0, h * 0.004),
+          dot,
+        );
+      }
+    }
     final offset = (game.scrollPx % 24).roundToDouble();
     final key = '${theme.ground.toARGB32()}-${w.round()}-${h.round()}-${offset.round()}';
     var pic = _groundPics[key];
