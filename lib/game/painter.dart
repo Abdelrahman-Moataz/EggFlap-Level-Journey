@@ -1118,6 +1118,18 @@ class GamePainter extends CustomPainter {
     canvas.translate(game.birdX, game.birdY);
     canvas.rotate(game.rot);
 
+    // The body itself travels: the flap throws it upward, it rocks from side
+    // to side while it flies, and it leans into the climb and drops behind the
+    // wings on the dive, so the sprite is not a still picture sliding about.
+    final lead = (game.vy / 700).clamp(-1.0, 1.0);
+    final beat = math.sin(game.time * 4.4);
+    final energy0 = game.flapEnergy.clamp(0.0, 1.0);
+    canvas.translate(0, -r * (0.09 + 0.11 * energy0) * beat);
+    canvas.rotate(0.12 * lead);
+    canvas.transform(
+      (Matrix4.identity()..setEntry(0, 1, 0.09 * math.sin(game.time * 2.6))).storage,
+    );
+
     // Squash on the flap, stretch on the dive, plus a small idle bob, so the
     // body is never a rigid shape sliding up and down.
     final energy = game.flapEnergy.clamp(0.0, 1.0);

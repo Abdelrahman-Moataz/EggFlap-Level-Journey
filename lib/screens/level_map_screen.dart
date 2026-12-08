@@ -262,8 +262,8 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
           clipBehavior: Clip.none,
           children: [
             Positioned(
-              left: pos.dx - 24,
-              top: pos.dy - 52 - hop,
+              left: pos.dx + 6,
+              top: pos.dy - 66 - hop,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
