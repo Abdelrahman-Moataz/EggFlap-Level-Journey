@@ -19,7 +19,7 @@ Future<void> main() async {
       // Offline start: the local save is already loaded and play carries on.
     }
   }
-  await BirdSprites.load();
+  await BirdSprites.loadAll();
   Sfx.instance.enabled = save.sound;
   Sfx.instance.init();
   runApp(EggQuestApp(state: AppState(save)));

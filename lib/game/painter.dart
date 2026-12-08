@@ -454,10 +454,16 @@ class GamePainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// The player bird drawn from the cut-out art: the body sprite, then the two
-  /// wings rotated about their shoulder pivots. Same flap curve as the
-  /// procedural bird, so the feel does not change.
+  /// The player bird, in the art of the bird the player actually selected.
+  ///
+  /// The Dragon has a separate wing pair, so its wings pivot on the shoulder.
+  /// The other birds are one cut-out with the wings baked in, so the whole bird
+  /// beats with the flap curve instead of standing still.
   void _birdSprite(Canvas canvas, double w, double h) {
+    final id = game.character.id;
+    final body = BirdSprites.body(id);
+    if (body == null) return;
+
     final r = game.birdR;
     final groundY = game.groundY;
     final lift = ((groundY - game.birdY) / (h * 0.55)).clamp(0.0, 1.0);
@@ -469,9 +475,7 @@ class GamePainter extends CustomPainter {
       ),
       Paint()..color = Colors.black.withValues(alpha: 0.20 * (1 - lift)),
     );
-    if (!BirdSprites.ready) return;
 
-    final body = BirdSprites.body!;
     final dh = r * 3.1;
     final dw = dh * body.width / body.height;
     final dst = Rect.fromLTWH(-dw / 2, -dh / 2, dw, dh);
@@ -490,25 +494,37 @@ class GamePainter extends CustomPainter {
     canvas.save();
     canvas.translate(game.birdX, game.birdY);
     canvas.rotate(game.rot);
-    // The cut-out faces left; the player flies right.
-    canvas.scale(-1, 1);
-    void wing(ui.Image img, double px, double py, double a) {
-      final piv = Offset(dst.left + px / body.width * dw, dst.top + py / body.height * dh);
-      canvas.save();
-      canvas.translate(piv.dx, piv.dy);
-      canvas.rotate(a);
-      canvas.translate(-piv.dx, -piv.dy);
-      canvas.drawImageRect(img, src, dst, paint);
-      canvas.restore();
-    }
 
-    // Far wing behind the body, near wing in front of it: both have to sweep,
-    // or the near one looks pinned. The near wing is cut on a circle around its
-    // shoulder and the shoulder patch is drawn over that circle, so the root
-    // reads as a fixed joint instead of a cut edge.
-    wing(BirdSprites.wingL!, BirdSprites.pivotLX, BirdSprites.pivotLY, -ang);
-    canvas.drawImageRect(body, src, dst, paint);
-    wing(BirdSprites.wingR!, BirdSprites.pivotRX, BirdSprites.pivotRY, ang);
+    final wingL = BirdSprites.wingLeft(id);
+    final wingR = BirdSprites.wingRight(id);
+    if (wingL != null && wingR != null) {
+      // The Dragon's cut-out faces left; the player flies right.
+      canvas.scale(-1, 1);
+      void wing(ui.Image img, double px, double py, double a) {
+        final piv = Offset(dst.left + px / body.width * dw, dst.top + py / body.height * dh);
+        canvas.save();
+        canvas.translate(piv.dx, piv.dy);
+        canvas.rotate(a);
+        canvas.translate(-piv.dx, -piv.dy);
+        canvas.drawImageRect(img, src, dst, paint);
+        canvas.restore();
+      }
+
+      // Far wing behind the body, near wing in front of it: both have to sweep,
+      // or the near one looks pinned. The near wing is cut on a circle around
+      // its shoulder and the shoulder patch is drawn over that circle, so the
+      // root reads as a fixed joint instead of a cut edge.
+      wing(wingL, BirdSprites.pivotLX, BirdSprites.pivotLY, -ang);
+      canvas.drawImageRect(body, src, dst, paint);
+      wing(wingR, BirdSprites.pivotRX, BirdSprites.pivotRY, ang);
+    } else {
+      // One image: the beat shows as a short lift and squash, which is what the
+      // wings baked into the art are doing anyway.
+      final beat = game.wingT > 0 ? math.cos(2 * math.pi * t) : idle * 4.0;
+      canvas.translate(0, -0.05 * dh * beat);
+      canvas.scale(1, 1 + 0.05 * beat);
+      canvas.drawImageRect(body, src, dst, paint);
+    }
     canvas.restore();
   }
 
