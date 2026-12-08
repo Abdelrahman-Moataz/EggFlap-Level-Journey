@@ -2,6 +2,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'brand.dart';
 
+/// The account service could not be started at all (no network at launch, or
+/// a launch where the SDK failed). Distinct from a wrong password, so the
+/// sheet can say the true thing instead of guessing.
+class CloudOffline implements Exception {
+  const CloudOffline();
+
+  @override
+  String toString() => 'CloudOffline';
+}
+
 /// The account path for the save file.
 ///
 /// Guest play never touches this: nothing is created and nothing leaves the
@@ -27,6 +37,16 @@ class Cloud {
     }
   }
 
+  /// Starts the SDK again if the first attempt failed. A launch with no
+  /// network used to leave the account path dead for the whole session, so
+  /// signing in later failed as if the server were unreachable. Every account
+  /// call runs this first, which makes a recovered connection recover the app.
+  static Future<bool> ensureReady() async {
+    if (_started) return true;
+    await init();
+    return _started;
+  }
+
   SupabaseClient get _db => Supabase.instance.client;
 
   User? get user => _started ? _db.auth.currentUser : null;
@@ -35,14 +55,20 @@ class Cloud {
   String? get userId => user?.id;
 
   Future<void> signIn(String mail, String password) async {
+    await _requireReady();
     await _db.auth.signInWithPassword(email: mail.trim(), password: password);
   }
 
   /// Creates the account. Returns true when Supabase wants the address
   /// confirmed by email before the account can be used.
   Future<bool> signUp(String mail, String password) async {
+    await _requireReady();
     final res = await _db.auth.signUp(email: mail.trim(), password: password);
     return res.session == null;
+  }
+
+  Future<void> _requireReady() async {
+    if (!await ensureReady()) throw const CloudOffline();
   }
 
   Future<void> signOut() async {

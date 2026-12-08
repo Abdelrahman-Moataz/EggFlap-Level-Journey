@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The account path talks to Supabase. Without this the release build has
+         no network at all, and every sign-in fails as "could not reach the
+         server" even on a perfect connection. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="eggquest"
         android:name="${applicationName}"

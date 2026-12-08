@@ -240,6 +240,14 @@ class _SignInSheetState extends State<_SignInSheet> {
       _error = null;
       _notice = null;
     });
+    if (!await Cloud.ensureReady()) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'No connection yet. Check your internet and try again.';
+      });
+      return;
+    }
     try {
       if (_create) {
         final needsConfirm = await Cloud.instance.signUp(mail, password);
@@ -273,12 +281,45 @@ class _SignInSheetState extends State<_SignInSheet> {
   }
 
   String _message(Object e) {
+    if (e is CloudOffline) {
+      return 'No connection yet. Check your internet and try again.';
+    }
+    if (e is AuthException) {
+      final code = (e.code ?? '').toLowerCase();
+      final msg = e.message.toLowerCase();
+      if (code == 'invalid_credentials' || msg.contains('invalid login credentials')) {
+        return 'That email and password do not match an account.';
+      }
+      if (code == 'user_already_exists' || msg.contains('already registered')) {
+        return 'That email already has an account. Sign in instead.';
+      }
+      if (code == 'email_not_confirmed' || msg.contains('not confirmed')) {
+        return 'Confirm the address from the email we sent, then sign in.';
+      }
+      if (code == 'over_email_send_rate_limit' || code == 'over_request_rate_limit' || msg.contains('rate limit')) {
+        return 'Too many tries. Wait a minute, then try again.';
+      }
+      if (code == 'weak_password' || msg.contains('password')) {
+        return 'That password is not accepted. Use at least 6 characters.';
+      }
+      if (code == 'email_address_invalid' || msg.contains('email')) {
+        return 'That email address is not accepted.';
+      }
+      if (code == 'signup_disabled' || msg.contains('signups not allowed')) {
+        return 'New accounts are closed right now.';
+      }
+      // Anything the server actually said beats a guess about the network.
+      return e.message.isEmpty ? 'The server refused that. Try again.' : e.message;
+    }
     final text = e.toString();
-    final lower = text.toLowerCase();
-    if (lower.contains('invalid login credentials')) return 'That email and password do not match an account.';
-    if (lower.contains('already registered')) return 'That email already has an account. Sign in instead.';
-    if (lower.contains('password')) return 'That password is not accepted. Use at least 6 characters.';
-    if (lower.contains('email')) return 'That email address is not accepted.';
+    if (text.contains('SocketException') ||
+        text.contains('ClientException') ||
+        text.contains('Failed host lookup') ||
+        text.contains('XMLHttpRequest error') ||
+        text.contains('TimeoutException') ||
+        text.contains('Connection refused')) {
+      return 'No connection to the server. Check your internet and try again.';
+    }
     return 'Could not reach the server. Check your connection and try again.';
   }
 
