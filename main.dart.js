@@ -9029,28 +9029,28 @@ return A.t($async$ru,r)},
 KT:function KT(a,b){this.c=a
 this.a=b},
 azy(a){var s,r,q,p,o,n,m=B.i.bE(a,1,30),l=m-1,k=Math.min(3,B.i.bT(l,10)+1),j=B.i.bg(l,10),i=j/9
-switch(k){case 1:l=B.e.ao(j*0.5)
+switch(k){case 1:l=B.e.ao(j*0.7)
 if(j===0)s="Tap to flap. That is the whole game."
 else s=j<4?"Wide gaps, room to find your rhythm":"A little quicker, still forgiving"
-return new A.pm(m,1,0.28+0.1*i,(0.34-0.04*i)*1.1,5+l,(1.45-0.2*i)*1.08,0.9,0,0,"EASY",s)
-case 2:l=B.e.ao(j*0.4)
+return new A.pm(m,1,0.28+0.1*i,0.34-0.04*i,7+l,1.45-0.2*i,0.9,0,0,"EASY",s)
+case 2:l=B.e.ao(j*0.6)
 s=0.2*i
 r=m>=13?0.35+0.45*i:0
 q=m>=19?0.25+s:0
 if(m<13)p="Tighter gaps, faster pipes"
 else p=m<19?"The pipes drift now - lead your flap":"Wind starts pushing you around"
-return new A.pm(m,2,0.4+0.1*i,(0.28-0.04*i)*1.1,8+l,(1.25-s)*1.08,0.8,r,q,"MEDIUM",p)
+return new A.pm(m,2,0.4+0.1*i,0.28-0.04*i,11+l,1.25-s,0.8,r,q,"MEDIUM",p)
 default:o=m===25||m===27
 l=m===30
 s=l?0.68:0.52+0.1*i
 if(l)r=0.175
 else r=o?0.19:0.22-0.04*i
-q=l?15:10+B.e.ao(j*0.4)
+q=l?20:14+B.e.ao(j*0.5)
 p=o?0.8:1.05-0.2*i
 n=m>=23?0.3+0.5*i:0.2
 if(l)l="The last one: long, fast and narrow"
 else l=o?"Tight pairs - two pipes, almost no air":"Drifting pipes and wind together"
-return new A.pm(m,3,s,r*1.1,q,p*1.08,0.75,0.6+0.4*i,n,"HARD",l)}},
+return new A.pm(m,3,s,r,q,p,0.75,0.6+0.4*i,n,"HARD",l)}},
 aRa(a){switch(a){case"slowfall":return B.Ph
 case"strongflap":return B.Pl
 case"magnet":return B.Pf
