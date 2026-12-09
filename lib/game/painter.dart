@@ -144,6 +144,16 @@ class GamePainter extends CustomPainter {
         _auroraBands(canvas, w, h);
       case Scenery.star:
         _starField(canvas, w, h);
+      case Scenery.falls:
+        _fallsMist(canvas, w, h);
+      case Scenery.mesa:
+        _mesaButtes(canvas, w, h);
+      case Scenery.storm:
+        _stormBank(canvas, w, h);
+      case Scenery.cave:
+        _caveGlow(canvas, w, h);
+      case Scenery.clouds:
+        _cloudBanks(canvas, w, h);
       default:
         break;
     }
@@ -182,6 +192,128 @@ class GamePainter extends CustomPainter {
         Paint()..color = Colors.white.withValues(alpha: 0.18 + 0.22 * math.sin(game.time * 2 + i).abs()),
       );
     }
+  }
+
+  /// The falls: pale water dropping behind the pipes, with mist at its foot.
+  void _fallsMist(Canvas canvas, double w, double h) {
+    for (var i = 0; i < 2; i++) {
+      final x = w * (0.18 + i * 0.52);
+      final width = w * 0.07;
+      canvas.drawRect(
+        Rect.fromLTWH(x, h * 0.30, width, h * 0.55),
+        Paint()..color = Colors.white.withValues(alpha: 0.13),
+      );
+      for (var k = 0; k < 5; k++) {
+        final t = (game.time * 0.5 + k * 0.2 + i) % 1.0;
+        canvas.drawRect(
+          Rect.fromLTWH(x + width * 0.25, h * 0.30 + t * h * 0.5, width * 0.5, h * 0.02),
+          Paint()..color = Colors.white.withValues(alpha: 0.18 * (1 - t)),
+        );
+      }
+      canvas.drawCircle(
+        Offset(x + width / 2, h * 0.85),
+        h * 0.05,
+        Paint()..color = Colors.white.withValues(alpha: 0.10),
+      );
+    }
+  }
+
+  /// Red rock buttes standing on the horizon.
+  void _mesaButtes(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    final baseY = h * 0.80;
+    for (var i = 0; i < 4; i++) {
+      final r1 = _seed(i * 31 + 5);
+      final bw = w * (0.14 + r1 * 0.10);
+      final bh = h * (0.10 + _seed(i * 17 + 9) * 0.12);
+      final x = w * (0.06 + i * 0.26);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, baseY - bh, bw, bh + h * 0.2),
+          Radius.circular(w * 0.02),
+        ),
+        Paint()..color = env.hill.withValues(alpha: 0.45),
+      );
+    }
+  }
+
+  /// A low storm ceiling with rain coming off it.
+  void _stormBank(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    for (var i = 0; i < 5; i++) {
+      final r1 = _seed(i * 41 + 7);
+      final cx = w * (i / 5) + r1 * w * 0.1;
+      canvas.drawCircle(
+        Offset(cx, h * (0.10 + r1 * 0.05)),
+        w * (0.12 + r1 * 0.06),
+        Paint()..color = env.hillDark.withValues(alpha: 0.55),
+      );
+    }
+    for (var i = 0; i < 26; i++) {
+      final r1 = _seed(i * 13 + 1);
+      final r2 = _seed(i * 29 + 3);
+      final t = (game.time * 0.9 + r2) % 1.0;
+      final x = r1 * w;
+      final y = h * 0.18 + t * h * 0.7;
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x - w * 0.012, y + h * 0.05),
+        Paint()
+          ..strokeWidth = math.max(1.0, h * 0.0018)
+          ..color = Colors.white.withValues(alpha: 0.20),
+      );
+    }
+  }
+
+  /// Cave light: a soft glow from below and stalactites over the top.
+  void _caveGlow(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    canvas.drawRect(
+      Rect.fromLTWH(0, h * 0.55, w, h * 0.45),
+      Paint()
+        ..shader = _cached('cave-glow-${h.round()}', () => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [env.accent.withValues(alpha: 0), env.accent.withValues(alpha: 0.18)],
+            ).createShader(Rect.fromLTWH(0, h * 0.55, w, h * 0.45))),
+    );
+    for (var i = 0; i < 7; i++) {
+      final r1 = _seed(i * 37 + 11);
+      final x = (i / 7) * w + r1 * w * 0.08;
+      final len = h * (0.03 + r1 * 0.05);
+      final path = Path()
+        ..moveTo(x - w * 0.03, 0)
+        ..lineTo(x, len)
+        ..lineTo(x + w * 0.03, 0)
+        ..close();
+      canvas.drawPath(path, Paint()..color = env.hillDark.withValues(alpha: 0.85));
+    }
+  }
+
+  /// The cloud sea: soft banks below, a high haze above.
+  void _cloudBanks(Canvas canvas, double w, double h) {
+    for (var i = 0; i < 6; i++) {
+      final r1 = _seed(i * 43 + 13);
+      final r2 = _seed(i * 19 + 5);
+      final cx = w * (i / 6) + r1 * w * 0.12;
+      final cy = h * (0.80 + r2 * 0.12);
+      for (var k = 0; k < 3; k++) {
+        canvas.drawCircle(
+          Offset(cx + (k - 1) * w * 0.05, cy - (k == 1 ? h * 0.018 : 0)),
+          w * (k == 1 ? 0.075 : 0.055),
+          Paint()..color = Colors.white.withValues(alpha: 0.75),
+        );
+      }
+    }
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h * 0.30),
+      Paint()
+        ..shader = _cached('cloud-haze-${h.round()}', () => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.white.withValues(alpha: 0.30), Colors.white.withValues(alpha: 0)],
+            ).createShader(Rect.fromLTWH(0, 0, w, h * 0.30))),
+    );
   }
 
   /// Night over the marsh: a low moon and bands of mist lying on the water.
@@ -546,6 +678,93 @@ class GamePainter extends CustomPainter {
         );
         paint.style = PaintingStyle.fill;
         pc.drawCircle(Offset(rect.center.dx, rect.top - h * 0.062 * s), h * 0.009 * s, Paint()..color = env.accent.withValues(alpha: alpha));
+      case Scenery.falls:
+        // broad leaves on a leaning stem, with a drip
+        final stemH = h * 0.06 * s;
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.4, h * 0.0035 * s)
+          ..color = env.accentDark.withValues(alpha: alpha);
+        pc.drawLine(Offset(x, baseY), Offset(x + h * 0.012 * s, baseY - stemH), paint);
+        paint.style = PaintingStyle.fill;
+        for (var i = 0; i < 3; i++) {
+          final ly = baseY - stemH * (0.45 + 0.28 * i);
+          final dir = i.isEven ? 1.0 : -1.0;
+          pc.drawOval(
+            Rect.fromCenter(
+              center: Offset(x + h * 0.012 * s + dir * h * 0.026 * s, ly),
+              width: h * 0.055 * s,
+              height: h * 0.022 * s,
+            ),
+            Paint()..color = env.accent.withValues(alpha: alpha * 0.85),
+          );
+        }
+        pc.drawCircle(
+          Offset(x + h * 0.030 * s, baseY - stemH * 0.35),
+          h * 0.004 * s,
+          Paint()..color = Colors.white.withValues(alpha: alpha * 0.6),
+        );
+      case Scenery.mesa:
+        final sh = h * 0.075 * s;
+        final w2 = h * 0.030 * s;
+        pc.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x - w2, baseY - sh, w2 * 2, sh),
+            Radius.circular(h * 0.006 * s),
+          ),
+          Paint()..color = env.hillDark.withValues(alpha: alpha),
+        );
+        pc.drawRect(
+          Rect.fromLTWH(x - w2 * 0.55, baseY - sh - h * 0.02 * s, w2 * 1.1, h * 0.02 * s),
+          Paint()..color = env.hill.withValues(alpha: alpha),
+        );
+      case Scenery.storm:
+        // a bent tree taking the wind
+        final th = h * 0.085 * s;
+        final path = Path()
+          ..moveTo(x, baseY)
+          ..quadraticBezierTo(x + h * 0.026 * s, baseY - th * 0.6, x + h * 0.040 * s, baseY - th);
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.6, h * 0.004 * s)
+          ..color = env.accentDark.withValues(alpha: alpha);
+        pc.drawPath(path, paint);
+        paint.style = PaintingStyle.fill;
+        pc.drawOval(
+          Rect.fromCenter(
+            center: Offset(x + h * 0.050 * s, baseY - th * 0.92),
+            width: h * 0.055 * s,
+            height: h * 0.030 * s,
+          ),
+          Paint()..color = env.accentDark.withValues(alpha: alpha * 0.9),
+        );
+      case Scenery.cave:
+        final ch = h * 0.055 * s;
+        for (var i = 0; i < 3; i++) {
+          final r = _seed((x * 5 + i * 23).round());
+          final cx = x + (i - 1) * h * 0.018 * s;
+          final hh = ch * (0.6 + r * 0.8);
+          final shard = Path()
+            ..moveTo(cx - h * 0.010 * s, baseY)
+            ..lineTo(cx, baseY - hh)
+            ..lineTo(cx + h * 0.010 * s, baseY)
+            ..close();
+          pc.drawPath(shard, Paint()..color = env.accent.withValues(alpha: alpha * 0.75));
+        }
+      case Scenery.clouds:
+        final cw = h * 0.075 * s;
+        for (var i = 0; i < 3; i++) {
+          pc.drawCircle(
+            Offset(x + (i - 1) * cw * 0.32, baseY - cw * (i == 1 ? 0.42 : 0.28)),
+            cw * (i == 1 ? 0.34 : 0.26),
+            Paint()..color = Colors.white.withValues(alpha: alpha * 0.92),
+          );
+        }
+        pc.drawCircle(
+          Offset(x, baseY - cw * 0.30),
+          cw * 0.30,
+          Paint()..color = env.hillDark.withValues(alpha: alpha * 0.25),
+        );
       case Scenery.cinder:
         final sh = h * 0.10 * s;
         final spire = Path()
