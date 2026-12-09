@@ -8,6 +8,7 @@ import '../brand.dart';
 import '../game/environments.dart';
 import '../models.dart';
 import '../save_game.dart';
+import '../widgets/chapter_rail.dart';
 import '../widgets/ui.dart';
 import 'game_screen.dart';
 
@@ -74,6 +75,7 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
   late final AnimationController _walk;
   int _birdLevel = 1;
   int? _walkTarget;
+  List<Offset> _nodes = const [];
 
   @override
   void initState() {
@@ -119,6 +121,17 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
     });
   }
 
+  /// Jump the tour to the first level of a chapter from the rail.
+  void _jumpToChapter(int c) {
+    final nodes = _nodes;
+    if (!_scroll.hasClients) return;
+    final lvl = kChapters[c].firstLevel.clamp(1, _totalLevels);
+    final target = (nodes[lvl - 1].dy - _viewport * 0.55)
+        .clamp(0.0, _scroll.position.maxScrollExtent);
+    _scroll.animateTo(target,
+        duration: const Duration(milliseconds: 420), curve: Curves.easeInOut);
+  }
+
   /// Which world the middle of the screen is showing, for the header chip.
   void _syncWorld() {
     if (!_scroll.hasClients) return;
@@ -142,10 +155,12 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
               children: [
                 _header(context, save),
                 Expanded(
-                  child: LayoutBuilder(
+                  child: Stack(children: [
+                  Positioned.fill(child: LayoutBuilder(
                     builder: (context, c) {
                       _viewport = c.maxHeight;
                       final nodes = _layout(c.maxWidth);
+                      _nodes = nodes;
                       if (!_opened) {
                         _opened = true;
                         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -184,7 +199,24 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
                         ),
                       );
                     },
+                  )),
+                  Positioned(
+                    right: 4,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: _worldAt,
+                        builder: (context, w, _) => ChapterRail(
+                          current: w,
+                          unlocked: chapterIndexForLevel(save.highestLevel),
+                          light: !kEnvironments[w].night,
+                          onPick: _jumpToChapter,
+                        ),
+                      ),
+                    ),
                   ),
+                  ]),
                 ),
               ],
             );
