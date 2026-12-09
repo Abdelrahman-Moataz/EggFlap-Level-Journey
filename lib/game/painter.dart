@@ -30,12 +30,15 @@ class GamePainter extends CustomPainter {
     }
 
     _sky(canvas, w, h);
+    _eggstarSky(canvas, w, h);
     _sceneryFar(canvas, w, h);
     _hills(canvas, w, h);
     _sceneryNear(canvas, w, h);
     _finishGate(canvas, w, h);
     if (game.finale) _finale(canvas, w, h);
-    _pipes(canvas, w, h);
+    if (game.miniBurst) _miniEgg(canvas, w, h);
+    // The pipes are gone the moment they break.
+    if (!(game.miniBurst && game.miniT > 0.05)) _pipes(canvas, w, h);
     _ground(canvas, w, h);
     _ambient(canvas, w, h);
     _particles(canvas);
@@ -75,6 +78,49 @@ class GamePainter extends CustomPainter {
 
   Shader _cached(String key, Shader Function() build) =>
       _shaderCache.putIfAbsent(key, build);
+
+  /// The last level shows what it is climbing toward: the Eggstar, small and
+  /// high in the sky, behind everything else. During the finale the real one
+  /// takes over, so this steps aside.
+  void _eggstarSky(Canvas canvas, double w, double h) {
+    if (game.level.id < kTotalLevels || game.finale) return;
+    final c = Offset(w * 0.5, h * 0.155);
+    final ew = w * 0.105;
+    final eh = ew * 1.30;
+    // Light, not paint: the additive halo keeps the Eggstar luminous even
+    // under the night vignette that dims everything else at the edges.
+    final halo = Paint()
+      ..blendMode = BlendMode.plus
+      ..shader = RadialGradient(colors: [
+        const Color(0x66FDE68A),
+        const Color(0x33FBBF24),
+        const Color(0x00FBBF24),
+      ], stops: const [0.0, 0.4, 1.0])
+          .createShader(Rect.fromCircle(center: c, radius: ew * 3.8));
+    canvas.drawCircle(c, ew * 3.8, halo);
+    canvas.drawPath(_eggPath(c, ew, eh), Paint()..shader = _eggShader(c, ew, eh));
+    // A little light inside the shell so it stays readable against the night
+    // sky rather than sinking into it.
+    canvas.drawPath(
+      _eggPath(c, ew, eh),
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = RadialGradient(colors: [
+          const Color(0x77FFFFFF),
+          const Color(0x22FFE9A3),
+          const Color(0x00FFFFFF),
+        ], stops: const [0.0, 0.55, 1.0])
+            .createShader(Rect.fromCircle(center: c, radius: ew * 1.1)),
+    );
+    final seam = Paint()
+      ..color = const Color(0x8C7A4A06)
+      ..strokeWidth = math.max(1.0, ew * 0.035)
+      ..strokeCap = StrokeCap.round;
+    final path = Path()
+      ..moveTo(c.dx - ew * 0.30, c.dy + eh * 0.02)
+      ..lineTo(c.dx + ew * 0.30, c.dy - eh * 0.04);
+    canvas.drawPath(path, seam);
+  }
 
   void _sky(Canvas canvas, double w, double h) {
     final theme = game.theme;
@@ -1466,6 +1512,40 @@ class GamePainter extends CustomPainter {
       p.lineTo(x, y);
     }
     return p;
+  }
+
+  /// The egg that rises out of the break on every clear, a short echo of the
+  /// one that ends the tour.
+  void _miniEgg(Canvas canvas, double w, double h) {
+    final t = game.miniT;
+    if (t > 1.3) return;
+    final ease = Curves.easeOutCubic.transform((t / 0.7).clamp(0.0, 1.0));
+    final c = Offset(game.miniEggFrom.dx, game.miniEggFrom.dy - h * 0.18 * ease);
+    final ew = w * 0.115 * (0.55 + 0.45 * ease);
+    final eh = ew * 1.30;
+    final wash = Paint()
+      ..blendMode = BlendMode.plus
+      ..shader = RadialGradient(colors: [
+        const Color(0x66FFF4C2),
+        const Color(0x22FBBF24),
+        const Color(0x00FBBF24),
+      ], stops: const [0.0, 0.45, 1.0])
+          .createShader(Rect.fromCircle(center: c, radius: ew * 4.4));
+    canvas.drawCircle(c, ew * 4.4, wash);
+    canvas.drawPath(_eggPath(c, ew, eh), Paint()..shader = _eggShader(c, ew, eh));
+    // Light in the shell, so the egg reads as lit from inside rather than as
+    // a flat shape on a dark sky.
+    canvas.drawPath(
+      _eggPath(c, ew, eh),
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = RadialGradient(colors: [
+          const Color(0x88FFFFFF),
+          const Color(0x33FFE9A3),
+          const Color(0x00FFFFFF),
+        ], stops: const [0.0, 0.5, 1.0])
+            .createShader(Rect.fromCircle(center: c, radius: ew * 1.2)),
+    );
   }
 
   void _pipes(Canvas canvas, double w, double h) {

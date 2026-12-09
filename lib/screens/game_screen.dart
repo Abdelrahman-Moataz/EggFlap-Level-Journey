@@ -365,7 +365,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         ? 'ENDLESS MODE'
         : isDaily
             ? 'DAILY CHALLENGE · ${widget.level.pipes} PIPES'
-            : 'LEVEL ${widget.level.id} · ${widget.level.label} · ${widget.level.pipes} PIPES';
+            : widget.level.id >= LevelConfig.totalLevels
+                ? 'THE EGGSTAR · FINAL LEVEL · ${widget.level.pipes} PIPES'
+                : 'LEVEL ${widget.level.id} · ${widget.level.label} · ${widget.level.pipes} PIPES';
     return _overlayCard([
       Text(kicker, style: const TextStyle(fontSize: 10, letterSpacing: 2.5, fontWeight: FontWeight.w700, color: kSkyBottom)),
       const SizedBox(height: 6),
@@ -477,6 +479,15 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       _brandLine(),
       const SizedBox(height: 12),
       GameButton(
+        label: 'WATCH AGAIN',
+        height: 42,
+        fontSize: 13,
+        color: const Color(0xFFFFF7E0),
+        textColor: const Color(0xFF92400E),
+        onTap: _watchEndingAgain,
+      ),
+      const SizedBox(height: 6),
+      GameButton(
         label: 'BACK TO MAP',
         height: 46,
         fontSize: 14,
@@ -485,6 +496,15 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         onTap: () => Navigator.of(context).pop(),
       ),
     ]);
+  }
+
+  /// Plays the ending once more without making him fly the level again.
+  void _watchEndingAgain() {
+    setState(() => _showClear = false);
+    game.replayFinale();
+    Future<void>.delayed(const Duration(milliseconds: 2600), () {
+      if (mounted) setState(() => _showClear = true);
+    });
   }
 
   Widget _pauseOverlay() {

@@ -5,7 +5,7 @@
 #   tool/build_web.sh            release build into build/web, stamped
 #
 # What the stamping does:
-#   * writes build/web/version.json with the build id (md5 of main.dart.js)
+#   * adds the build id (md5 of main.dart.js) to build/web/version.json
 #   * replaces __BUILD_ID__ in build/web/index.html with the same id
 #
 # The page compares the two on load. If they differ, index.html reloads once
@@ -21,7 +21,22 @@ flutter build web --release \
 
 id=$(md5sum build/web/main.dart.js | cut -d' ' -f1)
 
-printf '{"id":"%s"}\n' "$id" > build/web/version.json
+# Flutter writes its own version.json (app name, version, build number). Keep
+# those fields and add the build id to them rather than replacing the file.
+python3 - "$id" <<'PYV'
+import json, sys
+path = 'build/web/version.json'
+build_id = sys.argv[1]
+try:
+    data = json.load(open(path, encoding='utf-8'))
+    if not isinstance(data, dict):
+        data = {}
+except Exception:
+    data = {}
+data['id'] = build_id
+json.dump(data, open(path, 'w', encoding='utf-8'))
+open(path, 'a', encoding='utf-8').write('\n')
+PYV
 
 python3 - "$id" <<'PY'
 import sys

@@ -333,6 +333,7 @@ class EggGame {
     }
     if (phase == GamePhase.cleared) {
       clearTimer += dt;
+      if (miniBurst) miniT += dt;
       if (finale) {
         finaleT += dt;
         // The bird does not float here: it climbs, slowly at first and then
@@ -633,6 +634,17 @@ class EggGame {
     ));
   }
 
+  /// Play the ending again from the start, for a player who has already
+  /// finished the tour and wants to watch it once more.
+  void replayFinale() {
+    pipes.clear();
+    particles.clear();
+    popups.clear();
+    passed = 0;
+    finishing = false;
+    startFinale();
+  }
+
   void startFinale() {
     phase = GamePhase.cleared;
     clearTimer = 0;
@@ -682,8 +694,49 @@ class EggGame {
   void _clear() {
     phase = GamePhase.cleared;
     clearTimer = 0;
-    if (level.id >= kTotalLevels) startFinale();
+    if (level.id >= kTotalLevels) {
+      startFinale();
+    } else {
+      _miniBurst();
+    }
     _emit('clear', {'passed': passed, 'eggs': eggs, 'totalEggs': totalEggs});
+  }
+
+  /// The short version of the ending that every clear gets: the pipes break
+  /// where they stand, a small golden egg rises out of the break behind a
+  /// short wash of light, and then the clear card arrives.
+  bool miniBurst = false;
+  double miniT = 0;
+  Offset miniEggFrom = Offset.zero;
+
+  void _miniBurst() {
+    miniBurst = true;
+    miniT = 0;
+    flash = 0.55;
+    shake = 0.3;
+    var best = double.infinity;
+    for (final p in pipes) {
+      final cx = p.x + pipeW / 2;
+      final d = (cx - width * 0.5).abs();
+      if (d < best) {
+        best = d;
+        // Keep it where the player is looking: the middle of the screen, not
+        // wherever a pipe happened to be when the level ended.
+        miniEggFrom = Offset(cx.clamp(width * 0.30, width * 0.70), p.top + p.gap * 0.5);
+      }
+    }
+    if (best == double.infinity) miniEggFrom = Offset(width * 0.5, height * 0.45);
+    for (final p in pipes) {
+      final cx = p.x + pipeW / 2;
+      for (var i = 0; i < 4; i++) {
+        final y = p.top + p.gap * (0.12 + 0.76 * i / 3);
+        final dir = i.isEven ? 1.0 : -1.0;
+        _shard(cx, y, i % 2 == 0 ? theme.pipe : theme.pipeDark,
+            dir * width * (0.30 + rand.nextDouble() * 0.55),
+            -height * (0.05 + rand.nextDouble() * 0.30));
+      }
+      _burst(cx, p.top + p.gap * 0.5, 3, theme.pipeLight, 1.0, size: 0.5);
+    }
   }
 
   static const List<Color> _confettiColors = [
