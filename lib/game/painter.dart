@@ -157,7 +157,81 @@ class GamePainter extends CustomPainter {
       default:
         break;
     }
+    _airColumns(canvas, w, h);
     _propLayer(canvas, w, h, far: true);
+  }
+
+  /// The place's own air, drawn where it actually pushes: lanes of streaks
+  /// climbing through a rising column and falling through a sinking one, with
+  /// the calm stretches between them left empty. The columns sit at the same
+  /// distances apart the engine pushes at, so what the player sees and what
+  /// moves them are the same thing.
+  void _airColumns(Canvas canvas, double w, double h) {
+    final lv = game.level;
+    if (lv.updraft == 0 && lv.downdraft == 0) {
+      _lightning(canvas, w, h);
+      return;
+    }
+    final period = w * 0.92;
+    // The same period and band the engine pushes with, so the streaks sit
+    // exactly where the force is.
+    final band = period * 0.46;
+    // White streaks on a dark place, deep teal on a pale one, so the wind
+    // reads either way instead of disappearing into the sky.
+    final pale = game.theme.skyTop.computeLuminance() > 0.55;
+    final ink = pale ? const Color(0xFF0B3B4A) : Colors.white;
+    const lanes = 26;
+    for (var i = 0; i < lanes; i++) {
+      final baseX = w * (i + 0.5) / lanes;
+      final worldX = game.scrollPx + baseX;
+      final column = (worldX / period).floor();
+      final offset = ((worldX % period) - period / 2).abs();
+      final rising = column.isEven;
+      final edge = offset < band / 2 ? 1 - offset / (band / 2) : 0.0;
+      final strength = edge * (rising ? lv.updraft : lv.downdraft);
+      final climb = strength > 0 ? (rising ? -1.0 : 1.0) : (i.isEven ? -0.35 : 0.35);
+      final speed = h * (0.24 + 0.34 * strength) * climb;
+      for (var k = 0; k < 2; k++) {
+        final travel = (game.time * speed + i * 137.0 + k * h * 0.58) % (h * 1.2);
+        final y = travel < 0 ? travel + h * 1.2 : travel;
+        final len = h * (0.045 + 0.075 * strength);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(baseX - w * 0.007, y - h * 0.1, w * 0.014, len),
+            Radius.circular(w * 0.007),
+          ),
+          Paint()..color = ink.withValues(alpha: 0.035 + 0.34 * strength),
+        );
+      }
+    }
+  }
+
+  /// A lightning place jolts on a slow beat: the sky lights up and a bolt
+  /// cracks down, so the shove the bird takes is something you saw coming.
+  void _lightning(Canvas canvas, double w, double h) {
+    final lv = game.level;
+    if (lv.lightning <= 0) return;
+    final beat = (game.time % 3.4) / 3.4;
+    if (beat > 0.16) return;
+    final k = math.sin(beat / 0.16 * math.pi);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      Paint()..color = Colors.white.withValues(alpha: 0.12 * k * lv.lightning),
+    );
+    final which = (game.time / 3.4).floor() % 3;
+    final bx = w * (0.22 + 0.28 * which);
+    final bolt = Path()..moveTo(bx, 0);
+    for (var i = 1; i <= 7; i++) {
+      bolt.lineTo(bx + (i.isEven ? 1 : -1) * w * 0.035, h * 0.055 * i);
+    }
+    canvas.drawPath(
+      bolt,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.009
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFFFFF6C2).withValues(alpha: 0.90 * k),
+    );
   }
 
   void _sceneryNear(Canvas canvas, double w, double h) {
