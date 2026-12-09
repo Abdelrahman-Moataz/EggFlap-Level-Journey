@@ -103,13 +103,36 @@ class GamePainter extends CustomPainter {
     final halo = Paint()
       ..blendMode = BlendMode.plus
       ..shader = RadialGradient(colors: [
-        const Color(0x66FDE68A),
-        const Color(0x33FBBF24),
+        const Color(0xB3FFF3C4),
+        const Color(0x7AFBBF24),
+        const Color(0x2EFDE68A),
         const Color(0x00FBBF24),
-      ], stops: const [0.0, 0.4, 1.0])
-          .createShader(Rect.fromCircle(center: c, radius: ew * 3.8));
-    canvas.drawCircle(c, ew * 3.8, halo);
+      ], stops: const [0.0, 0.32, 0.62, 1.0])
+          .createShader(Rect.fromCircle(center: c, radius: ew * 5.2));
+    canvas.drawCircle(c, ew * 5.2, halo);
+    // A tighter, hotter core so the star reads as a light source from a
+    // glance, not as a pale egg stuck on the sky.
+    canvas.drawCircle(
+      c,
+      ew * 1.5,
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = RadialGradient(colors: [
+          const Color(0x99FFFFFF),
+          const Color(0x33FFF3C4),
+          const Color(0x00FFF3C4),
+        ], stops: const [0.0, 0.5, 1.0])
+            .createShader(Rect.fromCircle(center: c, radius: ew * 1.5)),
+    );
     canvas.drawPath(_eggPath(c, ew, eh), Paint()..shader = _eggShader(c, ew, eh));
+    // Lift the shell itself toward gold: the sky is dark and the shell shader
+    // alone reads olive at this size.
+    canvas.drawPath(
+      _eggPath(c, ew, eh),
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..color = const Color(0x4DFBBF24),
+    );
     // A little light inside the shell so it stays readable against the night
     // sky rather than sinking into it.
     canvas.drawPath(
@@ -117,8 +140,8 @@ class GamePainter extends CustomPainter {
       Paint()
         ..blendMode = BlendMode.plus
         ..shader = RadialGradient(colors: [
-          const Color(0x77FFFFFF),
-          const Color(0x22FFE9A3),
+          const Color(0xC4FFFFFF),
+          const Color(0x55FFE9A3),
           const Color(0x00FFFFFF),
         ], stops: const [0.0, 0.55, 1.0])
             .createShader(Rect.fromCircle(center: c, radius: ew * 1.1)),
