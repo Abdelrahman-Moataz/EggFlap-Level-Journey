@@ -8963,18 +8963,18 @@ for(;;)switch(s){case 0:q="assets/birds/"+a
 p=$.t4
 o=a
 s=2
-return A.l(A.kU(q+"_back.png"),$async$t5)
+return A.l(A.kU(q+"_back.webp"),$async$t5)
 case 2:p.m(0,o,c)
 p=$.JL
 o=a
 n=A
 m=A
 s=3
-return A.l(A.kU(q+"_wing.png"),$async$t5)
+return A.l(A.kU(q+"_wing.webp"),$async$t5)
 case 3:m=new m.kD(c,212,141,!0,1)
 l=A
 s=4
-return A.l(A.kU(q+"_front.png"),$async$t5)
+return A.l(A.kU(q+"_front.webp"),$async$t5)
 case 4:p.m(0,o,n.b([m,new l.kD(c,212,141,!0,0)],t.gv))
 return A.t(null,r)}})
 return A.u($async$t5,r)},
@@ -48846,7 +48846,7 @@ $1(a){return A.b_q()},
 $S:5}
 A.Lh.prototype={
 K(a){var s=null
-return new A.AF(new A.Me(this.c,s),"EggQuest (EggFlap Level Journey)",A.vG(s,A.aEy(B.ap,s,s,B.c3),"Quicksand",B.c3,!0),!1,s)}}
+return new A.AF(new A.Me(this.c,s),"EggQuest (EggFlap Level Journey)",A.vG(s,A.aEy(B.ap,s,s,B.c3),"Fredoka",B.c3,!0),!1,s)}}
 A.Na.prototype={
 ga0X(){return B.e0[B.i.aW(this.c,0,15)]}}
 A.ea.prototype={}
@@ -99789,6 +99789,18 @@ B.Oj=s(["flap","point","egg","hit","win","lose","click"],t.s)
 B.Ba=new A.Da(0,"left")
 B.Bb=new A.Da(1,"right")
 B.Ok=s([B.Ba,B.Bb],A.ah("F<Da>"))
+B.EL=new A.ea("bird_1","Origami",B.jQ,"assets/birds/bird_1.webp",0,"Balanced flyer","none")
+B.FB=new A.j(1,0.13333333333333333,0.8274509803921568,0.9333333333333333,B.f)
+B.EK=new A.ea("bird_2","Paperwing",B.FB,"assets/birds/bird_2.webp",50,"Falls 10% slower","slowfall")
+B.EJ=new A.ea("bird_3","Nightfold",B.nY,"assets/birds/bird_3.webp",120,"Stronger flap","strongflap")
+B.EI=new A.ea("bird_4","Owl",B.k0,"assets/birds/bird_4.webp",220,"Pulls nearby eggs","magnet")
+B.EO=new A.ea("bird_5","Crag",B.dL,"assets/birds/bird_5.webp",350,"15% smaller hitbox","small")
+B.EM=new A.ea("bird_6","Stormbeak",B.eH,"assets/birds/bird_6.webp",550,"Falls 13% slower","glide")
+B.He=new A.j(1,0.9176470588235294,0.34509803921568627,0.047058823529411764,B.f)
+B.EH=new A.ea("bird_7","Cinder",B.He,"assets/birds/bird_7.webp",800,"Stronger flap, +16%","blaze")
+B.jX=new A.j(1,0.8627450980392157,0.14901960784313725,0.14901960784313725,B.f)
+B.EN=new A.ea("bird_8","Dragon",B.jX,"assets/birds/bird_8.webp",1200,"Pulls eggs, tiny hitbox","apex")
+B.d9=s([B.EL,B.EK,B.EJ,B.EI,B.EO,B.EM,B.EH,B.EN],A.ah("F<ea>"))
 B.pL=s([0.3,1],t.n)
 B.a5=new A.Dn(0,"upstream")
 B.Om=s([B.a5,B.l],A.ah("F<Dn>"))
@@ -99839,18 +99851,6 @@ B.a4l=new A.me(B.BS,B.BT)
 B.a4m=new A.me(B.BT,B.BS)
 B.OC=s([B.a4k,B.a4n,B.a4l,B.a4m],A.ah("F<me>"))
 B.OD=s([0,0.55,1],t.n)
-B.EO=new A.ea("bird_1","Origami",B.jQ,"assets/birds/bird_1.png",0,"Balanced flyer","none")
-B.FB=new A.j(1,0.13333333333333333,0.8274509803921568,0.9333333333333333,B.f)
-B.EL=new A.ea("bird_2","Paperwing",B.FB,"assets/birds/bird_2.png",50,"Falls 10% slower","slowfall")
-B.EI=new A.ea("bird_3","Nightfold",B.nY,"assets/birds/bird_3.png",120,"Stronger flap","strongflap")
-B.EK=new A.ea("bird_4","Owl",B.k0,"assets/birds/bird_4.png",220,"Pulls nearby eggs","magnet")
-B.EN=new A.ea("bird_5","Crag",B.dL,"assets/birds/bird_5.png",350,"15% smaller hitbox","small")
-B.EM=new A.ea("bird_6","Stormbeak",B.eH,"assets/birds/bird_6.png",550,"Falls 13% slower","glide")
-B.He=new A.j(1,0.9176470588235294,0.34509803921568627,0.047058823529411764,B.f)
-B.EJ=new A.ea("bird_7","Cinder",B.He,"assets/birds/bird_7.png",800,"Stronger flap, +16%","blaze")
-B.jX=new A.j(1,0.8627450980392157,0.14901960784313725,0.14901960784313725,B.f)
-B.EH=new A.ea("bird_8","Dragon",B.jX,"assets/birds/bird_8.png",1200,"Pulls eggs, tiny hitbox","apex")
-B.d9=s([B.EO,B.EL,B.EI,B.EK,B.EN,B.EM,B.EJ,B.EH],A.ah("F<ea>"))
 B.Ew=new A.ev(1,5,0)
 B.ED=new A.ev(6,5,1)
 B.Et=new A.ev(11,5,2)
