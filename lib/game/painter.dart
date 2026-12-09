@@ -472,6 +472,8 @@ class GamePainter extends CustomPainter {
             paint,
           );
         }
+      default:
+        break;
     }
   }
 
@@ -571,6 +573,8 @@ class GamePainter extends CustomPainter {
           canvas.drawCircle(Offset(x, y), h * (0.004 + r2 * 0.006), paint);
           paint.style = PaintingStyle.fill;
         case Scenery.coast:
+          break;
+        default:
           break;
       }
     }

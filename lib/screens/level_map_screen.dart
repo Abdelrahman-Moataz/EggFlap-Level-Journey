@@ -16,8 +16,7 @@ import 'game_screen.dart';
 /// scene disc from its environment, and the map's backdrop changes place as
 /// the path climbs: spring, summer coast, autumn, snow, dunes, and finally the
 /// reef.
-const int _totalLevels = 30;
-const int _levelsPerWorld = kLevelsPerEnvironment;
+const int _totalLevels = kTotalLevels;
 const double _stepY = 92;
 const double _topPad = 64;
 const double _bottomPad = 118;
@@ -126,7 +125,7 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
     final y = _scroll.offset + _viewport * 0.45;
     final index = ((_topPad + (_totalLevels - 1) * _stepY - y) / _stepY).round();
     final level = (index + 1).clamp(1, _totalLevels);
-    final w = ((level - 1) ~/ _levelsPerWorld).clamp(0, kEnvironments.length - 1);
+    final w = environmentIndexFor(level);
     if (w != _worldAt.value) _worldAt.value = w;
   }
 
@@ -216,7 +215,7 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
                         style: TextStyle(fontFamily: 'Fredoka', fontSize: 20, color: Colors.white)),
                     const SizedBox(height: 1),
                     Text(
-                      '${world.name.toUpperCase()}  ·  ${w * _levelsPerWorld + 1}-${w * _levelsPerWorld + _levelsPerWorld}',
+                      'CHAPTER ${w + 1}  ·  ${world.name.toUpperCase()}  ·  ${kChapters[w].firstLevel}-${kChapters[w].lastLevel}',
                       style: TextStyle(
                         fontSize: 9,
                         letterSpacing: 1.6,
@@ -375,15 +374,14 @@ class _MapBackground extends CustomPainter {
 
   /// The y of the seam between chapter [c] and the chapter above it.
   double _seamAbove(int c, double h) {
-    final first = c * _levelsPerWorld; // index of this chapter's lowest node
-    final last = first + _levelsPerWorld - 1;
-    if (c == kEnvironments.length - 1) return 0;
+    final last = kChapters[c].lastLevel - 1; // this chapter's highest node
+    if (c == kChapters.length - 1) return 0;
     return (nodes[last].dy + nodes[last + 1].dy) / 2;
   }
 
   double _seamBelow(int c, double h) {
     if (c == 0) return h;
-    final first = c * _levelsPerWorld;
+    final first = kChapters[c].firstLevel - 1;
     return (nodes[first - 1].dy + nodes[first].dy) / 2;
   }
 
@@ -532,6 +530,8 @@ class _MapBackground extends CustomPainter {
         for (var i = 0; i < 3; i++) {
           _coral(canvas, w * (0.18 + i * 0.30), horizon + span * 0.10, env, 1.0);
         }
+      default:
+        break;
     }
   }
 
@@ -645,8 +645,8 @@ class _NodeArt extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.width / 2 - 3;
-    final env = ((level - 1) ~/ _levelsPerWorld).clamp(0, kEnvironments.length - 1);
-    final world = math.min(2, env ~/ 2);
+    final env = environmentIndexFor(level);
+    final world = env % 3;
     final theme = kEnvironments[env];
 
     canvas.drawCircle(c + const Offset(0, 3), r, Paint()..color = Colors.black.withValues(alpha: 0.20));

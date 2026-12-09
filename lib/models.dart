@@ -42,7 +42,7 @@ class LevelConfig {
   final String label; // EASY / MEDIUM / HARD, shown to the player
   final String idea; // the one thing this level is about
 
-  static const int totalLevels = 30;
+  static const int totalLevels = kTotalLevels;
 
   /// The three tiers are authored by hand, not derived from one formula.
   /// Each world has its own base speed, gap and spacing, and every level
@@ -60,6 +60,7 @@ class LevelConfig {
 
   factory LevelConfig.forLevel(int id) {
     final level = id.clamp(1, totalLevels);
+    if (level > 30) return _longRun(level);
     final world = math.min(3, ((level - 1) ~/ 10) + 1);
     final step = (level - 1) % 10; // 0..9 inside the world
     final t = step / 9.0;
@@ -124,6 +125,41 @@ class LevelConfig {
                   : 'Drifting pipes and wind together',
         );
     }
+  }
+
+  /// Levels 31 to 130: ten chapters of ten, each with its own place and its
+  /// own force in the air. The envelope keeps climbing across the whole run,
+  /// but every chapter opens a breath under the gate that ended the last one
+  /// and then climbs past it, so the difficulty reads as a sawtooth inside a
+  /// rising line instead of one long wall. The last level of a chapter is its
+  /// gate: longer, tighter, and worth a couple of extra pipes.
+  static LevelConfig _longRun(int level) {
+    final chapter = chapterIndexForLevel(level);
+    final step = level - kChapters[chapter].firstLevel; // 0..9
+    final c = (chapter - 6).toDouble(); // 0..9 across the ten new chapters
+    final u = step / 9.0;
+    const dip = 0.016;
+    const rise = 0.027;
+    final speed = 0.68 + 0.027 * c - dip + (rise + dip) * u;
+    final gap = 0.175 - 0.003 * c + 0.008 - (0.011) * u;
+    final spacing = 0.85 - 0.015 * c + 0.02 - 0.035 * u;
+    final gate = step == 9;
+    final pipes = math.min(28, 22 + ((level - 30) * 6 / 100).round() + (gate ? 2 : 0));
+    final place = kChapters[chapter].place;
+    return LevelConfig(
+      id: level,
+      world: level <= 80 ? 4 : 5,
+      env: chapter,
+      speed: speed,
+      gap: gap,
+      pipes: pipes,
+      spacing: spacing,
+      eggChance: 0.72,
+      moving: (0.85 + 0.15 * u).clamp(0.0, 1.0),
+      wind: (0.55 + 0.45 * ((level - 31) / 99.0)).clamp(0.0, 1.0),
+      label: level <= 80 ? 'EXPERT' : 'MASTER',
+      idea: gate ? '${place.name} gate: the place at its worst' : place.tagline,
+    );
   }
 
   /// Endless mode: fixed medium difficulty, no finish line.
