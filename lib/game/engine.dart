@@ -9,6 +9,10 @@ enum GamePhase { ready, playing, dead, cleared }
 /// --dart-define=EGG_AUTO=true, which the shipped bundle never does.
 const bool kAutoPilot = bool.fromEnvironment('EGG_AUTO');
 
+/// Verification-only: keeps the bird hovering so a clear can be captured with
+/// real pipes on screen. Off in every shipped build.
+const bool kHoldBird = bool.fromEnvironment('EGG_AUTO_CLEAR');
+
 class Pipe {
   Pipe({
     required this.x,
@@ -323,6 +327,11 @@ class EggGame {
       rot = math.sin(time * 2.4) * 0.08;
       return;
     }
+    if (phase == GamePhase.playing && kHoldBird) {
+      birdY = height * 0.42;
+      vy = 0;
+      rot = 0;
+    }
     if (phase == GamePhase.dead) {
       deadTimer += dt;
       hurt = math.max(0.0, hurt - dt * 2.5);
@@ -602,6 +611,7 @@ class EggGame {
   }
 
   void _die() {
+    if (kHoldBird) return;
     if (phase == GamePhase.dead) return;
     phase = GamePhase.dead;
     deadTimer = 0;
@@ -712,7 +722,7 @@ class EggGame {
   void _miniBurst() {
     miniBurst = true;
     miniT = 0;
-    flash = 0.55;
+    flash = 0.85;
     shake = 0.3;
     var best = double.infinity;
     for (final p in pipes) {
@@ -726,16 +736,30 @@ class EggGame {
       }
     }
     if (best == double.infinity) miniEggFrom = Offset(width * 0.5, height * 0.45);
+    // Every pipe standing in the sky breaks, top and bottom, so the shards
+    // cover the whole play area at the heights the pipes stood.
     for (final p in pipes) {
       final cx = p.x + pipeW / 2;
-      for (var i = 0; i < 4; i++) {
-        final y = p.top + p.gap * (0.12 + 0.76 * i / 3);
+      for (var i = 0; i < 6; i++) {
+        final top = i.isEven;
+        final y = top
+            ? p.top * (0.15 + 0.7 * (i ~/ 2) / 2.5)
+            : p.top + p.gap + (height - p.top - p.gap) * (0.15 + 0.7 * (i ~/ 2) / 2.5);
         final dir = i.isEven ? 1.0 : -1.0;
-        _shard(cx, y, i % 2 == 0 ? theme.pipe : theme.pipeDark,
-            dir * width * (0.30 + rand.nextDouble() * 0.55),
-            -height * (0.05 + rand.nextDouble() * 0.30));
+        _shard(cx, y, i % 3 == 0 ? theme.pipeDark : theme.pipe,
+            dir * width * (0.25 + rand.nextDouble() * 0.75),
+            -height * (0.10 + rand.nextDouble() * 0.45));
       }
       _burst(cx, p.top + p.gap * 0.5, 3, theme.pipeLight, 1.0, size: 0.5);
+    }
+    // A clear can happen with only one or two pipes on screen; fill the sky
+    // with the rest so the break reads across the whole frame.
+    for (var i = 0; i < 14; i++) {
+      final x = width * (0.08 + 0.84 * rand.nextDouble());
+      final y = height * (0.10 + 0.62 * rand.nextDouble());
+      _shard(x, y, i % 3 == 0 ? theme.pipeDark : theme.pipe,
+          (rand.nextBool() ? 1 : -1) * width * (0.25 + rand.nextDouble() * 0.7),
+          -height * (0.10 + rand.nextDouble() * 0.45));
     }
   }
 

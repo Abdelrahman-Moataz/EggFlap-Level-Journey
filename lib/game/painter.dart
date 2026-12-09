@@ -37,8 +37,19 @@ class GamePainter extends CustomPainter {
     _finishGate(canvas, w, h);
     if (game.finale) _finale(canvas, w, h);
     if (game.miniBurst) _miniEgg(canvas, w, h);
-    // The pipes are gone the moment they break.
-    if (!(game.miniBurst && game.miniT > 0.05)) _pipes(canvas, w, h);
+    // The pipes break and fall for about four tenths of a second before they
+    // are gone: vanishing instantly reads as a bug.
+    if (game.miniBurst) {
+      if (game.miniT < 0.45) {
+        canvas.save();
+        final k = (game.miniT / 0.45).clamp(0.0, 1.0);
+        canvas.translate(0, h * 0.60 * k * k);
+        _pipes(canvas, w, h);
+        canvas.restore();
+      }
+    } else {
+      _pipes(canvas, w, h);
+    }
     _ground(canvas, w, h);
     _ambient(canvas, w, h);
     _particles(canvas);
@@ -1518,20 +1529,23 @@ class GamePainter extends CustomPainter {
   /// one that ends the tour.
   void _miniEgg(Canvas canvas, double w, double h) {
     final t = game.miniT;
-    if (t > 1.3) return;
-    final ease = Curves.easeOutCubic.transform((t / 0.7).clamp(0.0, 1.0));
-    final c = Offset(game.miniEggFrom.dx, game.miniEggFrom.dy - h * 0.18 * ease);
-    final ew = w * 0.115 * (0.55 + 0.45 * ease);
-    final eh = ew * 1.30;
+    if (t > 1.55) return;
+    final ease = Curves.easeOutCubic.transform((t / 0.8).clamp(0.0, 1.0));
+    // Centre of the frame, rising to about a third of the way down, and a
+    // fifth of the screen tall by the time it settles.
+    final rise = h * 0.20 * ease;
+    final c = Offset(w * 0.5, game.miniEggFrom.dy - rise);
+    final eh = h * 0.19 * (0.45 + 0.55 * ease);
+    final ew = eh / 1.30;
     final wash = Paint()
       ..blendMode = BlendMode.plus
       ..shader = RadialGradient(colors: [
-        const Color(0x66FFF4C2),
-        const Color(0x22FBBF24),
+        const Color(0x88FFF4C2),
+        const Color(0x33FBBF24),
         const Color(0x00FBBF24),
       ], stops: const [0.0, 0.45, 1.0])
-          .createShader(Rect.fromCircle(center: c, radius: ew * 4.4));
-    canvas.drawCircle(c, ew * 4.4, wash);
+          .createShader(Rect.fromCircle(center: c, radius: eh * 2.6));
+    canvas.drawCircle(c, eh * 2.6, wash);
     canvas.drawPath(_eggPath(c, ew, eh), Paint()..shader = _eggShader(c, ew, eh));
     // Light in the shell, so the egg reads as lit from inside rather than as
     // a flat shape on a dark sky.

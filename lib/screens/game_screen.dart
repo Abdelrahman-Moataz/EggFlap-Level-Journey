@@ -40,7 +40,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   bool _fpsOn = false;
   bool _showDead = false;
   bool _showClear = false;
-  bool _showReady = true;
+  bool _showReady = !const bool.fromEnvironment('EGG_AUTO_CLEAR');
   int _stars = 0;
   int _bonus = 0;
   int _best = 0;
@@ -60,7 +60,12 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     );
     game.onEvent = _onEvent;
     if (const bool.fromEnvironment('EGG_AUTO_CLEAR')) {
-      Future.delayed(const Duration(milliseconds: 1200), () {
+      Future.delayed(const Duration(milliseconds: 700), () {
+        if (mounted) game.flap();
+      });
+      Future.delayed(
+          const Duration(
+              milliseconds: int.fromEnvironment('EGG_AUTO_CLEAR_MS', defaultValue: 2700)), () {
         if (mounted) game.debugClear();
       });
     }
@@ -135,7 +140,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     // Let the finish celebration play out before the card covers it. The last
     // level gets longer: its ending is the payoff, not a tick.
     final last = widget.levelId != null && widget.levelId! >= LevelConfig.totalLevels;
-    await Future<void>.delayed(Duration(milliseconds: last ? 2600 : 1300));
+    await Future<void>.delayed(Duration(milliseconds: last ? 2600 : 1650));
     if (!mounted) return;
     if (widget.daily) {
       final reward = await widget.state.recordDailyClear(eggs: eggs, passed: data['passed'] as int);
