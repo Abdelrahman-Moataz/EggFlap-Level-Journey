@@ -33,10 +33,27 @@ class Pipe {
 }
 
 class Particle {
-  Particle({required this.x, required this.y, required this.vx, required this.vy, required this.life, required this.max, required this.color, required this.r});
+  Particle({
+    required this.x,
+    required this.y,
+    required this.vx,
+    required this.vy,
+    required this.life,
+    required this.max,
+    required this.color,
+    required this.r,
+    this.shard = false,
+    this.angle = 0,
+    this.spin = 0,
+  });
   double x, y, vx, vy, life;
   final double max, r;
   final Color color;
+
+  /// A piece of broken pipe: a short segment that tumbles, instead of a dot.
+  final bool shard;
+  double angle;
+  final double spin;
 }
 
 class Popup {
@@ -311,9 +328,15 @@ class EggGame {
         finaleT += dt;
         // The bird does not float here: it climbs, slowly at first and then
         // straight up out of the frame, into the star.
-        final climb = finaleT < 0.35 ? 0.0 : (finaleT - 0.35);
-        birdY -= height * 0.55 * climb * dt;
-        rot = rot * 0.9;
+        // It climbs steadily and stays in the frame until the light takes it,
+        // nose up and wings beating, so the player watches it go in.
+        vy = 0;
+        final climb = finaleT < 0.25 ? 0.0 : math.min(finaleT - 0.25, 2.3);
+        final target = height * (0.50 - 0.24 * (climb / 2.3));
+        birdY += (target - birdY) * math.min(1.0, dt * 2.6);
+        if (finaleT > 2.6) birdY -= height * 0.9 * (finaleT - 2.6) * dt;
+        rot += (-0.12 - rot) * math.min(1.0, dt * 6);
+        wingT = 0.10;
         if (_confettiT > 0.04 && finaleT < 3.0) {
           _confettiT = 0;
           _burst(rand.nextDouble() * width, height * 0.35,
@@ -568,6 +591,24 @@ class EggGame {
 
   /// The end of the tour. Everything the player has been dodging for 130
   /// levels breaks at once, and the thing they climbed toward comes up.
+  /// A piece of a broken pipe: a short tilted segment thrown out of the pipe
+  /// it came from, tumbling and falling.
+  void _shard(double x, double y, Color color, double vx, double vy) {
+    particles.add(Particle(
+      x: x,
+      y: y,
+      vx: vx,
+      vy: vy,
+      life: 1.6,
+      max: 1.6,
+      color: color,
+      r: height * 0.012,
+      shard: true,
+      angle: rand.nextDouble() * math.pi,
+      spin: (rand.nextDouble() - 0.5) * 9,
+    ));
+  }
+
   void startFinale() {
     phase = GamePhase.cleared;
     clearTimer = 0;
@@ -577,9 +618,23 @@ class EggGame {
     shake = 0.7;
     hitstop = 0.09;
     for (final p in pipes) {
-      final cy = p.top + p.gap / 2;
-      _burst(p.x + pipeW / 2, cy - p.gap * 0.35, 12, theme.pipeLight, 1.2, size: 0.7);
-      _burst(p.x + pipeW / 2, cy + p.gap * 0.35, 12, theme.pipe, 1.2, size: 0.7);
+      final cx = p.x + pipeW / 2;
+      // The top pipe breaks off its mouth and falls away; the bottom pipe
+      // breaks at its cap. Every piece is a short segment of pipe, thrown
+      // outward and tumbling, so nothing is left standing in the sky.
+      for (var i = 0; i < 6; i++) {
+        final y = p.top + p.gap * 0.02 + i * height * 0.030;
+        _shard(cx + (rand.nextDouble() - 0.5) * pipeW * 1.4, y,
+            i.isEven ? theme.pipe : theme.pipeLight,
+            (rand.nextDouble() - 0.5) * width * 1.9, -height * (0.25 + rand.nextDouble() * 0.6));
+      }
+      for (var i = 0; i < 6; i++) {
+        final y = p.top + p.gap * 0.98 + i * height * 0.030;
+        _shard(cx + (rand.nextDouble() - 0.5) * pipeW * 1.4, y,
+            i.isEven ? theme.pipe : theme.pipeDark,
+            (rand.nextDouble() - 0.5) * width * 1.9, -height * (0.05 + rand.nextDouble() * 0.35));
+      }
+      _burst(cx, p.top + p.gap * 0.5, 14, theme.pipeLight, 1.1, size: 0.55);
     }
     pipes.clear();
   }

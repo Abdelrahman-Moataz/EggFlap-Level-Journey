@@ -46,10 +46,12 @@ class GamePainter extends CustomPainter {
       canvas.drawRect(
         Rect.fromLTWH(-20, -20, w + 40, h + 40),
         Paint()
-          ..color = (game.phase == GamePhase.cleared
-                  ? const Color(0xFFFDE047)
-                  : const Color(0xFFFF5050))
-              .withValues(alpha: game.flash * 0.35),
+          ..color = (game.finale
+                  ? const Color(0xFFFFFFFF)
+                  : game.phase == GamePhase.cleared
+                      ? const Color(0xFFFDE047)
+                      : const Color(0xFFFF5050))
+              .withValues(alpha: game.flash * (game.finale ? 0.18 : 0.35)),
       );
     }
 
@@ -1331,8 +1333,8 @@ class GamePainter extends CustomPainter {
     final t = game.finaleT;
     final rise = Curves.easeOutCubic.transform((t / 1.1).clamp(0.0, 1.0));
     final c = Offset(w * 0.5, h * (1.10 - 0.48 * rise));
-    final ew = w * (0.22 + 0.30 * rise);
-    final eh = ew * 1.32;
+    final eh = h * (0.20 + 0.25 * rise);
+    final ew = eh * 0.76;
     // The light the egg throws, behind it.
     canvas.drawCircle(
       c,
@@ -1346,25 +1348,23 @@ class GamePainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: c, radius: eh * 1.5)),
     );
     // Wedges of light, longer at the sides, pushing out of the frame.
-    if (t > 0.15) {
+    final splitT = ((t - 1.5) / 0.7).clamp(0.0, 1.0);
+    if (t > 0.15 && splitT <= 0) {
       final ra = ((t - 0.15) / 0.8).clamp(0.0, 1.0);
-      for (var i = 0; i < 8; i++) {
-        final a = t * 0.18 + i * (math.pi * 2 / 8) + math.pi / 16;
-        final side = (math.sin(a).abs() * 0.7 + 0.3);
-        final inner = eh * 0.85;
-        final outer = eh * (1.6 + 1.3 * side);
-        // A long tapered sliver: wide where it leaves the egg, a point where
-        // it runs out of the frame.
-        Path sliver(double halfW) => Path()
-          ..moveTo(c.dx + math.cos(a - halfW) * inner, c.dy + math.sin(a - halfW) * inner)
+      for (var i = 0; i < 10; i++) {
+        final a = t * 0.18 + i * (math.pi * 2 / 10);
+        final inner = eh * 0.52;
+        final outer = eh * (0.66 + 0.10 * math.sin(a).abs());
+        final half = 0.055;
+        final wedge = Path()
+          ..moveTo(c.dx + math.cos(a - half) * inner, c.dy + math.sin(a - half) * inner)
           ..lineTo(c.dx + math.cos(a) * outer, c.dy + math.sin(a) * outer)
-          ..lineTo(c.dx + math.cos(a + halfW) * inner, c.dy + math.sin(a + halfW) * inner)
+          ..lineTo(c.dx + math.cos(a + half) * inner, c.dy + math.sin(a + half) * inner)
           ..close();
-        canvas.drawPath(sliver(0.075), Paint()..color = const Color(0xFFFFD980).withValues(alpha: 0.16 * ra));
         canvas.drawPath(
-          sliver(0.028),
+          wedge,
           Paint()
-            ..color = const Color(0xFFFFF6D8).withValues(alpha: 0.40 * ra)
+            ..color = const Color(0xFFFFE9A3).withValues(alpha: 0.30 * ra)
             ..blendMode = BlendMode.plus,
         );
       }
@@ -1378,36 +1378,45 @@ class GamePainter extends CustomPainter {
         final seam = _eggCrack(c, ew, eh);
         canvas.save();
         canvas.clipPath(_eggPath(c, ew, eh));
+        // Light inside the shell, pushing out through the crack.
         canvas.drawPath(
           seam,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = math.max(1.5, ew * 0.035)
+            ..strokeWidth = ew * 0.30
             ..strokeCap = StrokeCap.round
-            ..color = const Color(0xFF8A4B0F).withValues(alpha: 0.75),
-        );
-        canvas.drawPath(
-          seam,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = math.max(1.0, ew * 0.030 * crack)
-            ..strokeCap = StrokeCap.round
-            ..color = const Color(0xFFFFFFFF).withValues(alpha: crack),
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14)
+            ..color = const Color(0xFFFFF3C4).withValues(alpha: 0.95 * crack),
         );
         canvas.drawCircle(
           c,
-          eh * 0.30 * crack,
-          Paint()..color = Colors.white.withValues(alpha: 0.35 * crack),
+          eh * 0.26 * crack,
+          Paint()
+            ..shader = RadialGradient(
+              colors: [
+                Colors.white.withValues(alpha: 0.85 * crack),
+                const Color(0x00FFFFFF),
+              ],
+            ).createShader(Rect.fromCircle(center: c, radius: eh * 0.26 * crack)),
+        );
+        // The hot edge of the crack itself, thin.
+        canvas.drawPath(
+          seam,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.0, ew * 0.010)
+            ..strokeCap = StrokeCap.round
+            ..color = Colors.white.withValues(alpha: crack),
         );
         canvas.restore();
       }
     } else {
       // It opens: two halves swing apart and the light comes out.
-      final gap = ew * 0.55 * split;
+      final gap = ew * 0.72 * split;
       for (final dir in [-1.0, 1.0]) {
         canvas.save();
-        canvas.translate(c.dx + dir * gap, c.dy - eh * 0.10 * split);
-        canvas.rotate(dir * 0.35 * split);
+        canvas.translate(c.dx + dir * gap, c.dy + eh * 0.06 * split);
+        canvas.rotate(dir * 0.55 * split);
         final half = Path.combine(
           PathOperation.intersect,
           _eggPath(const Offset(0, 0), ew, eh),
@@ -1416,18 +1425,20 @@ class GamePainter extends CustomPainter {
         canvas.drawPath(half, Paint()..shader = _eggShader(const Offset(0, 0), ew, eh));
         canvas.restore();
       }
+      final beam = eh * (0.30 + 1.05 * split);
       canvas.drawCircle(
         c,
-        eh * (0.25 + 0.9 * split),
+        beam,
         Paint()
           ..shader = RadialGradient(
             colors: [
-              Colors.white.withValues(alpha: 0.95 * split),
-              const Color(0xFFFFF3C4).withValues(alpha: 0.5 * split),
-              const Color(0x00FFF3C4),
+              Colors.white.withValues(alpha: 0.98),
+              const Color(0xFFFFF8DC).withValues(alpha: 0.85 * split),
+              const Color(0xFFFFD980).withValues(alpha: 0.45 * split),
+              const Color(0x00FFD980),
             ],
-            stops: const [0.0, 0.45, 1.0],
-          ).createShader(Rect.fromCircle(center: c, radius: eh * (0.25 + 0.9 * split))),
+            stops: const [0.0, 0.30, 0.62, 1.0],
+          ).createShader(Rect.fromCircle(center: c, radius: beam)),
       );
     }
     // The whole place fills with the egg's light.
@@ -1641,7 +1652,22 @@ class GamePainter extends CustomPainter {
     for (final p in game.particles) {
       final alpha = (p.life / p.max).clamp(0.0, 1.0);
       _particlePaint.color = p.color.withValues(alpha: alpha);
-      canvas.drawCircle(Offset(p.x, p.y), p.r, _particlePaint);
+      if (p.shard) {
+        // A broken piece of pipe: a short rounded segment, tumbling.
+        canvas.save();
+        canvas.translate(p.x, p.y);
+        canvas.rotate(p.angle);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset.zero, width: p.r * 3.2, height: p.r * 1.5),
+            Radius.circular(p.r * 0.35),
+          ),
+          _particlePaint,
+        );
+        canvas.restore();
+      } else {
+        canvas.drawCircle(Offset(p.x, p.y), p.r, _particlePaint);
+      }
     }
   }
 
