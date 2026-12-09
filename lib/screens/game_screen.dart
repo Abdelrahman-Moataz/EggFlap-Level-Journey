@@ -59,6 +59,11 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       seed: widget.daily ? dailySeedFor(SaveGame.todayKey()) : null,
     );
     game.onEvent = _onEvent;
+    if (const bool.fromEnvironment('EGG_AUTO_CLEAR')) {
+      Future.delayed(const Duration(milliseconds: 1200), () {
+        if (mounted) game.debugClear();
+      });
+    }
     _ticker = createTicker(_tick)..start();
     Sfx.instance.init();
   }

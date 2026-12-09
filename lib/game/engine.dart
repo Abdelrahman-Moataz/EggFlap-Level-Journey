@@ -5,6 +5,10 @@ import 'environments.dart';
 
 enum GamePhase { ready, playing, dead, cleared }
 
+/// Verification-only autopilot. Compiled out unless the build passes
+/// --dart-define=EGG_AUTO=true, which the shipped bundle never does.
+const bool kAutoPilot = bool.fromEnvironment('EGG_AUTO');
+
 class Pipe {
   Pipe({
     required this.x,
@@ -314,6 +318,7 @@ class EggGame {
     _updateParticles(dt);
 
     if (phase == GamePhase.ready) {
+      if (kAutoPilot && time > 0.8) flap();
       birdY = height * 0.42 + math.sin(time * 2.4) * height * 0.012;
       rot = math.sin(time * 2.4) * 0.08;
       return;
@@ -425,6 +430,20 @@ class EggGame {
   }
 
   void _updatePlaying(double dt) {
+    if (kAutoPilot) {
+      Pipe? next;
+      for (final p in pipes) {
+        if (p.x + pipeW > birdX - birdR) {
+          next = p;
+          break;
+        }
+      }
+      var target = height * 0.45;
+      if (next != null && next.x < width * 0.9) target = next.top + next.gap * 0.5;
+      target = target.clamp(height * 0.18, height * 0.64);
+      if (birdY + vy * 0.12 > target - height * 0.04 && vy > -0.35 * height) flap();
+      if (birdY > height * 0.64) flap();
+    }
     final speed = level.speed * width;
     final gravity = 2.0 * height * perk.gravity;
     final terminal = 1.05 * height;
@@ -651,6 +670,13 @@ class EggGame {
       _burst(cx, p.top + p.gap * 0.5, 14, theme.pipeLight, 1.1, size: 0.55);
     }
     pipes.clear();
+  }
+
+  /// Verification-only: clears the level through the real clear path so the
+  /// finale and the ending card can be checked in the shipped bundle.
+  void debugClear() {
+    if (phase == GamePhase.dead) return;
+    _clear();
   }
 
   void _clear() {

@@ -5,8 +5,10 @@ import 'app_state.dart';
 import 'audio.dart';
 import 'brand.dart';
 import 'cloud.dart';
+import 'models.dart';
 import 'save_game.dart';
 import 'screens/home_screen.dart';
+import 'screens/game_screen.dart';
 import 'game/sprites.dart';
 
 Future<void> main() async {
@@ -15,6 +17,8 @@ Future<void> main() async {
   await BirdSprites.loadAll();
   Sfx.instance.enabled = save.sound;
   Sfx.instance.init();
+  const autoLevel = int.fromEnvironment('EGG_AUTO_LEVEL');
+  if (autoLevel > 0) save.highestLevel = LevelConfig.totalLevels;
   final state = AppState(save);
   runApp(EggQuestApp(state: state));
   // The account path connects after the game is on screen. Waiting for it
@@ -52,7 +56,13 @@ class EggQuestApp extends StatelessWidget {
         scaffoldBackgroundColor: kSkyBottom,
         colorScheme: ColorScheme.fromSeed(seedColor: kSkyBottom),
       ),
-      home: HomeScreen(state: state),
+      home: const int.fromEnvironment('EGG_AUTO_LEVEL') > 0
+          ? GameScreen(
+              state: state,
+              level: LevelConfig.forLevel(const int.fromEnvironment('EGG_AUTO_LEVEL')),
+              levelId: const int.fromEnvironment('EGG_AUTO_LEVEL'),
+            )
+          : HomeScreen(state: state),
     );
   }
 }
