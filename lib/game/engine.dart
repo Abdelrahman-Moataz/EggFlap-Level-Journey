@@ -142,6 +142,14 @@ class EggGame {
 
   /// 1 right after a flap and decaying: drives the squash and stretch.
   double flapEnergy = 0;
+
+  /// True on the last level once it is cleared: the tour's ending plays
+  /// instead of the usual level-clear tick.
+  bool finale = false;
+
+  /// Seconds since the finale started. The first two seconds are the whole
+  /// show: the pipes burst, the Eggstar rises, the bird goes up into it.
+  double finaleT = 0;
   double _confettiT = 0;
 
   /// Called for sounds and for the screens: 'flap', 'point', 'egg',
@@ -299,6 +307,20 @@ class EggGame {
     }
     if (phase == GamePhase.cleared) {
       clearTimer += dt;
+      if (finale) {
+        finaleT += dt;
+        // The bird does not float here: it climbs, slowly at first and then
+        // straight up out of the frame, into the star.
+        final climb = finaleT < 0.35 ? 0.0 : (finaleT - 0.35);
+        birdY -= height * 0.55 * climb * dt;
+        rot = rot * 0.9;
+        if (_confettiT > 0.04 && finaleT < 3.0) {
+          _confettiT = 0;
+          _burst(rand.nextDouble() * width, height * 0.35,
+              3, _confettiColors[rand.nextInt(_confettiColors.length)], 0.6, size: 1.1);
+        }
+        return;
+      }
       _confettiT += dt;
       // Confetti keeps falling for the first couple of seconds of the party.
       if (_confettiT > 0.05 && clearTimer < 2.4) {
@@ -547,6 +569,21 @@ class EggGame {
   void _clear() {
     phase = GamePhase.cleared;
     clearTimer = 0;
+    if (level.id >= kTotalLevels) {
+      // The end of the tour. Everything the player has been dodging for 130
+      // levels breaks at once, and the thing they climbed toward comes up.
+      finale = true;
+      finaleT = 0;
+      flash = 1.0;
+      shake = 0.7;
+      hitstop = 0.09;
+      for (final p in pipes) {
+        final cy = p.top + p.gap / 2;
+        _burst(p.x + pipeW / 2, cy - p.gap * 0.35, 10, const Color(0xFFF3F6FB), 1.5, size: 1.6);
+        _burst(p.x + pipeW / 2, cy + p.gap * 0.35, 10, theme.pipeLight, 1.5, size: 1.4);
+      }
+      pipes.clear();
+    }
     _emit('clear', {'passed': passed, 'eggs': eggs, 'totalEggs': totalEggs});
   }
 

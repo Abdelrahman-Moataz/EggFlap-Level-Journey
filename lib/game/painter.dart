@@ -34,6 +34,7 @@ class GamePainter extends CustomPainter {
     _hills(canvas, w, h);
     _sceneryNear(canvas, w, h);
     _finishGate(canvas, w, h);
+    if (game.finale) _finale(canvas, w, h);
     _pipes(canvas, w, h);
     _ground(canvas, w, h);
     _ambient(canvas, w, h);
@@ -1320,6 +1321,70 @@ class GamePainter extends CustomPainter {
       _hillPics[key] = pic;
     }
     canvas.drawPicture(pic);
+  }
+
+
+  /// The end of the tour. The Eggstar comes up over the horizon and fills the
+  /// sky: it is the thing the whole climb was toward, so it gets the frame to
+  /// itself and the bird flies up into it.
+  void _finale(Canvas canvas, double w, double h) {
+    final t = game.finaleT;
+    final rise = Curves.easeOutCubic.transform((t / 1.5).clamp(0.0, 1.0));
+    final c = Offset(w * 0.5, h * (1.15 - 0.72 * rise));
+    final r = h * (0.06 + 0.24 * rise);
+    canvas.drawCircle(
+      c,
+      r * 2.6,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFFFE9A3).withValues(alpha: 0.55),
+            const Color(0xFFFFE9A3).withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: c, radius: r * 2.6)),
+    );
+    if (t > 0.2) {
+      final ra = (t - 0.2).clamp(0.0, 1.0);
+      final ray = Paint()
+        ..color = const Color(0xFFFFF3C4).withValues(alpha: 0.20 * ra)
+        ..strokeWidth = math.max(2.0, w * 0.011)
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 14; i++) {
+        final a = t * 0.35 + i * (math.pi * 2 / 14);
+        final dir = Offset(math.cos(a), math.sin(a));
+        canvas.drawLine(
+          c + dir * (r * 1.2),
+          c + dir * (r * (2.0 + 0.18 * math.sin(t * 2 + i))),
+          ray,
+        );
+      }
+    }
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = RadialGradient(
+          colors: const [Color(0xFFFFF8DC), Color(0xFFFFD54F), Color(0xFFF59E0B)],
+          stops: const [0.0, 0.55, 1.0],
+        ).createShader(Rect.fromCircle(center: c, radius: r)),
+    );
+    canvas.drawCircle(
+      c,
+      r * 0.5,
+      Paint()..color = Colors.white.withValues(alpha: (0.30 + 0.55 * (1 - rise)).clamp(0.0, 1.0)),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [
+            const Color(0xFFFFE9A3).withValues(alpha: 0.30),
+            const Color(0x00FFE9A3),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
   }
 
   void _pipes(Canvas canvas, double w, double h) {

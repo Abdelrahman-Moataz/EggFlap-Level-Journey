@@ -127,8 +127,10 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   Future<void> _handleClear(Map<String, dynamic> data) async {
     final eggs = data['eggs'] as int;
     final total = data['totalEggs'] as int;
-    // Let the finish celebration play out before the card covers it.
-    await Future<void>.delayed(const Duration(milliseconds: 1300));
+    // Let the finish celebration play out before the card covers it. The last
+    // level gets longer: its ending is the payoff, not a tick.
+    final last = widget.levelId != null && widget.levelId! >= LevelConfig.totalLevels;
+    await Future<void>.delayed(Duration(milliseconds: last ? 2600 : 1300));
     if (!mounted) return;
     if (widget.daily) {
       final reward = await widget.state.recordDailyClear(eggs: eggs, passed: data['passed'] as int);
@@ -410,6 +412,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   }
 
   Widget _clearOverlay() {
+    if (widget.levelId != null && widget.levelId! >= LevelConfig.totalLevels) {
+      return _finaleOverlay();
+    }
     return _overlayCard([
       const Text('LEVEL CLEAR', style: TextStyle(fontFamily: 'Fredoka', fontSize: 28, color: Color(0xFF16A34A))),
       const SizedBox(height: 10),
@@ -437,6 +442,35 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
             },
           ),
         ),
+      GameButton(
+        label: 'BACK TO MAP',
+        height: 46,
+        fontSize: 14,
+        color: Colors.white,
+        textColor: const Color(0xFF0369A1),
+        onTap: () => Navigator.of(context).pop(),
+      ),
+    ]);
+  }
+
+  /// The end of the tour. Not a level-clear card: the run's own totals, and a
+  /// single way back to the map.
+  Widget _finaleOverlay() {
+    final save = widget.state.save;
+    final stars = save.stars.values.fold<int>(0, (a, b) => a + b);
+    return _overlayCard([
+      const Text('THE EGGSTAR',
+          style: TextStyle(fontFamily: 'Fredoka', fontSize: 30, color: Color(0xFFF59E0B))),
+      const SizedBox(height: 6),
+      const Text('You climbed all 130 levels',
+          style: TextStyle(fontFamily: 'Quicksand', fontSize: 13, color: Color(0xFF475569))),
+      const SizedBox(height: 14),
+      _resultRow('Stars', '$stars'),
+      const SizedBox(height: 8),
+      _resultRow('Eggs', '${save.eggs}'),
+      const SizedBox(height: 12),
+      _brandLine(),
+      const SizedBox(height: 12),
       GameButton(
         label: 'BACK TO MAP',
         height: 46,
