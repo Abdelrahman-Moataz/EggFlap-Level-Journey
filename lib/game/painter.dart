@@ -194,27 +194,69 @@ class GamePainter extends CustomPainter {
     }
   }
 
-  /// The falls: pale water dropping behind the pipes, with mist at its foot.
+  /// The falls: bright water dropping behind the pipes, with a lip where it
+  /// spills over, bands travelling down it, foam where it lands and a drifting
+  /// mist. Pale blue-white so it reads as water, not as a recoloured hill.
   void _fallsMist(Canvas canvas, double w, double h) {
+    const water = Color(0xFFEAF9FF);
     for (var i = 0; i < 2; i++) {
-      final x = w * (0.18 + i * 0.52);
-      final width = w * 0.07;
+      final x = w * (i == 0 ? 0.14 : 0.60);
+      final sheetW = w * 0.14;
+      final top = h * 0.09;
+      final bottom = h * 0.66;
+      final rect = Rect.fromLTWH(x, top, sheetW, bottom - top);
       canvas.drawRect(
-        Rect.fromLTWH(x, h * 0.30, width, h * 0.55),
-        Paint()..color = Colors.white.withValues(alpha: 0.13),
+        rect,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              water.withValues(alpha: 0.66),
+              water.withValues(alpha: 0.44),
+              water.withValues(alpha: 0.24),
+            ],
+            stops: const [0, 0.45, 1],
+          ).createShader(rect),
       );
-      for (var k = 0; k < 5; k++) {
-        final t = (game.time * 0.5 + k * 0.2 + i) % 1.0;
+      for (final ex in [x, x + sheetW - w * 0.016]) {
         canvas.drawRect(
-          Rect.fromLTWH(x + width * 0.25, h * 0.30 + t * h * 0.5, width * 0.5, h * 0.02),
-          Paint()..color = Colors.white.withValues(alpha: 0.18 * (1 - t)),
+          Rect.fromLTWH(ex, top, w * 0.016, bottom - top),
+          Paint()..color = water.withValues(alpha: 0.55),
         );
       }
-      canvas.drawCircle(
-        Offset(x + width / 2, h * 0.85),
-        h * 0.05,
-        Paint()..color = Colors.white.withValues(alpha: 0.10),
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x - w * 0.014, top - h * 0.013, sheetW + w * 0.028, h * 0.026),
+          Radius.circular(h * 0.013),
+        ),
+        Paint()..color = water.withValues(alpha: 0.82),
       );
+      for (var k = 0; k < 6; k++) {
+        final sx = x + sheetW * (0.10 + 0.145 * k);
+        final ph = (game.time * 0.55 + k * 0.17 + i * 0.3) % 1.0;
+        final fade = math.sin(ph * math.pi).clamp(0.0, 1.0);
+        canvas.drawRect(
+          Rect.fromLTWH(sx, top + ph * (bottom - top) * 0.88, w * 0.009, h * 0.11),
+          Paint()..color = water.withValues(alpha: 0.34 * fade),
+        );
+      }
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(x + sheetW / 2, bottom),
+          width: sheetW * 1.6,
+          height: h * 0.032,
+        ),
+        Paint()..color = water.withValues(alpha: 0.80),
+      );
+      for (var m = 0; m < 4; m++) {
+        final ph = (game.time * 0.30 + m * 0.25 + i * 0.5) % 1.0;
+        canvas.drawCircle(
+          Offset(x + sheetW * (0.10 + 0.08 * m), bottom - h * 0.02 - ph * h * 0.06),
+          h * (0.030 + 0.022 * ph),
+          Paint()..color = water.withValues(alpha: 0.22 * (1 - ph)),
+        );
+      }
     }
   }
 
