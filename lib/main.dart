@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'app_state.dart';
 import 'audio.dart';
+import 'boot_signal.dart';
 import 'brand.dart';
 import 'cloud.dart';
 import 'models.dart';
@@ -14,17 +15,35 @@ import 'game/sprites.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final save = await SaveGame.load();
-  await BirdSprites.loadAll();
+  // Only the bird the player is flying has to be on screen at the start. The
+  // rest of the set is about a megabyte of PNGs; loading all of it here held
+  // the first frame back for seconds on a phone, which is what made the
+  // loading screen sit there and then drop onto a black canvas.
+  await BirdSprites.loadCharacter(save.selected);
   Sfx.instance.enabled = save.sound;
   Sfx.instance.init();
   const autoLevel = int.fromEnvironment('EGG_AUTO_LEVEL');
   if (autoLevel > 0) save.highestLevel = LevelConfig.totalLevels;
   final state = AppState(save);
   runApp(EggQuestApp(state: state));
-  // The account path connects after the game is on screen. Waiting for it
-  // before the first frame meant a slow or blocked connection to the cloud
-  // host left the player staring at a blank page instead of playing.
-  unawaited(_connectCloud(save, state));
+  // Two frames in: the first one has been built and painted, so the page can
+  // take its loading screen down without showing an empty canvas.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => signalBootReady());
+  });
+  // Everything else the game needs, behind the running app: the rest of the
+  // birds, then the account pull. Neither can hold the first frame back.
+  unawaited(_loadRest(save, state));
+}
+
+Future<void> _loadRest(SaveGame save, AppState state) async {
+  try {
+    await BirdSprites.loadAll();
+    state.refresh();
+  } catch (_) {
+    // A bird that will not decode costs the shop its preview, not the game.
+  }
+  await _connectCloud(save, state);
 }
 
 Future<void> _connectCloud(SaveGame save, AppState state) async {

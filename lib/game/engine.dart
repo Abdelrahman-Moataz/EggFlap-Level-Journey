@@ -374,7 +374,34 @@ class EggGame {
       for (final p in pipes) {
         p.x -= level.speed * width * dt * 0.25;
       }
-      birdY += math.sin(time * 6) * height * 0.0015;
+      // The bird does not flap on after a clear: once the egg is up it flies
+      // into it, is swallowed, and is gone. Before that it holds where the
+      // player left it, wings still beating, so the move reads as deliberate.
+      final enter = ((miniT - 0.45) / 0.60).clamp(0.0, 1.0);
+      if (enter <= 0) {
+        birdY += math.sin(time * 6) * height * 0.0015;
+      } else if (enter < 1) {
+        final e = 1 - math.pow(1 - enter, 2).toDouble();
+        final from = miniBirdFrom;
+        final to = miniEggCentre;
+        // Up and over rather than a straight line, so the path is readable on
+        // a phone: the bird lifts, crosses the screen, and drops into the egg.
+        final ctrl = Offset(
+          (from.dx + to.dx) * 0.5,
+          math.min(from.dy, to.dy) - height * 0.14,
+        );
+        final u = 1 - e;
+        final p = Offset(
+          u * u * from.dx + 2 * u * e * ctrl.dx + e * e * to.dx,
+          u * u * from.dy + 2 * u * e * ctrl.dy + e * e * to.dy,
+        );
+        _birdDX = p.dx - width * 0.27;
+        birdY = p.dy;
+        rot += (-0.40 - rot) * math.min(1.0, dt * 9);
+        wingT = 0.09;
+      } else {
+        birdInEgg = true;
+      }
       return;
     }
     if (phase != GamePhase.playing) return;
@@ -719,9 +746,35 @@ class EggGame {
   double miniT = 0;
   Offset miniEggFrom = Offset.zero;
 
+  /// Where the bird was when the level cleared, and whether it has already
+  /// gone into the egg (once it has, it is not drawn any more).
+  Offset miniBirdFrom = Offset.zero;
+  bool birdInEgg = false;
+
+  /// 0 to 1 across the egg's rise, the same curve the painter draws with.
+  double get miniRise => 1 - math.pow(1 - (miniT / 0.8).clamp(0.0, 1.0), 3).toDouble();
+
+  /// Centre of the rising egg: it leaves the break and settles at a fixed
+  /// point a little above the middle of the screen, so the beat looks the same
+  /// on every level instead of following wherever a pipe gap happened to be.
+  /// The bird flies at this, so the two can never disagree.
+  Offset get miniEggCentre {
+    final r = miniRise;
+    final to = Offset(width * 0.5, height * 0.40);
+    return Offset(
+      miniEggFrom.dx + (to.dx - miniEggFrom.dx) * r,
+      miniEggFrom.dy + (to.dy - miniEggFrom.dy) * r,
+    );
+  }
+
+  /// Half of the egg's height, growing as it rises.
+  double get miniEggH => height * 0.19 * (0.45 + 0.55 * miniRise);
+
   void _miniBurst() {
     miniBurst = true;
     miniT = 0;
+    birdInEgg = false;
+    miniBirdFrom = Offset(birdX, birdY);
     flash = 0.85;
     shake = 0.3;
     var best = double.infinity;

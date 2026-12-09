@@ -34,52 +34,59 @@ class BirdSprites {
   static ui.Image? body(String id) => _bodies[id];
   static List<WingRig>? rig(String id) => _rigs[id];
 
-  /// Loads every bird once at launch, so switching one in the shop is instant
-  /// and a run never starts without its art.
+  /// The birds that ship as three layers on one 372x300 canvas with the
+  /// shoulder at (212,141) in every layer: back, then the wing on the pivot,
+  /// then the head and feet on top.
+  static const _layered = [
+    'bird_1',
+    'bird_2',
+    'bird_3',
+    'bird_4',
+    'bird_5',
+    'bird_6',
+    'bird_7',
+    'bird_8',
+  ];
+
+  static Future<void> _loadLayered(String id) async {
+    _bodies[id] = await _load('assets/birds/${id}_back.png');
+    _rigs[id] = [
+      WingRig(await _load('assets/birds/${id}_wing.png'), 212, 141,
+          front: true, dir: 1),
+      WingRig(await _load('assets/birds/${id}_front.png'), 212, 141,
+          front: true, dir: 0),
+    ];
+  }
+
+  /// Loads one bird. The player's own bird goes through here before the first
+  /// frame so a run can start at once; the rest of the shop loads behind it.
+  static Future<void> loadCharacter(String id) async {
+    if (_layered.contains(id)) {
+      if (_rigs.containsKey(id)) return;
+      await _loadLayered(id);
+      return;
+    }
+    if (_bodies.containsKey(id)) return;
+    for (final c in kCharacters) {
+      if (c.id == id) {
+        _bodies[c.id] = await _load(c.asset);
+        return;
+      }
+    }
+  }
+
+  /// Loads every bird, so switching one in the shop is instant and a run never
+  /// starts without its art. Called after the first frame, never before it:
+  /// the whole set is about a megabyte and it used to hold the boot screen up.
   static Future<void> loadAll() async {
     for (final c in kCharacters) {
       if (_bodies.containsKey(c.id)) continue;
       _bodies[c.id] = await _load(c.asset);
     }
-
-    // The six redrawn birds ship as three layers on one 372x300 canvas with
-    // the shoulder at (212,141) in every layer, so there is no offset maths:
-    // back, then the wing on the pivot, then the head and feet on top.
-    for (final id in const [
-      'bird_1',
-      'bird_2',
-      'bird_5',
-      'bird_6',
-      'bird_7',
-      'bird_8',
-    ]) {
-      _bodies[id] = await _load('assets/birds/${id}_back.png');
-      _rigs[id] = [
-        WingRig(await _load('assets/birds/${id}_wing.png'), 212, 141,
-            front: true, dir: 1),
-        WingRig(await _load('assets/birds/${id}_front.png'), 212, 141,
-            front: true, dir: 0),
-      ];
+    for (final id in _layered) {
+      if (_rigs.containsKey(id)) continue;
+      await _loadLayered(id);
     }
-
-    // Owl and the dark bird, drawn by the artist: torso, one folded wing on
-    // the shoulder, then head and feet on top. The head layer rides along
-    // unrotated (dir 0) so the wing sweeps under it.
-    _bodies['bird_4'] = await _load('assets/birds/bird_4_back.png');
-    _rigs['bird_4'] = [
-      WingRig(await _load('assets/birds/bird_4_wing.png'), 212, 141,
-          front: true, dir: 1),
-      WingRig(await _load('assets/birds/bird_4_front.png'), 212, 141,
-          front: true, dir: 0),
-    ];
-
-    _bodies['bird_3'] = await _load('assets/birds/bird_3_back.png');
-    _rigs['bird_3'] = [
-      WingRig(await _load('assets/birds/bird_3_wing.png'), 212, 141,
-          front: true, dir: 1),
-      WingRig(await _load('assets/birds/bird_3_front.png'), 212, 141,
-          front: true, dir: 0),
-    ];
   }
 
   static Future<ui.Image> _load(String path) async {

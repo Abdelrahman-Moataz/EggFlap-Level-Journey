@@ -36,7 +36,12 @@ class GamePainter extends CustomPainter {
     _sceneryNear(canvas, w, h);
     _finishGate(canvas, w, h);
     if (game.finale) _finale(canvas, w, h);
-    if (game.miniBurst) _miniEgg(canvas, w, h);
+    if (game.miniBurst) {
+      // The bird is drawn before the egg, so as it reaches the shell it slides
+      // behind it and is swallowed instead of sitting on top of the artwork.
+      _bird(canvas, w, h);
+      _miniEgg(canvas, w, h);
+    }
     // The pipes break and fall for about four tenths of a second before they
     // are gone: vanishing instantly reads as a bug.
     if (game.miniBurst) {
@@ -53,7 +58,7 @@ class GamePainter extends CustomPainter {
     _ground(canvas, w, h);
     _ambient(canvas, w, h);
     _particles(canvas);
-    _bird(canvas, w, h);
+    if (!game.miniBurst) _bird(canvas, w, h);
     _popups(canvas);
 
     // Night world gets a soft vignette so the neon pipes pop.
@@ -1553,13 +1558,35 @@ class GamePainter extends CustomPainter {
   void _miniEgg(Canvas canvas, double w, double h) {
     final t = game.miniT;
     if (t > 1.55) return;
-    final ease = Curves.easeOutCubic.transform((t / 0.8).clamp(0.0, 1.0));
-    // Centre of the frame, rising to about a third of the way down, and a
-    // fifth of the screen tall by the time it settles.
-    final rise = h * 0.20 * ease;
-    final c = Offset(w * 0.5, game.miniEggFrom.dy - rise);
-    final eh = h * 0.19 * (0.45 + 0.55 * ease);
+    // The engine owns where the egg is, because the bird flies at it.
+    final c = game.miniEggCentre;
+    final eh = game.miniEggH;
     final ew = eh / 1.30;
+    // Swallowed: the bird lands at 1.05s. The shell takes the hit (a short
+    // squash), a ring of light goes off where it went in, and the seam closes
+    // over it. Read as three quick beats at phone size.
+    final hit = ((t - 1.05) / 0.22).clamp(0.0, 1.0);
+    final squash = t > 1.0 && t < 1.35 ? math.sin(((t - 1.0) / 0.35) * math.pi) : 0.0;
+    if (hit > 0 && hit < 1) {
+      // A thin ring running out from the shell, not a disc: at phone size a
+      // filled circle just greys out the egg it is supposed to light up.
+      canvas.drawCircle(
+        c,
+        eh * (0.45 + 0.55 * hit),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(2.0, eh * 0.03 * (1 - hit))
+          ..blendMode = BlendMode.plus
+          ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.85 * (1 - hit)),
+      );
+      canvas.drawCircle(
+        c,
+        eh * 0.30,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..color = const Color(0xFFFFF4C2).withValues(alpha: 0.35 * (1 - hit)),
+      );
+    }
     final wash = Paint()
       ..blendMode = BlendMode.plus
       ..shader = RadialGradient(colors: [
@@ -1569,6 +1596,10 @@ class GamePainter extends CustomPainter {
       ], stops: const [0.0, 0.45, 1.0])
           .createShader(Rect.fromCircle(center: c, radius: eh * 2.6));
     canvas.drawCircle(c, eh * 2.6, wash);
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.scale(1 + squash * 0.10, 1 - squash * 0.16);
+    canvas.translate(-c.dx, -c.dy);
     canvas.drawPath(_eggPath(c, ew, eh), Paint()..shader = _eggShader(c, ew, eh));
     // Light in the shell, so the egg reads as lit from inside rather than as
     // a flat shape on a dark sky.
@@ -1583,6 +1614,23 @@ class GamePainter extends CustomPainter {
         ], stops: const [0.0, 0.5, 1.0])
             .createShader(Rect.fromCircle(center: c, radius: ew * 1.2)),
     );
+    canvas.restore();
+    // The seam closing over the bird: a line that pulls in from both sides of
+    // the shell and is gone by the time the card arrives.
+    if (t > 1.05) {
+      final close = ((t - 1.05) / 0.35).clamp(0.0, 1.0);
+      final half = ew * 0.86 * (1 - close);
+      if (half > 0.5) {
+        canvas.drawLine(
+          Offset(c.dx - half, c.dy),
+          Offset(c.dx + half, c.dy),
+          Paint()
+            ..color = const Color(0xFF8A5A08).withValues(alpha: 0.55 * (1 - close))
+            ..strokeWidth = math.max(1.5, eh * 0.012)
+            ..strokeCap = StrokeCap.round,
+        );
+      }
+    }
   }
 
   void _pipes(Canvas canvas, double w, double h) {
@@ -2054,6 +2102,8 @@ class GamePainter extends CustomPainter {
   }
 
   void _bird(Canvas canvas, double w, double h) {
+    // Swallowed: the egg has it.
+    if (game.birdInEgg) return;
     if (spriteBird) {
       _birdSprite(canvas, w, h);
       return;

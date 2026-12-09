@@ -24,6 +24,13 @@
   <title>EggQuest (EggFlap Level Journey)</title>
   <link rel="manifest" href="manifest.json">
 
+  <!-- Start the two big files now instead of after the bootstrap script has
+       parsed: the engine's wasm (about 3 MB compressed) and the game bundle.
+       They are what the wait is made of, and they are needed either way. -->
+  <link rel="preload" href="canvaskit/canvaskit.wasm" as="fetch"
+        type="application/wasm" crossorigin="anonymous">
+  <link rel="preload" href="main.dart.js" as="script" crossorigin="anonymous">
+
   <style>
     /* The page is dark from the first paint, so there is never a white flash
        between the document and the first Flutter frame. */
@@ -132,6 +139,27 @@
       45%      { opacity: 1;    transform: scale(1.12); }
     }
 
+    /* Only shown if the game has still not painted after a long wait. The
+       loading screen never comes down on its own: going black is worse than
+       waiting, and this gives the player a way out. */
+    .boot-stuck {
+      display: none;
+      margin-top: 4px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      background: #fbbf24;
+      color: #22160a;
+      font: inherit;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-size: 13px;
+    }
+
+    #boot.stuck .boot-stuck { display: block; }
+    #boot.stuck .boot-dots { display: none; }
+
     @media (prefers-reduced-motion: reduce) {
       .boot-egg, .boot-dots span { animation: none; }
       .boot-dots span { opacity: 0.7; }
@@ -149,6 +177,7 @@
       <p class="boot-sub">EggFlap Level Journey</p>
     </div>
     <div class="boot-dots"><span></span><span></span><span></span></div>
+    <button class="boot-stuck" id="boot-reload" type="button">Reload</button>
   </div>
 
   <script>
@@ -165,44 +194,89 @@
         }, 420);
       }
 
-      // Flutter fires this on window as soon as the first frame is on screen.
+      // The game calls this from its own code once the first frame has been
+      // built and painted. This is the signal the loader waits for.
+      window.eggquestBootReady = hideBoot;
+
+      // The engine fires this when its first frame reaches the screen, a
+      // moment earlier than the app's own signal. Either one means the canvas
+      // has something on it, so take whichever arrives first.
       window.addEventListener('flutter-first-frame', hideBoot);
 
-      // The engine's glass pane exists before the first frame is painted, so
-      // polling for it would drop the loader early and show an empty canvas.
-      // The event above is the real signal; this timeout is only the last
-      // resort so a failed boot never leaves the loader up forever.
-      setTimeout(hideBoot, 20000);
+      // No timer takes the loader down. If the game has still not painted
+      // after 45s the loader stays up and offers a reload instead, because a
+      // black canvas tells the player nothing and looks broken.
+      setTimeout(function () {
+        if (!hidden && boot) boot.classList.add('stuck');
+      }, 45000);
+
+      var again = document.getElementById('boot-reload');
+      if (again) {
+        again.addEventListener('click', function () {
+          location.replace(location.pathname + location.hash);
+        });
+      }
     })();
 
+  </script>
+
+  <script>
+    // The build check runs BEFORE the engine starts. A reload that lands in
+    // the middle of a boot can leave the canvas black on iOS, which is exactly
+    // what happened after an update: the old page reloaded while the engine
+    // was still fetching and starting. Here nothing is started until the check
+    // is settled, so a reload costs a page load and never a half-built engine.
     (function () {
-      // A deploy replaces every asset, but the browser can keep serving the
-      // old index.html and bundle from its own cache. version.json is written
-      // by the deploy with the build's id; if it does not match the id stamped
-      // into this document, reload once against the new build.
+      var started = false;
+      function startFlutter() {
+        if (started) return;
+        started = true;
+        var tag = document.createElement('script');
+        tag.src = 'flutter_bootstrap.js';
+        tag.async = true;
+        document.body.appendChild(tag);
+      }
+
       var meta = document.querySelector('meta[name="eggquest-build"]');
       var embedded = meta ? meta.content : '';
-      if (!embedded || embedded.indexOf('__') === 0) return;
+      if (!embedded || embedded.indexOf('__') === 0) {
+        startFlutter();
+        return;
+      }
+
+      var done = false;
+      function go() {
+        if (done) return;
+        done = true;
+        startFlutter();
+      }
+      // The check must never be what holds the game up.
+      setTimeout(go, 1500);
+
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (v) {
-          if (!v || !v.id || v.id === embedded) return;
-          // Already reloaded for this build: the URL carries its id. That is
-          // the loop guard, and it survives a browser with no session storage.
+          if (!v || !v.id || v.id === embedded) { go(); return; }
+          // Strictly one reload per build id: the id is written to storage
+          // before the reload, and the query string is a second guard that
+          // works when storage is unavailable or throws in private mode.
           try {
-            if (new URLSearchParams(location.search).get('v') === v.id) return;
-          } catch (e) { /* very old browser: fall through */ }
-          var key = 'eggquest-reloaded-' + v.id;
+            if (new URLSearchParams(location.search).get('v') === v.id) { go(); return; }
+          } catch (e) { /* old browser: the storage guard below holds */ }
+          var KEY = 'eggquest-reloaded-for';
           try {
-            if (sessionStorage.getItem(key)) return;
-            sessionStorage.setItem(key, '1');
-          } catch (e) { /* private mode: the URL guard above still holds */ }
+            if (localStorage.getItem(KEY) === v.id) { go(); return; }
+            localStorage.setItem(KEY, v.id);
+          } catch (e) {
+            try {
+              if (sessionStorage.getItem(KEY) === v.id) { go(); return; }
+              sessionStorage.setItem(KEY, v.id);
+            } catch (e2) { /* no storage at all: the query guard still holds */ }
+          }
           location.replace(location.pathname + '?v=' + encodeURIComponent(v.id) + location.hash);
         })
-        .catch(function () { /* offline or blocked: carry on with this build */ });
+        .catch(go);
     })();
   </script>
-
-  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
