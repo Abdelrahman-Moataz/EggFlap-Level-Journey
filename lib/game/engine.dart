@@ -616,23 +616,32 @@ class EggGame {
     finaleT = 0;
     flash = 1.0;
     shake = 0.7;
-    hitstop = 0.09;
+    hitstop = 0.06;
+    rot = -0.18;
+    vy = -height * 0.15;
     for (final p in pipes) {
       final cx = p.x + pipeW / 2;
       // The top pipe breaks off its mouth and falls away; the bottom pipe
       // breaks at its cap. Every piece is a short segment of pipe, thrown
       // outward and tumbling, so nothing is left standing in the sky.
-      for (var i = 0; i < 6; i++) {
+      for (var i = 0; i < 8; i++) {
         final y = p.top + p.gap * 0.02 + i * height * 0.030;
-        _shard(cx + (rand.nextDouble() - 0.5) * pipeW * 1.4, y,
-            i.isEven ? theme.pipe : theme.pipeLight,
-            (rand.nextDouble() - 0.5) * width * 1.9, -height * (0.25 + rand.nextDouble() * 0.6));
+        final dir = i.isEven ? 1.0 : -1.0;
+        _shard(cx + (rand.nextDouble() - 0.5) * pipeW * 1.2, y,
+            i % 3 == 0 ? theme.pipeDark : theme.pipe,
+            dir * width * (0.35 + rand.nextDouble() * 0.95), -height * (0.05 + rand.nextDouble() * 0.45));
       }
-      for (var i = 0; i < 6; i++) {
+      for (var i = 0; i < 8; i++) {
         final y = p.top + p.gap * 0.98 + i * height * 0.030;
-        _shard(cx + (rand.nextDouble() - 0.5) * pipeW * 1.4, y,
-            i.isEven ? theme.pipe : theme.pipeDark,
-            (rand.nextDouble() - 0.5) * width * 1.9, -height * (0.05 + rand.nextDouble() * 0.35));
+        final dir = i.isEven ? -1.0 : 1.0;
+        _shard(cx + (rand.nextDouble() - 0.5) * pipeW * 1.2, y,
+            i % 3 == 0 ? theme.pipeDark : theme.pipe,
+            dir * width * (0.35 + rand.nextDouble() * 0.95), -height * (0.02 + rand.nextDouble() * 0.22));
+      }
+      // A few small chunks among the long pieces.
+      for (var i = 0; i < 6; i++) {
+        _burst(cx + (rand.nextDouble() - 0.5) * pipeW, p.top + p.gap * (0.3 + rand.nextDouble() * 0.4),
+            1, theme.pipeDark, 1.2, size: 0.55);
       }
       _burst(cx, p.top + p.gap * 0.5, 14, theme.pipeLight, 1.1, size: 0.55);
     }

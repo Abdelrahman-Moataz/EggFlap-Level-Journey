@@ -42,19 +42,6 @@ class GamePainter extends CustomPainter {
     _bird(canvas, w, h);
     _popups(canvas);
 
-    if (game.flash > 0) {
-      canvas.drawRect(
-        Rect.fromLTWH(-20, -20, w + 40, h + 40),
-        Paint()
-          ..color = (game.finale
-                  ? const Color(0xFFFFFFFF)
-                  : game.phase == GamePhase.cleared
-                      ? const Color(0xFFFDE047)
-                      : const Color(0xFFFF5050))
-              .withValues(alpha: game.flash * (game.finale ? 0.18 : 0.35)),
-      );
-    }
-
     // Night world gets a soft vignette so the neon pipes pop.
     if (theme.night) {
       canvas.drawRect(
@@ -65,6 +52,19 @@ class GamePainter extends CustomPainter {
             radius: 0.9,
             colors: [Colors.transparent, Colors.black.withValues(alpha: 0.35)],
           ).createShader(Rect.fromLTWH(0, 0, w, h)),
+      );
+    }
+
+    if (game.flash > 0) {
+      canvas.drawRect(
+        Rect.fromLTWH(-20, -20, w + 40, h + 40),
+        Paint()
+          ..color = (game.finale
+                  ? const Color(0xFFFFFFFF)
+                  : game.phase == GamePhase.cleared
+                      ? const Color(0xFFFDE047)
+                      : const Color(0xFFFF5050))
+              .withValues(alpha: game.flash * (game.finale ? 0.42 : 0.35)),
       );
     }
 
@@ -1332,7 +1332,7 @@ class GamePainter extends CustomPainter {
   void _finale(Canvas canvas, double w, double h) {
     final t = game.finaleT;
     final rise = Curves.easeOutCubic.transform((t / 1.1).clamp(0.0, 1.0));
-    final c = Offset(w * 0.5, h * (1.10 - 0.48 * rise));
+    final c = Offset(w * 0.5, h * (1.22 - 0.58 * rise));
     final eh = h * (0.20 + 0.25 * rise);
     final ew = eh * 0.76;
     // The light the egg throws, behind it.
@@ -1348,27 +1348,6 @@ class GamePainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: c, radius: eh * 1.5)),
     );
     // Wedges of light, longer at the sides, pushing out of the frame.
-    final splitT = ((t - 1.5) / 0.7).clamp(0.0, 1.0);
-    if (t > 0.15 && splitT <= 0) {
-      final ra = ((t - 0.15) / 0.8).clamp(0.0, 1.0);
-      for (var i = 0; i < 10; i++) {
-        final a = t * 0.18 + i * (math.pi * 2 / 10);
-        final inner = eh * 0.52;
-        final outer = eh * (0.66 + 0.10 * math.sin(a).abs());
-        final half = 0.055;
-        final wedge = Path()
-          ..moveTo(c.dx + math.cos(a - half) * inner, c.dy + math.sin(a - half) * inner)
-          ..lineTo(c.dx + math.cos(a) * outer, c.dy + math.sin(a) * outer)
-          ..lineTo(c.dx + math.cos(a + half) * inner, c.dy + math.sin(a + half) * inner)
-          ..close();
-        canvas.drawPath(
-          wedge,
-          Paint()
-            ..color = const Color(0xFFFFE9A3).withValues(alpha: 0.30 * ra)
-            ..blendMode = BlendMode.plus,
-        );
-      }
-    }
     final split = ((t - 1.5) / 0.7).clamp(0.0, 1.0);
     final crack = ((t - 0.9) / 0.5).clamp(0.0, 1.0);
     if (split <= 0) {
@@ -1412,11 +1391,12 @@ class GamePainter extends CustomPainter {
       }
     } else {
       // It opens: two halves swing apart and the light comes out.
-      final gap = ew * 0.72 * split;
+      final gap = ew * 1.05 * split;
       for (final dir in [-1.0, 1.0]) {
         canvas.save();
-        canvas.translate(c.dx + dir * gap, c.dy + eh * 0.06 * split);
-        canvas.rotate(dir * 0.55 * split);
+        canvas.translate(c.dx + dir * gap, c.dy + eh * 0.10 * split);
+        canvas.rotate(dir * 0.44 * split);
+        canvas.scale(0.6 + 0.4 * (1 - split));
         final half = Path.combine(
           PathOperation.intersect,
           _eggPath(const Offset(0, 0), ew, eh),
