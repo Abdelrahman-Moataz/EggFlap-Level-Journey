@@ -108,7 +108,11 @@ class EggGame {
   double width = 400;
   double height = 700;
 
-  double get birdX => width * 0.27;
+  double get birdX => width * 0.27 + _birdDX;
+
+  /// Horizontal drift used only by the finale, so the bird can move from its
+  /// play lane into the middle of the opening egg.
+  double _birdDX = 0;
   double get birdR => height * 0.029;
   double get pipeW => width * 0.135;
   double get groundY => height - height * 0.055;
@@ -332,6 +336,7 @@ class EggGame {
         // nose up and wings beating, so the player watches it go in.
         vy = 0;
         final climb = finaleT < 0.25 ? 0.0 : math.min(finaleT - 0.25, 2.3);
+        _birdDX += (width * 0.23 - _birdDX) * math.min(1.0, dt * 2.2);
         final target = height * (0.50 - 0.24 * (climb / 2.3));
         birdY += (target - birdY) * math.min(1.0, dt * 2.6);
         if (finaleT > 2.6) birdY -= height * 0.9 * (finaleT - 2.6) * dt;
