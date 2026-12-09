@@ -216,7 +216,7 @@ class GamePainter extends CustomPainter {
     final k = math.sin(beat / 0.16 * math.pi);
     canvas.drawRect(
       Rect.fromLTWH(0, 0, w, h),
-      Paint()..color = Colors.white.withValues(alpha: 0.12 * k * lv.lightning),
+      Paint()..color = Colors.white.withValues(alpha: 0.18 * k * lv.lightning),
     );
     final which = (game.time / 3.4).floor() % 3;
     final bx = w * (0.22 + 0.28 * which);
@@ -228,9 +228,18 @@ class GamePainter extends CustomPainter {
       bolt,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.009
+        ..strokeWidth = w * 0.030
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFFFF6C2).withValues(alpha: 0.90 * k),
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9)
+        ..color = const Color(0xFFFFF6C2).withValues(alpha: 0.45 * k),
+    );
+    canvas.drawPath(
+      bolt,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.013
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFFFFFBE0).withValues(alpha: 0.95 * k),
     );
   }
 
@@ -356,27 +365,51 @@ class GamePainter extends CustomPainter {
   /// A low storm ceiling with rain coming off it.
   void _stormBank(Canvas canvas, double w, double h) {
     final env = game.theme;
-    for (var i = 0; i < 5; i++) {
-      final r1 = _seed(i * 41 + 7);
-      final cx = w * (i / 5) + r1 * w * 0.1;
-      canvas.drawCircle(
-        Offset(cx, h * (0.10 + r1 * 0.05)),
-        w * (0.12 + r1 * 0.06),
-        Paint()..color = env.hillDark.withValues(alpha: 0.55),
+    // A storm cloud built from lobes with a lit top and a heavy flat
+    // underside, so it has a shape of its own instead of reading as one grey
+    // blob against one grey sky.
+    for (var c = 0; c < 3; c++) {
+      final rc = _seed(c * 71 + 3);
+      final baseY = h * (0.085 + c * 0.045) + rc * h * 0.02;
+      final scale = 0.9 + rc * 0.5;
+      final lobes = 4 + (c % 2);
+      final lobeW = w * 0.16 * scale;
+      final startX = w * (c * 0.34 - 0.06) + rc * w * 0.05;
+      canvas.drawRect(
+        Rect.fromLTWH(startX, baseY, lobeW * lobes * 0.9, h * 0.028),
+        Paint()..color = env.hillDark.withValues(alpha: 0.85),
       );
+      for (var i = 0; i < lobes; i++) {
+        final r1 = _seed(c * 97 + i * 13 + 5);
+        final cx = startX + lobeW * (i + 0.5);
+        final cy = baseY - h * 0.008 + r1 * h * 0.018;
+        final r = lobeW * (0.55 + r1 * 0.35);
+        canvas.drawCircle(
+          Offset(cx, cy),
+          r,
+          Paint()..color = env.hillDark.withValues(alpha: 0.92),
+        );
+        canvas.drawCircle(
+          Offset(cx - r * 0.18, cy - r * 0.32),
+          r * 0.60,
+          Paint()..color = env.accent.withValues(alpha: 0.10),
+        );
+      }
     }
-    for (var i = 0; i < 26; i++) {
+    // Rain: longer, brighter and slanted with the crosswind, so the weather
+    // reads as weather rather than as haze.
+    for (var i = 0; i < 46; i++) {
       final r1 = _seed(i * 13 + 1);
       final r2 = _seed(i * 29 + 3);
       final t = (game.time * 0.9 + r2) % 1.0;
       final x = r1 * w;
-      final y = h * 0.18 + t * h * 0.7;
+      final y = h * 0.14 + t * h * 0.74;
       canvas.drawLine(
         Offset(x, y),
-        Offset(x - w * 0.012, y + h * 0.05),
+        Offset(x - w * 0.020, y + h * 0.075),
         Paint()
-          ..strokeWidth = math.max(1.0, h * 0.0018)
-          ..color = Colors.white.withValues(alpha: 0.20),
+          ..strokeWidth = math.max(1.2, h * 0.0026)
+          ..color = Colors.white.withValues(alpha: 0.50),
       );
     }
   }
@@ -1377,6 +1410,17 @@ class GamePainter extends CustomPainter {
     final theme = game.theme;
     final groundH = h * 0.055;
     canvas.drawRect(Rect.fromLTWH(0, h - groundH, w, groundH), Paint()..color = theme.ground);
+    // The horizon needs a line the eye can find. A pale ground gets a dark lip
+    // and a dark ground gets a pale one, so the ground never melts into the
+    // sky behind it whatever the place's palette does.
+    canvas.drawRect(
+      Rect.fromLTWH(0, h - groundH, w, math.max(1.5, h * 0.0032)),
+      Paint()
+        ..color = (theme.ground.computeLuminance() > theme.skyBottom.computeLuminance()
+                ? const Color(0xFF000000)
+                : Colors.white)
+            .withValues(alpha: 0.28),
+    );
     // The stripe band only has 24 distinct positions; record it once per
     // position instead of drawing ~20 rects every frame.
     if (theme.scenery == Scenery.coast ||
