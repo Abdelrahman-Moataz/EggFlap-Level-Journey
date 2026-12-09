@@ -151,7 +151,7 @@ const List<Environment> kEnvironments = [
   Environment(
     name: 'Deep Reef',
     tagline: 'Down where the light bends',
-    skyTop: Color(0xFF12869C),
+    skyTop: Color(0xFF0E6A80),
     skyBottom: Color(0xFF06364F),
     hill: Color(0xFF0C6176),
     hillDark: Color(0xFF083F55),
@@ -305,7 +305,7 @@ const List<Environment> kEnvironments = [
     skyBottom: Color(0xFFF2C6E4),
     hill: Color(0xFFFFFFFF),
     hillDark: Color(0xFFB9CFE6),
-    pipe: Color(0xFF1876D1),
+    pipe: Color(0xFF1466BB),
     pipeDark: Color(0xFF1A324B),
     pipeLight: Color(0xFF59AEFF),
     ground: Color(0xFF2F6FB8),
