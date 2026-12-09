@@ -1,36 +1,16 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="/EggFlap-Level-Journey/">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="EggQuest (EggFlap Level Journey) - a flappy arcade game. Tap to flap, grab the eggs, clear 30 levels across three worlds.">
 
-  <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
-  -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+  <!-- The build id stamped in by tool/deploy_web.sh. It is compared against
+       version.json on load so a new deploy takes over on the first reload
+       instead of the browser serving yesterday's bundle out of its cache. -->
+  <meta name="eggquest-build" content="a08629e7f3512bd394d1e89f2b3e8694">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -43,16 +23,186 @@
 
   <title>EggQuest (EggFlap Level Journey)</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* The page is dark from the first paint, so there is never a white flash
+       between the document and the first Flutter frame. */
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #0b1220;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #boot {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
+      background:
+        radial-gradient(120% 80% at 50% 22%, #1b2740 0%, #0f1826 45%, #0b1220 100%);
+      transition: opacity 380ms ease-out;
+      opacity: 1;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    #boot.gone {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .boot-egg {
+      position: relative;
+      width: 96px;
+      height: 120px;
+      border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+      background: linear-gradient(160deg, #ffe9a3 0%, #fbbf24 52%, #c2870f 100%);
+      box-shadow:
+        0 0 42px rgba(251, 191, 36, 0.35),
+        0 0 90px rgba(251, 191, 36, 0.16);
+      animation: boot-bob 2.1s ease-in-out infinite;
+    }
+
+    /* The seam that cracks open in the ending, drawn as a thin dark line. */
+    .boot-egg::after {
+      content: "";
+      position: absolute;
+      left: 18%;
+      right: 18%;
+      top: 46%;
+      height: 2px;
+      border-radius: 2px;
+      background: rgba(120, 72, 6, 0.55);
+      transform: rotate(-4deg);
+    }
+
+    @keyframes boot-bob {
+      0%, 100% { transform: translateY(-4px); }
+      50%      { transform: translateY(4px); }
+    }
+
+    .boot-name {
+      margin: 0;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #fde68a;
+      text-shadow: 0 2px 18px rgba(251, 191, 36, 0.35);
+    }
+
+    .boot-sub {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+      color: #8fa3c4;
+    }
+
+    .boot-dots {
+      display: flex;
+      gap: 9px;
+      height: 10px;
+      align-items: center;
+    }
+
+    .boot-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #fbbf24;
+      opacity: 0.25;
+      animation: boot-dot 1.15s ease-in-out infinite;
+    }
+
+    .boot-dots span:nth-child(2) { animation-delay: 0.16s; }
+    .boot-dots span:nth-child(3) { animation-delay: 0.32s; }
+
+    @keyframes boot-dot {
+      0%, 100% { opacity: 0.22; transform: scale(0.85); }
+      45%      { opacity: 1;    transform: scale(1.12); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .boot-egg, .boot-dots span { animation: none; }
+      .boot-dots span { opacity: 0.7; }
+    }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <!-- Painted by the document itself, before Flutter downloads anything.
+       It is removed on the engine's first frame, so the player goes straight
+       from this to the game with no white in between. -->
+  <div id="boot" role="status" aria-label="Loading EggQuest">
+    <div class="boot-egg"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+      <h1 class="boot-name">EGGQUEST</h1>
+      <p class="boot-sub">EggFlap Level Journey</p>
+    </div>
+    <div class="boot-dots"><span></span><span></span><span></span></div>
+  </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <script>
+    (function () {
+      var boot = document.getElementById('boot');
+      var hidden = false;
+
+      function hideBoot() {
+        if (hidden || !boot) return;
+        hidden = true;
+        boot.classList.add('gone');
+        setTimeout(function () {
+          if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
+        }, 420);
+      }
+
+      // Flutter fires this on window as soon as the first frame is on screen.
+      window.addEventListener('flutter-first-frame', hideBoot);
+
+      // The engine's glass pane exists before the first frame is painted, so
+      // polling for it would drop the loader early and show an empty canvas.
+      // The event above is the real signal; this timeout is only the last
+      // resort so a failed boot never leaves the loader up forever.
+      setTimeout(hideBoot, 20000);
+    })();
+
+    (function () {
+      // A deploy replaces every asset, but the browser can keep serving the
+      // old index.html and bundle from its own cache. version.json is written
+      // by the deploy with the build's id; if it does not match the id stamped
+      // into this document, reload once against the new build.
+      var meta = document.querySelector('meta[name="eggquest-build"]');
+      var embedded = meta ? meta.content : '';
+      if (!embedded || embedded.indexOf('__') === 0) return;
+      fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (v) {
+          if (!v || !v.id || v.id === embedded) return;
+          // Already reloaded for this build: the URL carries its id. That is
+          // the loop guard, and it survives a browser with no session storage.
+          try {
+            if (new URLSearchParams(location.search).get('v') === v.id) return;
+          } catch (e) { /* very old browser: fall through */ }
+          var key = 'eggquest-reloaded-' + v.id;
+          try {
+            if (sessionStorage.getItem(key)) return;
+            sessionStorage.setItem(key, '1');
+          } catch (e) { /* private mode: the URL guard above still holds */ }
+          location.replace(location.pathname + '?v=' + encodeURIComponent(v.id) + location.hash);
+        })
+        .catch(function () { /* offline or blocked: carry on with this build */ });
+    })();
+  </script>
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
