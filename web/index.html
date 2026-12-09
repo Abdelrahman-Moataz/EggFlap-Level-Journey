@@ -183,17 +183,72 @@
       // One-way cleanup of the service worker this build used to ship. It is
       // not registered any more; an install that already has it keeps serving
       // its cache until it is unregistered, which is what made a refresh show
-      // an old build. This removes it and its caches. It never reloads.
-      if ('serviceWorker' in navigator) {
+      // an old build. This removes that registration and the caches that belong
+      // to this app, once per browser, and it never reloads.
+      //
+      // Everything else on the origin is left alone on purpose. Registrations
+      // and caches are origin-wide, and other apps are served from the same
+      // origin (for example /Ideaforge/), so nothing outside our own directory
+      // is touched and a cache is only deleted when it can be shown to be ours.
+      (function () {
+        var FLAG = 'eggquest.sw-cleanup.v1';
+        try {
+          if (window.localStorage && localStorage.getItem(FLAG) === '1') return;
+        } catch (e) {}
+        if (!('serviceWorker' in navigator) || !window.caches) return;
+
+        // Our own directory, whatever it is mounted at: everything up to and
+        // including the EggFlap-Level-Journey folder.
+        var parts = location.pathname.split('/');
+        var at = parts.indexOf('EggFlap-Level-Journey');
+        if (at < 0) return; // not where we think we are: touch nothing
+        var ours = parts.slice(0, at + 1).join('/') + '/';
+
+        function isOurs(url) {
+          try { return new URL(url).pathname.indexOf(ours) === 0; }
+          catch (e) { return false; }
+        }
+
+        // A cache is ours only when it holds at least one entry under our own
+        // directory and no same-origin entry from anywhere else. Third-party
+        // entries (fonts, say) are ignored. Anything we cannot prove is left.
+        function cacheIsOurs(name) {
+          return caches.open(name).then(function (c) {
+            return c.keys();
+          }).then(function (reqs) {
+            if (!reqs.length) return false;
+            var mine = 0;
+            for (var i = 0; i < reqs.length; i++) {
+              var u;
+              try { u = new URL(reqs[i].url); } catch (e) { continue; }
+              if (u.origin !== location.origin) continue;
+              if (u.pathname.indexOf(ours) === 0) { mine++; continue; }
+              return false;
+            }
+            return mine > 0;
+          }).catch(function () { return false; });
+        }
+
         navigator.serviceWorker.getRegistrations().then(function (rs) {
-          rs.forEach(function (r) { r.unregister(); });
+          var jobs = [];
+          rs.forEach(function (r) {
+            if (isOurs(r.scope)) jobs.push(r.unregister().catch(function () {}));
+          });
+          return Promise.all(jobs);
+        }).catch(function () {}).then(function () {
+          return caches.keys();
+        }).then(function (keys) {
+          var jobs = [];
+          keys.forEach(function (k) {
+            jobs.push(cacheIsOurs(k).then(function (yes) {
+              return yes ? caches.delete(k).catch(function () {}) : false;
+            }));
+          });
+          return Promise.all(jobs);
+        }).then(function () {
+          try { localStorage.setItem(FLAG, '1'); } catch (e) {}
         }).catch(function () {});
-      }
-      if (window.caches && caches.keys) {
-        caches.keys().then(function (ks) {
-          ks.forEach(function (k) { caches.delete(k); });
-        }).catch(function () {});
-      }
+      })();
     })();
   </script>
 
