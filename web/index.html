@@ -24,11 +24,11 @@
   <title>EggQuest (EggFlap Level Journey)</title>
   <link rel="manifest" href="manifest.json">
 
-  <!-- Start the two big files now instead of after the bootstrap script has
-       parsed: the engine's wasm (about 3 MB compressed) and the game bundle.
-       They are what the wait is made of, and they are needed either way. -->
-  <link rel="preload" href="canvaskit/canvaskit.wasm" as="fetch"
-        type="application/wasm" crossorigin="anonymous">
+  <!-- Start the game bundle before the bootstrap script has parsed: it is
+       needed either way and it is one of the two big files the wait is made of.
+       The engine's wasm is deliberately NOT preloaded: a fetch preload can never
+       match the engine's own fetch (different credentials mode), so it would be
+       downloaded twice, and the preload copy is the larger, gzip one. -->
   <link rel="preload" href="main.dart.js" as="script" crossorigin="anonymous">
 
   <style>
