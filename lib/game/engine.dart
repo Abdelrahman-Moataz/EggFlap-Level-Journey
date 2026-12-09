@@ -109,6 +109,9 @@ class EggGame {
 
   double birdY = 0;
   double vy = 0;
+
+  /// The place's air on this frame, for the painter's wind streaks.
+  double airPush = 0;
   double rot = 0;
   double rotVel = 0;
 
@@ -334,6 +337,43 @@ class EggGame {
     }
   }
 
+  /// The place's own air, in logical pixels per second squared. Rising and
+  /// sinking columns sit at fixed distances along the level, a thermal pulses,
+  /// and lightning jolts the bird up or down with a flash. Everything here is
+  /// driven by distance travelled or by the clock, so it is repeatable.
+  double _airAccel() {
+    final lv = level;
+    if (lv.updraft == 0 && lv.downdraft == 0 && lv.thermal == 0 && lv.lightning == 0) {
+      airPush = 0;
+      return 0;
+    }
+    var a = 0.0;
+    final period = width * 0.92;
+    final band = period * 0.46;
+    final worldX = scrollPx + birdX;
+    final inBand = (worldX % period) - period / 2;
+    if (inBand.abs() < band / 2) {
+      final edge = 1 - inBand.abs() / (band / 2);
+      final column = (worldX / period).floor();
+      final strength = column.isEven ? lv.updraft : lv.downdraft;
+      if (strength > 0) a -= strength * edge * height * 1.30;
+    }
+    if (lv.thermal > 0) {
+      final pulse = math.max(0.0, math.sin(time * 1.7));
+      a -= lv.thermal * pulse * height * 0.50;
+    }
+    if (lv.lightning > 0) {
+      final beat = (time % 3.4) / 3.4;
+      if (beat < 0.11) {
+        final k = math.sin(beat / 0.11 * math.pi);
+        final dir = (time / 3.4).floor().isEven ? -1.0 : 1.0;
+        a += dir * lv.lightning * k * height * 1.10;
+      }
+    }
+    airPush = a;
+    return a;
+  }
+
   void _updatePlaying(double dt) {
     final speed = level.speed * width;
     final gravity = 2.0 * height * perk.gravity;
@@ -346,7 +386,9 @@ class EggGame {
     // instead of snapping over the apex. That hang is what makes the climb
     // feel like flying instead of a rigid object sliding up and down.
     final apex = vy.abs() < 0.10 * height ? 0.72 : 1.0;
-    vy = (vy + (gravity * apex + windAccel) * dt).clamp(-1.4 * height, terminal);
+    final airAccel = _airAccel();
+    vy = (vy + (gravity * level.air * apex + windAccel + airAccel) * dt)
+        .clamp(-1.4 * height, terminal);
     birdY += vy * dt;
     // The body swings towards the climb with a little lag rather than snapping
     // to the velocity every frame.

@@ -26,6 +26,11 @@ class LevelConfig {
     this.daily = false,
     this.label = 'MEDIUM',
     this.idea = '',
+    this.updraft = 0,
+    this.downdraft = 0,
+    this.thermal = 0,
+    this.lightning = 0,
+    this.air = 1,
   });
 
   final int id; // 1..30, or 0 for endless/daily
@@ -41,6 +46,17 @@ class LevelConfig {
   final bool daily;
   final String label; // EASY / MEDIUM / HARD, shown to the player
   final String idea; // the one thing this level is about
+
+  /// The place's own air. Rising and sinking columns sit at fixed distances
+  /// along the level, so the same stretch always pushes the same way and a
+  /// player learns them instead of being shoved at random. The thermal is a
+  /// pulse, the lightning a short jolt, and air scales gravity: heavy damp air
+  /// drops you faster, thin air holds you up.
+  final double updraft; // 0..1 rising columns
+  final double downdraft; // 0..1 sinking columns
+  final double thermal; // 0..1 pulsing lift
+  final double lightning; // 0..1 jolts
+  final double air; // 1 normal, <1 thin, >1 heavy
 
   static const int totalLevels = kTotalLevels;
 
@@ -146,6 +162,21 @@ class LevelConfig {
     final gate = step == 9;
     final pipes = math.min(28, 22 + ((level - 30) * 6 / 100).round() + (gate ? 2 : 0));
     final place = kChapters[chapter].place;
+    // Each place pushes the air its own way, and the push grows as the
+    // chapter climbs so its gate is the place at its worst.
+    final grow = 0.55 + 0.45 * u;
+    final forces = switch (chapter) {
+      6 => (0.30, 0.0, 0.0, 0.0, 1.06), // Twilight Marsh: heavy, damp air rising
+      7 => (0.0, 0.28, 0.0, 0.0, 1.0), // Lantern Town: downwash between the roofs
+      8 => (0.42, 0.0, 0.30, 0.0, 1.0), // Cinder Peak: heat off the cone
+      9 => (0.0, 0.32, 0.0, 0.0, 0.96), // Aurora Ice: cold air sinking
+      10 => (0.34, 0.22, 0.0, 0.0, 1.0), // Jungle Falls: mist up, water dragging down
+      11 => (0.0, 0.30, 0.26, 0.0, 1.0), // Red Mesa: desert thermals and sinkers
+      12 => (0.0, 0.0, 0.0, 0.55, 1.0), // Storm Reach: lightning
+      13 => (0.22, 0.0, 0.0, 0.0, 0.92), // Crystal Deep: thin air
+      14 => (0.46, 0.0, 0.34, 0.0, 0.95), // Cloud Sea: thin air and lift
+      _ => (0.30, 0.30, 0.20, 0.40, 0.94), // The Eggstar: everything at once
+    };
     return LevelConfig(
       id: level,
       world: level <= 80 ? 4 : 5,
@@ -159,6 +190,11 @@ class LevelConfig {
       wind: (0.55 + 0.45 * ((level - 31) / 99.0)).clamp(0.0, 1.0),
       label: level <= 80 ? 'EXPERT' : 'MASTER',
       idea: gate ? '${place.name} gate: the place at its worst' : place.tagline,
+      updraft: forces.$1 * grow,
+      downdraft: forces.$2 * grow,
+      thermal: forces.$3 * grow,
+      lightning: forces.$4 * grow,
+      air: 1 + (forces.$5 - 1) * grow,
     );
   }
 
