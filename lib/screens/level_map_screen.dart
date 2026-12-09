@@ -17,25 +17,7 @@ import 'game_screen.dart';
 /// scene disc from its environment, and the map's backdrop changes place as
 /// the path climbs: spring, summer coast, autumn, snow, dunes, and finally the
 /// reef.
-const int _totalLevels = kTotalLevels;
-const double _stepY = 92;
-const double _topPad = 64;
-const double _bottomPad = 118;
 const double _nodeBox = 58;
-
-double _contentHeight() => _topPad + _bottomPad + _stepY * (_totalLevels - 1) + 40;
-
-/// Node centres in content coordinates: y counted from the top of the scroll,
-/// so level 30 sits highest and level 1 lowest.
-List<Offset> _layout(double width) {
-  final out = <Offset>[];
-  for (var i = 0; i < _totalLevels; i++) {
-    final y = _topPad + (_totalLevels - 1 - i) * _stepY + _nodeBox / 2;
-    final x = width * 0.5 + math.sin(i * 1.05 + 0.55) * (width * 0.34);
-    out.add(Offset(x.clamp(_nodeBox / 2 + 4, width - _nodeBox / 2 - 4), y));
-  }
-  return out;
-}
 
 /// One smooth road through the nodes, Catmull-Rom so it passes through every
 /// node and never bulges past the ones either side of it.
@@ -54,6 +36,10 @@ Path _roadPath(List<Offset> nodes, int from, int to) {
   return path;
 }
 
+/// World Tour, one place per page. Each chapter is its own page with its own
+/// horizon, its own road and its own five or ten levels, so climbing the tour
+/// reads as turning pages through places instead of scrolling one long road.
+/// The rail on the right is the sixteen places in order, and it jumps pages.
 class LevelMapScreen extends StatefulWidget {
   const LevelMapScreen({super.key, required this.state});
 
@@ -63,83 +49,40 @@ class LevelMapScreen extends StatefulWidget {
   State<LevelMapScreen> createState() => _LevelMapScreenState();
 }
 
-class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStateMixin {
-  final ScrollController _scroll = ScrollController();
-  final ValueNotifier<int> _worldAt = ValueNotifier<int>(0);
-  double _viewport = 600;
-  bool _opened = false;
+class _LevelMapScreenState extends State<LevelMapScreen> {
+  late final PageController _pages;
+  final ValueNotifier<int> _page = ValueNotifier<int>(0);
 
-  /// The bird that walks the tour: it stands on the level you are up to and
-  /// walks the road to the next one when you tap it.
-  late final AnimationController _idle;
-  late final AnimationController _walk;
-  int _birdLevel = 1;
-  int? _walkTarget;
-  List<Offset> _nodes = const [];
+  int get _unlockedChapter => chapterIndexForLevel(widget.state.save.highestLevel);
 
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_syncWorld);
-    _birdLevel = widget.state.save.highestLevel.clamp(1, _totalLevels);
-    _idle = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
-    _walk = AnimationController(vsync: this, duration: const Duration(milliseconds: 850));
+    _page.value = _unlockedChapter;
+    _pages = PageController(initialPage: _page.value);
   }
 
   @override
   void dispose() {
-    _scroll.removeListener(_syncWorld);
-    _scroll.dispose();
-    _worldAt.dispose();
-    _idle.dispose();
-    _walk.dispose();
+    _pages.dispose();
+    _page.dispose();
     super.dispose();
+  }
+
+  void _goToChapter(int c) {
+    final target = c.clamp(0, kChapters.length - 1);
+    if (!_pages.hasClients) {
+      _page.value = target;
+      return;
+    }
+    _pages.animateToPage(target,
+        duration: const Duration(milliseconds: 420), curve: Curves.easeInOut);
   }
 
   void _openLevel(int id) {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => GameScreen(state: widget.state, level: LevelConfig.forLevel(id), levelId: id),
     ));
-  }
-
-  /// Walk the bird along the road to [level], then open that level.
-  void _walkToAndOpen(int level) {
-    final target = level.clamp(1, _totalLevels);
-    if (_walk.isAnimating) return;
-    if (target == _birdLevel) {
-      _openLevel(target);
-      return;
-    }
-    setState(() => _walkTarget = target);
-    _walk.forward(from: 0).whenComplete(() {
-      if (!mounted) return;
-      setState(() {
-        _birdLevel = target;
-        _walkTarget = null;
-      });
-      _openLevel(target);
-    });
-  }
-
-  /// Jump the tour to the first level of a chapter from the rail.
-  void _jumpToChapter(int c) {
-    final nodes = _nodes;
-    if (!_scroll.hasClients) return;
-    final lvl = kChapters[c].firstLevel.clamp(1, _totalLevels);
-    final target = (nodes[lvl - 1].dy - _viewport * 0.55)
-        .clamp(0.0, _scroll.position.maxScrollExtent);
-    _scroll.animateTo(target,
-        duration: const Duration(milliseconds: 420), curve: Curves.easeInOut);
-  }
-
-  /// Which world the middle of the screen is showing, for the header chip.
-  void _syncWorld() {
-    if (!_scroll.hasClients) return;
-    final y = _scroll.offset + _viewport * 0.45;
-    final index = ((_topPad + (_totalLevels - 1) * _stepY - y) / _stepY).round();
-    final level = (index + 1).clamp(1, _totalLevels);
-    final w = environmentIndexFor(level);
-    if (w != _worldAt.value) _worldAt.value = w;
   }
 
   @override
@@ -155,68 +98,37 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
               children: [
                 _header(context, save),
                 Expanded(
-                  child: Stack(children: [
-                  Positioned.fill(child: LayoutBuilder(
-                    builder: (context, c) {
-                      _viewport = c.maxHeight;
-                      final nodes = _layout(c.maxWidth);
-                      _nodes = nodes;
-                      if (!_opened) {
-                        _opened = true;
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (!_scroll.hasClients) return;
-                          final here = nodes[save.highestLevel.clamp(1, _totalLevels) - 1];
-                          final target = (here.dy - c.maxHeight * 0.55)
-                              .clamp(0.0, _scroll.position.maxScrollExtent);
-                          _scroll.jumpTo(target);
-                          _syncWorld();
-                        });
-                      }
-                      final height = math.max(_contentHeight(), c.maxHeight);
-                      return SingleChildScrollView(
-                        controller: _scroll,
-                        child: SizedBox(
-                          width: c.maxWidth,
-                          height: height,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Positioned.fill(child: CustomPaint(painter: _MapBackground(nodes: nodes))),
-                              Positioned.fill(
-                                child: CustomPaint(
-                                  painter: _RoadPainter(nodes: nodes, highestLevel: save.highestLevel),
-                                ),
-                              ),
-                              for (var i = 0; i < _totalLevels; i++)
-                                Positioned(
-                                  left: nodes[i].dx - _nodeBox / 2,
-                                  top: nodes[i].dy - _nodeBox / 2,
-                                  child: _node(context, i + 1, save),
-                                ),
-                              Positioned.fill(child: _birdOnMap(nodes, save)),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  )),
-                  Positioned(
-                    right: 4,
-                    top: 0,
-                    bottom: 0,
-                    child: Center(
-                      child: ValueListenableBuilder<int>(
-                        valueListenable: _worldAt,
-                        builder: (context, w, _) => ChapterRail(
-                          current: w,
-                          unlocked: chapterIndexForLevel(save.highestLevel),
-                          light: !kEnvironments[w].night,
-                          onPick: _jumpToChapter,
+                  child: Stack(
+                    children: [
+                      PageView.builder(
+                        controller: _pages,
+                        itemCount: kChapters.length,
+                        onPageChanged: (i) => _page.value = i,
+                        itemBuilder: (context, i) => _ChapterPage(
+                          key: ValueKey<int>(i),
+                          state: widget.state,
+                          chapter: i,
+                          onOpen: _openLevel,
                         ),
                       ),
-                    ),
+                      Positioned(
+                        right: 4,
+                        top: 0,
+                        bottom: 0,
+                        child: Center(
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _page,
+                            builder: (context, w, _) => ChapterRail(
+                              current: w,
+                              unlocked: _unlockedChapter,
+                              light: !kEnvironments[w].night,
+                              onPick: _goToChapter,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  ]),
                 ),
               ],
             );
@@ -237,9 +149,10 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
           ),
           Expanded(
             child: ValueListenableBuilder<int>(
-              valueListenable: _worldAt,
+              valueListenable: _page,
               builder: (context, w, _) {
-                final world = kEnvironments[w];
+                final chapter = kChapters[w];
+                final place = kEnvironments[chapter.env];
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -247,10 +160,10 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
                         style: TextStyle(fontFamily: 'Fredoka', fontSize: 20, color: Colors.white)),
                     const SizedBox(height: 1),
                     Text(
-                      'CHAPTER ${w + 1}  ·  ${world.name.toUpperCase()}  ·  ${kChapters[w].firstLevel}-${kChapters[w].lastLevel}',
+                      'CHAPTER ${w + 1} OF ${kChapters.length}  ·  ${place.name.toUpperCase()}  ·  ${chapter.firstLevel}-${chapter.lastLevel}',
                       style: TextStyle(
                         fontSize: 9,
-                        letterSpacing: 1.6,
+                        letterSpacing: 1.4,
                         fontWeight: FontWeight.w700,
                         color: Colors.white.withValues(alpha: 0.85),
                       ),
@@ -265,6 +178,165 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
       ),
     );
   }
+}
+
+/// One place: its sky, its horizon, its road and its levels, with the tour bird
+/// standing on the level you are up to. The bird walks the road inside the page
+/// and the level opens when it gets there.
+class _ChapterPage extends StatefulWidget {
+  const _ChapterPage({
+    super.key,
+    required this.state,
+    required this.chapter,
+    required this.onOpen,
+  });
+
+  final AppState state;
+  final int chapter;
+  final ValueChanged<int> onOpen;
+
+  @override
+  State<_ChapterPage> createState() => _ChapterPageState();
+}
+
+class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixin {
+  static const double _stepY = 96;
+  static const double _topPad = 64;
+  static const double _bottomPad = 104;
+
+  final ScrollController _scroll = ScrollController();
+  late final AnimationController _idle;
+  late final AnimationController _walk;
+  int _birdLevel = 1;
+  int? _walkTarget;
+  bool _opened = false;
+
+  Chapter get _chapter => kChapters[widget.chapter];
+
+  @override
+  void initState() {
+    super.initState();
+    final save = widget.state.save;
+    _birdLevel = save.highestLevel.clamp(_chapter.firstLevel, _chapter.lastLevel);
+    _idle = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+    _walk = AnimationController(vsync: this, duration: const Duration(milliseconds: 850));
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _idle.dispose();
+    _walk.dispose();
+    super.dispose();
+  }
+
+  /// Node centres for this place, first level lowest and last level highest.
+  List<Offset> _layout(double width, double contentHeight) {
+    final out = <Offset>[];
+    for (var i = 0; i < _chapter.levels; i++) {
+      final y = contentHeight - _bottomPad - i * _stepY - _nodeBox / 2;
+      final x = width * 0.5 + math.sin(i * 1.15 + widget.chapter * 0.9) * (width * 0.30);
+      out.add(Offset(
+        x.clamp(_nodeBox / 2 + 6, width - _nodeBox / 2 - 6),
+        y,
+      ));
+    }
+    return out;
+  }
+
+  /// Walk the bird along this place's road to [level], then open that level.
+  void _walkToAndOpen(int level) {
+    final target = level.clamp(_chapter.firstLevel, _chapter.lastLevel);
+    if (_walk.isAnimating) return;
+    if (target == _birdLevel) {
+      widget.onOpen(target);
+      return;
+    }
+    setState(() => _walkTarget = target);
+    _walk.forward(from: 0).whenComplete(() {
+      if (!mounted) return;
+      setState(() {
+        _birdLevel = target;
+        _walkTarget = null;
+      });
+      widget.onOpen(target);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final save = widget.state.save;
+    final place = kEnvironments[_chapter.env];
+    return LayoutBuilder(
+      builder: (context, cons) {
+        final width = cons.maxWidth;
+        final contentHeight = math.max(
+          cons.maxHeight,
+          _topPad + _bottomPad + _stepY * (_chapter.levels - 1) + _nodeBox,
+        );
+        final nodes = _layout(width, contentHeight);
+        final walkedTo = save.highestLevel >= _chapter.firstLevel
+            ? math.min(save.highestLevel, _chapter.lastLevel) - _chapter.firstLevel
+            : -1;
+        if (!_opened) {
+          _opened = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!_scroll.hasClients) return;
+            final here = save.highestLevel.clamp(_chapter.firstLevel, _chapter.lastLevel);
+            final target = (nodes[here - _chapter.firstLevel].dy - cons.maxHeight * 0.62)
+                .clamp(0.0, _scroll.position.maxScrollExtent);
+            _scroll.jumpTo(target);
+          });
+        }
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(painter: _PlaceBackdrop(env: place, index: _chapter.env)),
+            ),
+            Positioned.fill(
+              child: SingleChildScrollView(
+                controller: _scroll,
+                child: SizedBox(
+                  width: width,
+                  height: contentHeight,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned.fill(
+                        child: CustomPaint(painter: _RoadPainter(nodes: nodes, walkedTo: walkedTo)),
+                      ),
+                      for (var i = 0; i < _chapter.levels; i++)
+                        Positioned(
+                          left: nodes[i].dx - _nodeBox / 2,
+                          top: nodes[i].dy - _nodeBox / 2,
+                          child: _node(context, _chapter.firstLevel + i, save),
+                        ),
+                      Positioned.fill(child: _birdOnMap(nodes, save)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 14,
+              bottom: 14,
+              child: Text(
+                place.tagline,
+                style: TextStyle(
+                  fontFamily: 'Quicksand',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: place.hill.computeLuminance() < 0.42
+                      ? Colors.white.withValues(alpha: 0.88)
+                      : const Color(0xFF100B2E).withValues(alpha: 0.78),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   /// The tour bird, drawn on top of the road. It stands on the level you are
   /// up to, and when you tap it (or tap a level further along) it walks the
@@ -274,8 +346,8 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
     return AnimatedBuilder(
       animation: Listenable.merge([_idle, _walk]),
       builder: (context, _) {
-        final from = (_birdLevel - 1).clamp(0, nodes.length - 1);
-        final to = ((_walkTarget ?? _birdLevel) - 1).clamp(0, nodes.length - 1);
+        final from = (_birdLevel - _chapter.firstLevel).clamp(0, nodes.length - 1);
+        final to = ((_walkTarget ?? _birdLevel) - _chapter.firstLevel).clamp(0, nodes.length - 1);
         var pos = nodes[from];
         var walking = false;
         var hop = 0.0;
@@ -299,7 +371,7 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   Sfx.instance.play('click');
-                  _walkToAndOpen((_birdLevel + 1).clamp(1, _totalLevels));
+                  _walkToAndOpen((_birdLevel + 1).clamp(_chapter.firstLevel, _chapter.lastLevel));
                 },
                 child: SizedBox(
                   width: 48,
@@ -354,14 +426,16 @@ class _LevelMapScreenState extends State<LevelMapScreen> with TickerProviderStat
 /// The road: one smooth line through all thirty nodes, the climbed part warm,
 /// the road ahead pale, with a soft dark edge so it reads on a bright sky.
 class _RoadPainter extends CustomPainter {
-  _RoadPainter({required this.nodes, required this.highestLevel});
+  _RoadPainter({required this.nodes, required this.walkedTo});
 
   final List<Offset> nodes;
-  final int highestLevel;
 
+  /// Local index of the last node the player has reached, or -1 for none.
+  final int walkedTo;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (nodes.length < 2) return;
     final base = _roadPath(nodes, 0, nodes.length - 1);
     canvas.drawPath(
       base,
@@ -379,10 +453,9 @@ class _RoadPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..color = Colors.white.withValues(alpha: 0.55),
     );
-    if (highestLevel > 1) {
-      final walked = _roadPath(nodes, 0, (highestLevel - 1).clamp(0, nodes.length - 1));
+    if (walkedTo > 0) {
       canvas.drawPath(
-        walked,
+        _roadPath(nodes, 0, walkedTo.clamp(0, nodes.length - 1)),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 13
@@ -393,67 +466,30 @@ class _RoadPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RoadPainter old) => old.highestLevel != highestLevel || old.nodes != nodes;
+  bool shouldRepaint(_RoadPainter old) => old.walkedTo != walkedTo || old.nodes != nodes;
 }
 
-/// The map backdrop: one band per environment, spring at the bottom and the
-/// reef at the top, with a soft join between neighbours and a small motif
-/// from each place so the climb reads as travel.
-class _MapBackground extends CustomPainter {
-  _MapBackground({required this.nodes});
+/// The backdrop of one place: its own sky from top to bottom, its own horizon
+/// and its own motif, so every page is a different place at a glance.
+class _PlaceBackdrop extends CustomPainter {
+  _PlaceBackdrop({required this.env, required this.index});
 
-  final List<Offset> nodes;
-
-  /// The y of the seam between chapter [c] and the chapter above it.
-  double _seamAbove(int c, double h) {
-    final last = kChapters[c].lastLevel - 1; // this chapter's highest node
-    if (c == kChapters.length - 1) return 0;
-    return (nodes[last].dy + nodes[last + 1].dy) / 2;
-  }
-
-  double _seamBelow(int c, double h) {
-    if (c == 0) return h;
-    final first = kChapters[c].firstLevel - 1;
-    return (nodes[first - 1].dy + nodes[first].dy) / 2;
-  }
+  final Environment env;
+  final int index;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final h = size.height;
-    final tops = <double>[];
-    final bottoms = <double>[];
-    for (var c = 0; c < kEnvironments.length; c++) {
-      tops.add(_seamAbove(c, h));
-      bottoms.add(_seamBelow(c, h));
-    }
-    for (var c = 0; c < kEnvironments.length; c++) {
-      final env = kEnvironments[c];
-      final rect = Rect.fromLTRB(0, tops[c], size.width, bottoms[c]);
-      canvas.drawRect(
-        rect,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [env.skyTop, env.skyBottom],
-          ).createShader(rect),
-      );
-      _motif(canvas, size, env, c, tops[c], bottoms[c]);
-    }
-    // Soften each seam so a place does not end on a hard line.
-    for (var c = 0; c < kEnvironments.length - 1; c++) {
-      final y = tops[c];
-      final rect = Rect.fromLTRB(0, y - 45, size.width, y + 45);
-      canvas.drawRect(
-        rect,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [kEnvironments[c + 1].skyBottom, kEnvironments[c].skyTop],
-          ).createShader(rect),
-      );
-    }
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [env.skyTop, env.skyBottom],
+        ).createShader(rect),
+    );
+    _motif(canvas, size, env, index, 0, size.height);
   }
 
   void _motif(Canvas canvas, Size size, Environment env, int c, double top, double bottom) {
@@ -488,6 +524,10 @@ class _MapBackground extends CustomPainter {
             Paint()..color = Colors.white.withValues(alpha: 0.35),
           );
         }
+        canvas.drawRect(
+          Rect.fromLTRB(0, horizon + span * 0.16, w, bottom),
+          Paint()..color = env.ground,
+        );
         for (var i = 0; i < 3; i++) {
           _palm(canvas, w * (0.16 + i * 0.32), bottom - span * 0.06, env, 1.0);
         }
@@ -562,8 +602,187 @@ class _MapBackground extends CustomPainter {
         for (var i = 0; i < 3; i++) {
           _coral(canvas, w * (0.18 + i * 0.30), horizon + span * 0.10, env, 1.0);
         }
-      default:
-        break;
+      case Scenery.marsh:
+        canvas.drawRect(
+          Rect.fromLTRB(0, horizon, w, horizon + span * 0.10),
+          Paint()..color = env.hillDark.withValues(alpha: 0.45),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.24, horizon - span * 0.26),
+          span * 0.10,
+          Paint()..color = Colors.white.withValues(alpha: 0.55),
+        );
+        for (var i = 0; i < 14; i++) {
+          final x = w * (0.04 + i * 0.068);
+          final hgt = span * (0.10 + (i % 3) * 0.04);
+          canvas.drawLine(
+            Offset(x, horizon + span * 0.14),
+            Offset(x + (i.isEven ? 3 : -3), horizon + span * 0.14 - hgt),
+            Paint()
+              ..color = env.accentDark.withValues(alpha: 0.65)
+              ..strokeWidth = 2,
+          );
+        }
+        for (var i = 0; i < 7; i++) {
+          canvas.drawCircle(
+            Offset(w * (0.10 + (i * 0.137) % 0.85), horizon - span * (0.06 + (i % 4) * 0.08)),
+            1.8,
+            Paint()..color = env.accent.withValues(alpha: 0.85),
+          );
+        }
+      case Scenery.town:
+        for (var i = 0; i < 7; i++) {
+          final bw = w * 0.11;
+          final bh = span * (0.14 + (i % 3) * 0.07);
+          final x = w * (0.02 + i * 0.145);
+          canvas.drawRect(
+            Rect.fromLTWH(x, horizon + span * 0.16 - bh, bw, bh),
+            Paint()..color = env.hillDark.withValues(alpha: 0.85),
+          );
+          for (var r = 0; r < 2; r++) {
+            for (var k = 0; k < 2; k++) {
+              canvas.drawRect(
+                Rect.fromLTWH(
+                  x + bw * (0.18 + k * 0.42),
+                  horizon + span * 0.16 - bh + span * (0.03 + r * 0.05),
+                  bw * 0.22,
+                  span * 0.022,
+                ),
+                Paint()..color = env.accent.withValues(alpha: 0.85),
+              );
+            }
+          }
+        }
+      case Scenery.cinder:
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.18, horizon + span * 0.20)
+            ..lineTo(w * 0.50, horizon - span * 0.30)
+            ..lineTo(w * 0.82, horizon + span * 0.20)
+            ..close(),
+          Paint()..color = env.hillDark.withValues(alpha: 0.90),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(w * 0.50, horizon - span * 0.30),
+            width: w * 0.16,
+            height: span * 0.05,
+          ),
+          Paint()..color = env.accent.withValues(alpha: 0.90),
+        );
+        for (var i = 0; i < 10; i++) {
+          canvas.drawCircle(
+            Offset(w * (0.40 + (i * 0.037) % 0.22), horizon - span * (0.34 + (i % 5) * 0.05)),
+            1.6,
+            Paint()..color = env.accent.withValues(alpha: 0.70),
+          );
+        }
+      case Scenery.aurora:
+        for (var i = 0; i < 3; i++) {
+          final y0 = horizon - span * (0.34 + i * 0.09);
+          canvas.drawPath(
+            Path()
+              ..moveTo(-w * 0.05, y0)
+              ..quadraticBezierTo(w * 0.45, y0 - span * 0.14, w * 1.05, y0 + span * 0.05),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = span * 0.035
+              ..strokeCap = StrokeCap.round
+              ..color = env.accent.withValues(alpha: 0.45 - i * 0.10),
+          );
+        }
+      case Scenery.falls:
+        for (var i = 0; i < 2; i++) {
+          final x = w * (i == 0 ? 0.20 : 0.62);
+          canvas.drawRect(
+            Rect.fromLTWH(x, horizon - span * 0.42, w * 0.13, span * 0.56),
+            Paint()..color = const Color(0xFFEAF9FF).withValues(alpha: 0.70),
+          );
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: Offset(x + w * 0.065, horizon + span * 0.14),
+              width: w * 0.20,
+              height: span * 0.05,
+            ),
+            Paint()..color = Colors.white.withValues(alpha: 0.65),
+          );
+        }
+      case Scenery.mesa:
+        for (var i = 0; i < 3; i++) {
+          final bw = w * (0.16 + (i % 2) * 0.08);
+          final bh = span * (0.20 + (i % 3) * 0.06);
+          final x = w * (0.06 + i * 0.30);
+          canvas.drawRect(
+            Rect.fromLTWH(x, horizon + span * 0.18 - bh, bw, bh),
+            Paint()..color = env.hillDark.withValues(alpha: 0.85),
+          );
+        }
+      case Scenery.storm:
+        canvas.drawRect(
+          Rect.fromLTRB(0, 0, w, horizon - span * 0.18),
+          Paint()..color = env.hillDark.withValues(alpha: 0.35),
+        );
+        for (var i = 0; i < 26; i++) {
+          final x = w * ((i * 0.137) % 1.0);
+          final y = horizon - span * (0.10 + (i % 7) * 0.06);
+          canvas.drawLine(
+            Offset(x, y),
+            Offset(x - 4, y + span * 0.07),
+            Paint()
+              ..color = Colors.white.withValues(alpha: 0.30)
+              ..strokeWidth = 1.2,
+          );
+        }
+      case Scenery.cave:
+        for (var i = 0; i < 9; i++) {
+          final x = w * (0.04 + i * 0.11);
+          final hgt = span * (0.10 + (i % 4) * 0.05);
+          canvas.drawPath(
+            Path()
+              ..moveTo(x, 0)
+              ..lineTo(x + w * 0.035, 0)
+              ..lineTo(x + w * 0.017, hgt)
+              ..close(),
+            Paint()..color = env.hillDark.withValues(alpha: 0.75),
+          );
+        }
+        canvas.drawCircle(
+          Offset(w * 0.72, horizon - span * 0.22),
+          span * 0.10,
+          Paint()..color = env.accent.withValues(alpha: 0.28),
+        );
+      case Scenery.clouds:
+        for (var i = 0; i < 6; i++) {
+          final cx = w * ((i * 0.19) % 1.0);
+          final cy = horizon - span * (0.10 + (i % 3) * 0.10);
+          for (var k = 0; k < 3; k++) {
+            canvas.drawCircle(
+              Offset(cx + k * w * 0.05, cy + (k.isEven ? 0 : span * 0.02)),
+              span * 0.06,
+              Paint()..color = Colors.white.withValues(alpha: 0.55),
+            );
+          }
+        }
+      case Scenery.star:
+        for (var i = 0; i < 40; i++) {
+          final x = w * ((i * 0.217) % 1.0);
+          final y = span * ((i * 0.313) % 0.7);
+          canvas.drawCircle(
+            Offset(x, y),
+            i % 5 == 0 ? 1.8 : 1.1,
+            Paint()..color = Colors.white.withValues(alpha: 0.75),
+          );
+        }
+        for (var i = 0; i < 3; i++) {
+          canvas.drawCircle(
+            Offset(w * 0.5, horizon - span * 0.16),
+            span * (0.10 + i * 0.07),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.4
+              ..color = env.accent.withValues(alpha: 0.35 - i * 0.08),
+          );
+        }
     }
   }
 
@@ -660,7 +879,7 @@ class _MapBackground extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MapBackground old) => old.nodes != nodes;
+  bool shouldRepaint(_PlaceBackdrop old) => old.index != index;
 }
 
 /// A level node: a scene disc in its world's colours, a small glyph for what

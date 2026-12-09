@@ -43,33 +43,36 @@ class ChapterRail extends StatelessWidget {
           for (var i = 0; i < kChapters.length; i++)
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: i <= unlocked ? () => onPick(i) : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2.5),
-                child: i == current
-                    ? Container(
-                        width: 19,
-                        height: 19,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(shape: BoxShape.circle, color: _gold),
-                        child: Text(
-                          '${i + 1}',
-                          style: TextStyle(
-                            fontFamily: 'Fredoka',
-                            fontSize: 11,
-                            height: 1,
-                            color: ink,
+              onTap: () => onPick(i),
+              child: SizedBox(
+                height: 22,
+                width: 28,
+                child: Center(
+                  child: i == current
+                      ? Container(
+                          width: 19,
+                          height: 19,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(shape: BoxShape.circle, color: _gold),
+                          child: Text(
+                            '${i + 1}',
+                            style: TextStyle(
+                              fontFamily: 'Fredoka',
+                              fontSize: 11,
+                              height: 1,
+                              color: ink,
+                            ),
+                          ),
+                        )
+                      : Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i <= unlocked ? ink.withValues(alpha: 0.72) : ink.withValues(alpha: 0.22),
                           ),
                         ),
-                      )
-                    : Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: i <= unlocked ? ink.withValues(alpha: 0.72) : ink.withValues(alpha: 0.22),
-                        ),
-                      ),
+                ),
               ),
             ),
         ],
