@@ -49,11 +49,11 @@ class BirdSprites {
   ];
 
   static Future<void> _loadLayered(String id) async {
-    _bodies[id] = await _load('assets/birds/${id}_back.png');
+    _bodies[id] = await _load('assets/birds/${id}_back.webp');
     _rigs[id] = [
-      WingRig(await _load('assets/birds/${id}_wing.png'), 212, 141,
+      WingRig(await _load('assets/birds/${id}_wing.webp'), 212, 141,
           front: true, dir: 1),
-      WingRig(await _load('assets/birds/${id}_front.png'), 212, 141,
+      WingRig(await _load('assets/birds/${id}_front.webp'), 212, 141,
           front: true, dir: 0),
     ];
   }

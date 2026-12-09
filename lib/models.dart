@@ -258,14 +258,14 @@ class CharacterData {
 /// The ladder: paper flyers first, then the heavier birds. Each bird's art is
 /// cropped from the player's own reference sheets into assets/birds/.
 const List<CharacterData> kCharacters = [
-  CharacterData(id: 'bird_1', name: 'Origami', color: Color(0xFF38BDF8), asset: 'assets/birds/bird_1.png', price: 0, perk: 'Balanced flyer', perkKey: 'none'),
-  CharacterData(id: 'bird_2', name: 'Paperwing', color: Color(0xFF22D3EE), asset: 'assets/birds/bird_2.png', price: 50, perk: 'Falls 10% slower', perkKey: 'slowfall'),
-  CharacterData(id: 'bird_3', name: 'Nightfold', color: Color(0xFF334155), asset: 'assets/birds/bird_3.png', price: 120, perk: 'Stronger flap', perkKey: 'strongflap'),
-  CharacterData(id: 'bird_4', name: 'Owl', color: Color(0xFFB45309), asset: 'assets/birds/bird_4.png', price: 220, perk: 'Pulls nearby eggs', perkKey: 'magnet'),
-  CharacterData(id: 'bird_5', name: 'Crag', color: Color(0xFF64748B), asset: 'assets/birds/bird_5.png', price: 350, perk: '15% smaller hitbox', perkKey: 'small'),
-  CharacterData(id: 'bird_6', name: 'Stormbeak', color: Color(0xFF475569), asset: 'assets/birds/bird_6.png', price: 550, perk: 'Falls 13% slower', perkKey: 'glide'),
-  CharacterData(id: 'bird_7', name: 'Cinder', color: Color(0xFFEA580C), asset: 'assets/birds/bird_7.png', price: 800, perk: 'Stronger flap, +16%', perkKey: 'blaze'),
-  CharacterData(id: 'bird_8', name: 'Dragon', color: Color(0xFFDC2626), asset: 'assets/birds/bird_8.png', price: 1200, perk: 'Pulls eggs, tiny hitbox', perkKey: 'apex'),
+  CharacterData(id: 'bird_1', name: 'Origami', color: Color(0xFF38BDF8), asset: 'assets/birds/bird_1.webp', price: 0, perk: 'Balanced flyer', perkKey: 'none'),
+  CharacterData(id: 'bird_2', name: 'Paperwing', color: Color(0xFF22D3EE), asset: 'assets/birds/bird_2.webp', price: 50, perk: 'Falls 10% slower', perkKey: 'slowfall'),
+  CharacterData(id: 'bird_3', name: 'Nightfold', color: Color(0xFF334155), asset: 'assets/birds/bird_3.webp', price: 120, perk: 'Stronger flap', perkKey: 'strongflap'),
+  CharacterData(id: 'bird_4', name: 'Owl', color: Color(0xFFB45309), asset: 'assets/birds/bird_4.webp', price: 220, perk: 'Pulls nearby eggs', perkKey: 'magnet'),
+  CharacterData(id: 'bird_5', name: 'Crag', color: Color(0xFF64748B), asset: 'assets/birds/bird_5.webp', price: 350, perk: '15% smaller hitbox', perkKey: 'small'),
+  CharacterData(id: 'bird_6', name: 'Stormbeak', color: Color(0xFF475569), asset: 'assets/birds/bird_6.webp', price: 550, perk: 'Falls 13% slower', perkKey: 'glide'),
+  CharacterData(id: 'bird_7', name: 'Cinder', color: Color(0xFFEA580C), asset: 'assets/birds/bird_7.webp', price: 800, perk: 'Stronger flap, +16%', perkKey: 'blaze'),
+  CharacterData(id: 'bird_8', name: 'Dragon', color: Color(0xFFDC2626), asset: 'assets/birds/bird_8.webp', price: 1200, perk: 'Pulls eggs, tiny hitbox', perkKey: 'apex'),
 ];
 
 class Perk {

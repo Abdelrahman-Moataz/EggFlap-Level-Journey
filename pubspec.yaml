@@ -28,6 +28,3 @@ flutter:
     - family: Fredoka
       fonts:
         - asset: assets/fonts/Fredoka.ttf
-    - family: Quicksand
-      fonts:
-        - asset: assets/fonts/Quicksand.ttf

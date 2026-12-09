@@ -17,7 +17,13 @@ cd "$(dirname "$0")/.."
 flutter build web --release \
   --base-href "/EggFlap-Level-Journey/" \
   --no-wasm-dry-run \
+  --pwa-strategy=none \
   "$@"
+
+# No service worker in this build: the cache layer is what made a phone show
+# an old build until the third refresh. Remove any copy left by an earlier
+# build in the same output directory.
+rm -f build/web/flutter_service_worker.js
 
 id=$(md5sum build/web/main.dart.js | cut -d' ' -f1)
 

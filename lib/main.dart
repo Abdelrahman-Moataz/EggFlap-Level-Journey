@@ -71,7 +71,7 @@ class EggQuestApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        fontFamily: 'Quicksand',
+        fontFamily: 'Fredoka',
         scaffoldBackgroundColor: kSkyBottom,
         colorScheme: ColorScheme.fromSeed(seedColor: kSkyBottom),
       ),
