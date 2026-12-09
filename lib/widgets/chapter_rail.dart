@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+
+import '../game/environments.dart';
+
+/// The 16-place rail: one dot per chapter, top to bottom in the order you fly
+/// them. The chapter you are looking at is a gold badge with its number,
+/// chapters you have reached are lit, chapters still ahead are dim, and tapping
+/// a lit dot jumps the map to that place.
+class ChapterRail extends StatelessWidget {
+  const ChapterRail({
+    super.key,
+    required this.current,
+    required this.unlocked,
+    required this.onPick,
+    this.light = true,
+  });
+
+  /// Chapter index the map is showing right now.
+  final int current;
+
+  /// Highest chapter index the player has unlocked.
+  final int unlocked;
+
+  final ValueChanged<int> onPick;
+
+  /// True on pale skies, where the rail needs dark ink.
+  final bool light;
+
+  static const Color _gold = Color(0xFFFFC94D);
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = light ? const Color(0xFF100B2E) : Colors.white;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 5),
+      decoration: BoxDecoration(
+        color: light ? Colors.white.withValues(alpha: 0.40) : Colors.black.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < kChapters.length; i++)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: i <= unlocked ? () => onPick(i) : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2.5),
+                child: i == current
+                    ? Container(
+                        width: 19,
+                        height: 19,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: _gold),
+                        child: Text(
+                          '${i + 1}',
+                          style: TextStyle(
+                            fontFamily: 'Fredoka',
+                            fontSize: 11,
+                            height: 1,
+                            color: ink,
+                          ),
+                        ),
+                      )
+                    : Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i <= unlocked ? ink.withValues(alpha: 0.72) : ink.withValues(alpha: 0.22),
+                        ),
+                      ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
