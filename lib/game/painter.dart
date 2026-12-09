@@ -134,6 +134,16 @@ class GamePainter extends CustomPainter {
         _sunAndGlint(canvas, w, h);
       case Scenery.dunes:
         _hazySun(canvas, w, h);
+      case Scenery.marsh:
+        _moonAndMist(canvas, w, h);
+      case Scenery.town:
+        _townSkyline(canvas, w, h);
+      case Scenery.cinder:
+        _volcanoGlow(canvas, w, h);
+      case Scenery.aurora:
+        _auroraBands(canvas, w, h);
+      case Scenery.star:
+        _starField(canvas, w, h);
       default:
         break;
     }
@@ -172,6 +182,147 @@ class GamePainter extends CustomPainter {
         Paint()..color = Colors.white.withValues(alpha: 0.18 + 0.22 * math.sin(game.time * 2 + i).abs()),
       );
     }
+  }
+
+  /// Night over the marsh: a low moon and bands of mist lying on the water.
+  void _moonAndMist(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    final moon = Offset(w * 0.24, h * 0.15);
+    final r = h * 0.042;
+    canvas.drawCircle(
+      moon,
+      r * 3.2,
+      Paint()
+        ..shader = _cached('marsh-moon-${r.round()}', () => RadialGradient(
+              colors: [env.accent.withValues(alpha: 0.30), env.accent.withValues(alpha: 0)],
+              stops: const [0.25, 1],
+            ).createShader(Rect.fromCircle(center: Offset.zero, radius: r * 3.2))),
+    );
+    canvas.drawCircle(moon, r, Paint()..color = const Color(0xFFFDF6D8));
+    for (var i = 0; i < 3; i++) {
+      final y = h * (0.52 + i * 0.11);
+      canvas.drawRect(
+        Rect.fromLTWH(0, y, w, h * 0.022),
+        Paint()..color = Colors.white.withValues(alpha: 0.055),
+      );
+    }
+  }
+
+  /// The town at night: a skyline of roofs behind the pipes.
+  void _townSkyline(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    final baseY = h * 0.82;
+    for (var i = 0; i < 10; i++) {
+      final r1 = _seed(i * 13 + 3);
+      final r2 = _seed(i * 7 + 11);
+      final bw = w * (0.06 + r1 * 0.06);
+      final bh = h * (0.045 + r2 * 0.085);
+      final x = (i / 10) * w - w * 0.02;
+      canvas.drawRect(
+        Rect.fromLTWH(x, baseY - bh, bw, bh + h * 0.2),
+        Paint()..color = env.hillDark.withValues(alpha: 0.55),
+      );
+      final roof = Path()
+        ..moveTo(x - w * 0.004, baseY - bh)
+        ..lineTo(x + bw / 2, baseY - bh - h * 0.018)
+        ..lineTo(x + bw + w * 0.004, baseY - bh)
+        ..close();
+      canvas.drawPath(roof, Paint()..color = env.hillDark.withValues(alpha: 0.55));
+      if (r1 > 0.45) {
+        canvas.drawRect(
+          Rect.fromLTWH(x + bw * 0.35, baseY - bh * 0.6, bw * 0.16, bh * 0.18),
+          Paint()..color = env.accent.withValues(alpha: 0.55),
+        );
+      }
+    }
+  }
+
+  /// A volcano on the horizon with its crater lit from inside.
+  void _volcanoGlow(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    final baseY = h * 0.80;
+    final peak = Offset(w * 0.68, h * 0.40);
+    final cone = Path()
+      ..moveTo(w * 0.44, baseY)
+      ..lineTo(peak.dx - w * 0.03, peak.dy)
+      ..lineTo(peak.dx + w * 0.03, peak.dy)
+      ..lineTo(w * 0.92, baseY)
+      ..close();
+    canvas.drawPath(cone, Paint()..color = env.hillDark.withValues(alpha: 0.85));
+    canvas.drawCircle(
+      peak,
+      h * 0.10,
+      Paint()
+        ..shader = _cached('crater-${h.round()}', () => RadialGradient(
+              colors: [env.accent.withValues(alpha: 0.55), env.accent.withValues(alpha: 0)],
+              stops: const [0.1, 1],
+            ).createShader(Rect.fromCircle(center: Offset.zero, radius: h * 0.10))),
+    );
+    // ember streaks rising out of the crater
+    for (var i = 0; i < 5; i++) {
+      final t = (game.time * 0.35 + i * 0.21) % 1.0;
+      final x = peak.dx + math.sin(i * 2.1 + game.time * 0.7) * w * 0.03;
+      final y = peak.dy - t * h * 0.20;
+      canvas.drawCircle(
+        Offset(x, y),
+        h * 0.004 * (1 - t * 0.5),
+        Paint()..color = env.accent.withValues(alpha: 0.75 * (1 - t)),
+      );
+    }
+  }
+
+  /// Ribbons of aurora drifting above the ice.
+  void _auroraBands(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = h * 0.020
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 3; i++) {
+      final y0 = h * (0.12 + i * 0.055);
+      final path = Path()..moveTo(-w * 0.05, y0);
+      for (var k = 0; k <= 6; k++) {
+        final x = (k / 6) * w * 1.1 - w * 0.05;
+        final y = y0 + math.sin(k * 1.1 + game.time * 0.5 + i) * h * 0.022;
+        path.lineTo(x, y);
+      }
+      paint
+        ..color = env.accent.withValues(alpha: 0.16 - i * 0.03)
+        ..shader = null;
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  /// The last place: stars, and a slow turning ring behind everything.
+  void _starField(Canvas canvas, double w, double h) {
+    final env = game.theme;
+    for (var i = 0; i < 70; i++) {
+      final r1 = _seed(i * 19 + 3);
+      final r2 = _seed(i * 29 + 7);
+      final twinkle = 0.55 + 0.45 * math.sin(game.time * 1.3 + i).abs();
+      canvas.drawCircle(
+        Offset(r1 * w, r2 * h * 0.92),
+        h * (0.0016 + _seed(i * 5 + 1) * 0.0022),
+        Paint()..color = Colors.white.withValues(alpha: 0.35 + 0.5 * twinkle),
+      );
+    }
+    final ring = Offset(w * 0.5, h * 0.30);
+    canvas.drawCircle(
+      ring,
+      h * 0.16,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.2, h * 0.003)
+        ..color = env.accent.withValues(alpha: 0.28),
+    );
+    canvas.drawCircle(
+      ring,
+      h * 0.23,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.0, h * 0.002)
+        ..color = env.accent.withValues(alpha: 0.14),
+    );
   }
 
   /// The desert sun: high, pale, with the haze ring around it.
@@ -350,6 +501,66 @@ class GamePainter extends CustomPainter {
         }
         paint.color = Colors.white.withValues(alpha: alpha * 0.55);
         pc.drawCircle(Offset(x - h * 0.014 * s, canopyY - h * 0.008 * s), h * 0.011 * s, paint);
+      case Scenery.marsh:
+        for (var b = 0; b < 5; b++) {
+          final r = _seed((x * 3 + b * 17).round());
+          final bh = h * (0.05 + r * 0.05) * s;
+          final lean = (r - 0.5) * h * 0.02 * s;
+          final path = Path()
+            ..moveTo(x + (r - 0.5) * h * 0.012 * s, baseY)
+            ..quadraticBezierTo(x + lean, baseY - bh * 0.6, x + lean * 1.6, baseY - bh);
+          paint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.2, h * 0.0035 * s)
+            ..color = env.accentDark.withValues(alpha: alpha);
+          pc.drawPath(path, paint);
+        }
+        paint.style = PaintingStyle.fill;
+        paint.color = env.accent.withValues(alpha: alpha * 0.9);
+        pc.drawCircle(Offset(x + h * 0.012 * s, baseY - h * 0.075 * s), h * 0.005 * s, paint);
+      case Scenery.town:
+        final bw = h * 0.10 * s;
+        final bh = h * 0.075 * s;
+        final rect = Rect.fromLTWH(x - bw / 2, baseY - bh, bw, bh);
+        pc.drawRect(rect, Paint()..color = env.hillDark.withValues(alpha: alpha));
+        final roof = Path()
+          ..moveTo(rect.left - h * 0.008 * s, rect.top)
+          ..lineTo(rect.center.dx, rect.top - h * 0.030 * s)
+          ..lineTo(rect.right + h * 0.008 * s, rect.top)
+          ..close();
+        pc.drawPath(roof, Paint()..color = env.hill.withValues(alpha: alpha));
+        for (var i = 0; i < 2; i++) {
+          pc.drawRect(
+            Rect.fromLTWH(rect.left + bw * (0.18 + 0.45 * i), rect.top + bh * 0.35, bw * 0.20, bh * 0.26),
+            Paint()..color = env.accent.withValues(alpha: alpha * 0.85),
+          );
+        }
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.0, h * 0.0022)
+          ..color = env.accentDark.withValues(alpha: alpha);
+        pc.drawLine(
+          Offset(rect.center.dx, rect.top - h * 0.030 * s),
+          Offset(rect.center.dx, rect.top - h * 0.055 * s),
+          paint,
+        );
+        paint.style = PaintingStyle.fill;
+        pc.drawCircle(Offset(rect.center.dx, rect.top - h * 0.062 * s), h * 0.009 * s, Paint()..color = env.accent.withValues(alpha: alpha));
+      case Scenery.cinder:
+        final sh = h * 0.10 * s;
+        final spire = Path()
+          ..moveTo(x - h * 0.030 * s, baseY)
+          ..lineTo(x - h * 0.008 * s, baseY - sh)
+          ..lineTo(x + h * 0.012 * s, baseY - sh * 0.72)
+          ..lineTo(x + h * 0.032 * s, baseY)
+          ..close();
+        pc.drawPath(spire, Paint()..color = env.hillDark.withValues(alpha: alpha));
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.2, h * 0.003 * s)
+          ..color = env.accent.withValues(alpha: alpha * 0.8);
+        pc.drawLine(Offset(x - h * 0.004 * s, baseY - sh * 0.55), Offset(x + h * 0.008 * s, baseY - sh * 0.1), paint);
+        paint.style = PaintingStyle.fill;
       case Scenery.coast:
         final trunkH = h * 0.095 * s;
         final path = Path()
