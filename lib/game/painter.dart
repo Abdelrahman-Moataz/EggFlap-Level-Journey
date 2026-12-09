@@ -1324,55 +1324,114 @@ class GamePainter extends CustomPainter {
   }
 
 
-  /// The end of the tour. The Eggstar comes up over the horizon and fills the
-  /// sky: it is the thing the whole climb was toward, so it gets the frame to
-  /// itself and the bird flies up into it.
+  /// The end of the tour. A giant gold egg comes up over the last place, the
+  /// whole tour's promise, and it cracks: light through the seams first, then
+  /// it opens and the bird goes inside.
   void _finale(Canvas canvas, double w, double h) {
     final t = game.finaleT;
-    final rise = Curves.easeOutCubic.transform((t / 1.5).clamp(0.0, 1.0));
-    final c = Offset(w * 0.5, h * (1.15 - 0.72 * rise));
-    final r = h * (0.06 + 0.24 * rise);
+    final rise = Curves.easeOutCubic.transform((t / 1.1).clamp(0.0, 1.0));
+    final c = Offset(w * 0.5, h * (1.10 - 0.48 * rise));
+    final ew = w * (0.22 + 0.30 * rise);
+    final eh = ew * 1.32;
+    // The light the egg throws, behind it.
     canvas.drawCircle(
       c,
-      r * 2.6,
+      eh * 1.5,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            const Color(0xFFFFE9A3).withValues(alpha: 0.55),
+            const Color(0xFFFFE9A3).withValues(alpha: 0.42),
             const Color(0xFFFFE9A3).withValues(alpha: 0),
           ],
-        ).createShader(Rect.fromCircle(center: c, radius: r * 2.6)),
+        ).createShader(Rect.fromCircle(center: c, radius: eh * 1.5)),
     );
-    if (t > 0.2) {
-      final ra = (t - 0.2).clamp(0.0, 1.0);
-      final ray = Paint()
-        ..color = const Color(0xFFFFF3C4).withValues(alpha: 0.20 * ra)
-        ..strokeWidth = math.max(2.0, w * 0.011)
-        ..strokeCap = StrokeCap.round;
-      for (var i = 0; i < 14; i++) {
-        final a = t * 0.35 + i * (math.pi * 2 / 14);
-        final dir = Offset(math.cos(a), math.sin(a));
-        canvas.drawLine(
-          c + dir * (r * 1.2),
-          c + dir * (r * (2.0 + 0.18 * math.sin(t * 2 + i))),
-          ray,
+    // Wedges of light, longer at the sides, pushing out of the frame.
+    if (t > 0.15) {
+      final ra = ((t - 0.15) / 0.8).clamp(0.0, 1.0);
+      for (var i = 0; i < 8; i++) {
+        final a = t * 0.18 + i * (math.pi * 2 / 8) + math.pi / 16;
+        final side = (math.sin(a).abs() * 0.7 + 0.3);
+        final inner = eh * 0.85;
+        final outer = eh * (1.6 + 1.3 * side);
+        // A long tapered sliver: wide where it leaves the egg, a point where
+        // it runs out of the frame.
+        Path sliver(double halfW) => Path()
+          ..moveTo(c.dx + math.cos(a - halfW) * inner, c.dy + math.sin(a - halfW) * inner)
+          ..lineTo(c.dx + math.cos(a) * outer, c.dy + math.sin(a) * outer)
+          ..lineTo(c.dx + math.cos(a + halfW) * inner, c.dy + math.sin(a + halfW) * inner)
+          ..close();
+        canvas.drawPath(sliver(0.075), Paint()..color = const Color(0xFFFFD980).withValues(alpha: 0.16 * ra));
+        canvas.drawPath(
+          sliver(0.028),
+          Paint()
+            ..color = const Color(0xFFFFF6D8).withValues(alpha: 0.40 * ra)
+            ..blendMode = BlendMode.plus,
         );
       }
     }
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = RadialGradient(
-          colors: const [Color(0xFFFFF8DC), Color(0xFFFFD54F), Color(0xFFF59E0B)],
-          stops: const [0.0, 0.55, 1.0],
-        ).createShader(Rect.fromCircle(center: c, radius: r)),
-    );
-    canvas.drawCircle(
-      c,
-      r * 0.5,
-      Paint()..color = Colors.white.withValues(alpha: (0.30 + 0.55 * (1 - rise)).clamp(0.0, 1.0)),
-    );
+    final split = ((t - 1.5) / 0.7).clamp(0.0, 1.0);
+    final crack = ((t - 0.9) / 0.5).clamp(0.0, 1.0);
+    if (split <= 0) {
+      canvas.drawPath(_eggPath(c, ew, eh), Paint()..shader = _eggShader(c, ew, eh));
+      // The shell seam, and the light coming through it.
+      if (crack > 0) {
+        final seam = _eggCrack(c, ew, eh);
+        canvas.save();
+        canvas.clipPath(_eggPath(c, ew, eh));
+        canvas.drawPath(
+          seam,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.5, ew * 0.035)
+            ..strokeCap = StrokeCap.round
+            ..color = const Color(0xFF8A4B0F).withValues(alpha: 0.75),
+        );
+        canvas.drawPath(
+          seam,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.0, ew * 0.030 * crack)
+            ..strokeCap = StrokeCap.round
+            ..color = const Color(0xFFFFFFFF).withValues(alpha: crack),
+        );
+        canvas.drawCircle(
+          c,
+          eh * 0.30 * crack,
+          Paint()..color = Colors.white.withValues(alpha: 0.35 * crack),
+        );
+        canvas.restore();
+      }
+    } else {
+      // It opens: two halves swing apart and the light comes out.
+      final gap = ew * 0.55 * split;
+      for (final dir in [-1.0, 1.0]) {
+        canvas.save();
+        canvas.translate(c.dx + dir * gap, c.dy - eh * 0.10 * split);
+        canvas.rotate(dir * 0.35 * split);
+        final half = Path.combine(
+          PathOperation.intersect,
+          _eggPath(const Offset(0, 0), ew, eh),
+          Path()..addRect(Rect.fromLTWH(dir < 0 ? -ew : 0, -eh, ew, eh * 2)),
+        );
+        canvas.drawPath(half, Paint()..shader = _eggShader(const Offset(0, 0), ew, eh));
+        canvas.restore();
+      }
+      canvas.drawCircle(
+        c,
+        eh * (0.25 + 0.9 * split),
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              Colors.white.withValues(alpha: 0.95 * split),
+              const Color(0xFFFFF3C4).withValues(alpha: 0.5 * split),
+              const Color(0x00FFF3C4),
+            ],
+            stops: const [0.0, 0.45, 1.0],
+          ).createShader(Rect.fromCircle(center: c, radius: eh * (0.25 + 0.9 * split))),
+      );
+    }
+    // The whole place fills with the egg's light.
+    final wash = ((t - 0.6) / 1.2).clamp(0.0, 1.0);
     canvas.drawRect(
       Rect.fromLTWH(0, 0, w, h),
       Paint()
@@ -1380,11 +1439,42 @@ class GamePainter extends CustomPainter {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: [
-            const Color(0xFFFFE9A3).withValues(alpha: 0.30),
+            const Color(0xFFFFE9A3).withValues(alpha: 0.34 * wash),
             const Color(0x00FFE9A3),
           ],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
+  }
+
+  Path _eggPath(Offset c, double w, double h) {
+    final hw = w / 2, hh = h / 2;
+    return Path()
+      ..moveTo(c.dx, c.dy - hh)
+      ..cubicTo(c.dx + hw * 0.60, c.dy - hh * 0.80, c.dx + hw, c.dy - hh * 0.20, c.dx + hw, c.dy + hh * 0.30)
+      ..cubicTo(c.dx + hw, c.dy + hh * 0.78, c.dx + hw * 0.58, c.dy + hh, c.dx, c.dy + hh)
+      ..cubicTo(c.dx - hw * 0.58, c.dy + hh, c.dx - hw, c.dy + hh * 0.78, c.dx - hw, c.dy + hh * 0.30)
+      ..cubicTo(c.dx - hw, c.dy - hh * 0.20, c.dx - hw * 0.60, c.dy - hh * 0.80, c.dx, c.dy - hh)
+      ..close();
+  }
+
+  Shader _eggShader(Offset c, double w, double h) => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: const [Color(0xFFFFF8DC), Color(0xFFFFD54F), Color(0xFFF59E0B)],
+      ).createShader(Rect.fromCenter(center: c, width: w * 1.4, height: h * 1.2));
+
+  /// The seam the shell cracks along: a jagged line down the middle.
+  Path _eggCrack(Offset c, double w, double h) {
+    final p = Path();
+    final hh = h / 2, hw = w / 2;
+    p.moveTo(c.dx - hw * 0.15, c.dy - hh * 0.85);
+    for (var i = 0; i < 7; i++) {
+      final f = (i + 1) / 7;
+      final x = c.dx + (i.isEven ? -1 : 1) * hw * (0.30 + 0.18 * (i % 3));
+      final y = c.dy - hh * 0.85 + hh * 1.7 * f;
+      p.lineTo(x, y);
+    }
+    return p;
   }
 
   void _pipes(Canvas canvas, double w, double h) {

@@ -566,24 +566,28 @@ class EggGame {
     _emit('die', {'passed': passed, 'eggs': eggs, 'totalEggs': totalEggs});
   }
 
+  /// The end of the tour. Everything the player has been dodging for 130
+  /// levels breaks at once, and the thing they climbed toward comes up.
+  void startFinale() {
+    phase = GamePhase.cleared;
+    clearTimer = 0;
+    finale = true;
+    finaleT = 0;
+    flash = 1.0;
+    shake = 0.7;
+    hitstop = 0.09;
+    for (final p in pipes) {
+      final cy = p.top + p.gap / 2;
+      _burst(p.x + pipeW / 2, cy - p.gap * 0.35, 12, theme.pipeLight, 1.2, size: 0.7);
+      _burst(p.x + pipeW / 2, cy + p.gap * 0.35, 12, theme.pipe, 1.2, size: 0.7);
+    }
+    pipes.clear();
+  }
+
   void _clear() {
     phase = GamePhase.cleared;
     clearTimer = 0;
-    if (level.id >= kTotalLevels) {
-      // The end of the tour. Everything the player has been dodging for 130
-      // levels breaks at once, and the thing they climbed toward comes up.
-      finale = true;
-      finaleT = 0;
-      flash = 1.0;
-      shake = 0.7;
-      hitstop = 0.09;
-      for (final p in pipes) {
-        final cy = p.top + p.gap / 2;
-        _burst(p.x + pipeW / 2, cy - p.gap * 0.35, 10, const Color(0xFFF3F6FB), 1.5, size: 1.6);
-        _burst(p.x + pipeW / 2, cy + p.gap * 0.35, 10, theme.pipeLight, 1.5, size: 1.4);
-      }
-      pipes.clear();
-    }
+    if (level.id >= kTotalLevels) startFinale();
     _emit('clear', {'passed': passed, 'eggs': eggs, 'totalEggs': totalEggs});
   }
 
