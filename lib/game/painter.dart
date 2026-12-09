@@ -36,12 +36,6 @@ class GamePainter extends CustomPainter {
     _sceneryNear(canvas, w, h);
     _finishGate(canvas, w, h);
     if (game.finale) _finale(canvas, w, h);
-    if (game.miniBurst) {
-      // The bird is drawn before the egg, so as it reaches the shell it slides
-      // behind it and is swallowed instead of sitting on top of the artwork.
-      _bird(canvas, w, h);
-      _miniEgg(canvas, w, h);
-    }
     // The pipes break and fall for about four tenths of a second before they
     // are gone: vanishing instantly reads as a bug.
     if (game.miniBurst) {
@@ -54,6 +48,13 @@ class GamePainter extends CustomPainter {
       }
     } else {
       _pipes(canvas, w, h);
+    }
+    if (game.miniBurst) {
+      // Over the pipes, never behind them: a pipe still falling through the
+      // break must not slice the egg. The bird goes in first so the shell
+      // closes in front of it and swallows it.
+      _bird(canvas, w, h);
+      _miniEgg(canvas, w, h);
     }
     _ground(canvas, w, h);
     _ambient(canvas, w, h);
