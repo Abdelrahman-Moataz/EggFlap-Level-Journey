@@ -14,7 +14,7 @@
  * The build id and the file list are stamped in by tool/build_web.sh.
  */
 
-var BUILD = 'b1210-1415';
+var BUILD = 'b1210-1425';
 var CACHE = 'eggquest-' + BUILD;
 var FILES = [
 "./",
