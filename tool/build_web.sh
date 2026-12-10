@@ -70,6 +70,10 @@ for dirpath, dirnames, filenames in os.walk(root):
         rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, '/')
         if rel in skip:
             continue
+        # GitHub Pages drops dotfiles (it builds the branch through Jekyll), so
+        # a dotfile in the list is a 404 that costs the whole cache.
+        if os.path.basename(rel).startswith('.'):
+            continue
         # The engine loads CanvasKit from Flutter's CDN, not from this
         # directory, so none of it is worth precaching.
         if rel.startswith('canvaskit/'):
