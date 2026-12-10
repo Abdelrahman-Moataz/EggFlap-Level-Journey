@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -18,6 +19,17 @@ import 'game_screen.dart';
 /// the path climbs: spring, summer coast, autumn, snow, dunes, and finally the
 /// reef.
 const double _nodeBox = 58;
+const double _stepY = 96;
+const double _topPad = 64;
+const double _bottomPad = 104;
+
+/// The gap the tour crosses when one place ends and the next begins. It is a
+/// bridge, not a page turn: the road runs on, and the player walks over it.
+const double _bridgeHeight = 148;
+
+/// Height of one place's stretch of road.
+double _chapterHeight(int chapter) =>
+    _topPad + _bottomPad + _stepY * (kChapters[chapter].levels - 1) + _nodeBox;
 
 /// One smooth road through the nodes, Catmull-Rom so it passes through every
 /// node and never bulges past the ones either side of it.
@@ -50,8 +62,12 @@ class LevelMapScreen extends StatefulWidget {
 }
 
 class _LevelMapScreenState extends State<LevelMapScreen> {
-  late final PageController _pages;
+  final ScrollController _scroll = ScrollController();
   final ValueNotifier<int> _page = ValueNotifier<int>(0);
+
+  /// Where each place begins in the one long road, filled in on layout.
+  List<double> _starts = const [];
+  bool _jumped = false;
 
   int get _unlockedChapter => chapterIndexForLevel(widget.state.save.highestLevel);
 
@@ -59,24 +75,48 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
   void initState() {
     super.initState();
     _page.value = _unlockedChapter;
-    _pages = PageController(initialPage: _page.value);
+    _scroll.addListener(_followScroll);
+    if (kBridgeDemo) {
+      kBridgeBuildMs = int.tryParse(Uri.base.queryParameters['bms'] ?? '') ?? kBridgeBuildMs;
+      Timer(const Duration(milliseconds: 2500), () {
+        if (!mounted) return;
+        widget.state.save.highestLevel += 1;
+        widget.state.refresh();
+      });
+    }
   }
 
   @override
   void dispose() {
-    _pages.dispose();
+    _scroll.removeListener(_followScroll);
+    _scroll.dispose();
     _page.dispose();
     super.dispose();
   }
 
+  /// The place you are looking at is whichever stretch of road is under the
+  /// middle of the screen.
+  void _followScroll() {
+    if (_starts.isEmpty || !_scroll.hasClients) return;
+    final at = _scroll.offset + _scroll.position.viewportDimension * 0.5;
+    var found = 0;
+    for (var i = 0; i < _starts.length; i++) {
+      if (at >= _starts[i]) found = i;
+    }
+    if (found != _page.value) _page.value = found;
+  }
+
   void _goToChapter(int c) {
     final target = c.clamp(0, kChapters.length - 1);
-    if (!_pages.hasClients) {
+    if (!_scroll.hasClients || _starts.isEmpty) {
       _page.value = target;
       return;
     }
-    _pages.animateToPage(target,
-        duration: const Duration(milliseconds: 420), curve: Curves.easeInOut);
+    _scroll.animateTo(
+      _starts[target],
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeInOut,
+    );
   }
 
   void _openLevel(int id) {
@@ -100,16 +140,59 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                 Expanded(
                   child: Stack(
                     children: [
-                      PageView.builder(
-                        controller: _pages,
-                        itemCount: kChapters.length,
-                        onPageChanged: (i) => _page.value = i,
-                        itemBuilder: (context, i) => _ChapterPage(
-                          key: ValueKey<int>(i),
-                          state: widget.state,
-                          chapter: i,
-                          onOpen: _openLevel,
-                        ),
+                      // One long road: every place is a stretch of it, and the
+                      // gaps between them are the bridges.
+                      Builder(
+                        builder: (context) {
+                          final starts = <double>[];
+                          var y = 0.0;
+                          for (var i = 0; i < kChapters.length; i++) {
+                            starts.add(y);
+                            y += _chapterHeight(i);
+                            if (i < kChapters.length - 1) y += _bridgeHeight;
+                          }
+                          _starts = starts;
+                          final current = _page.value;
+                          if (!_jumped) {
+                            _jumped = true;
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!mounted || !_scroll.hasClients) return;
+                              final target = _starts[_page.value]
+                                  .clamp(0.0, _scroll.position.maxScrollExtent);
+                              _scroll.jumpTo(target);
+                            });
+                          }
+                          return SingleChildScrollView(
+                            controller: _scroll,
+                            child: Column(
+                              children: [
+                                for (var i = 0; i < kChapters.length; i++) ...[
+                                  if (i > 0)
+                                    SizedBox(
+                                      height: _bridgeHeight,
+                                      width: double.infinity,
+                                      child: _Bridge(
+                                        from: kEnvironments[kChapters[i - 1].env],
+                                        to: kEnvironments[kChapters[i].env],
+                                        index: i,
+                                        crossed: widget.state.save.highestLevel >= kChapters[i].firstLevel,
+                                      ),
+                                    ),
+                                  SizedBox(
+                                    height: _chapterHeight(i),
+                                    child: _ChapterPage(
+                                      key: ValueKey<int>(i),
+                                      state: widget.state,
+                                      chapter: i,
+                                      showBird: i == current,
+                                      onOpen: _openLevel,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        },
                       ),
                       Positioned(
                         right: 4,
@@ -189,21 +272,22 @@ class _ChapterPage extends StatefulWidget {
     required this.state,
     required this.chapter,
     required this.onOpen,
+    this.showBird = true,
   });
 
   final AppState state;
   final int chapter;
   final ValueChanged<int> onOpen;
 
+  /// Only the place the player is standing in carries the tour bird; the rest
+  /// of the road is empty so the eye follows the one marker.
+  final bool showBird;
+
   @override
   State<_ChapterPage> createState() => _ChapterPageState();
 }
 
 class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixin {
-  static const double _stepY = 96;
-  static const double _topPad = 64;
-  static const double _bottomPad = 104;
-
   final ScrollController _scroll = ScrollController();
   late final AnimationController _idle;
   late final AnimationController _walk;
@@ -296,6 +380,7 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
             Positioned.fill(
               child: SingleChildScrollView(
                 controller: _scroll,
+                physics: const NeverScrollableScrollPhysics(),
                 child: SizedBox(
                   width: width,
                   height: contentHeight,
@@ -311,7 +396,8 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
                           top: nodes[i].dy - _nodeBox / 2,
                           child: _node(context, _chapter.firstLevel + i, save),
                         ),
-                      Positioned.fill(child: _birdOnMap(nodes, save)),
+                      if (widget.showBird)
+                        Positioned.fill(child: _birdOnMap(nodes, save)),
                     ],
                   ),
                 ),
@@ -421,6 +507,310 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
       ),
     );
   }
+}
+
+/// The bridge between two places: the end of one season's road, a gap, and the
+/// start of the next. Two ways to read it, and only one ships:
+///
+///   [kBridgeBuildsItself] true  - the planks drop in and the rails draw
+///     across as the player walks onto it, so crossing it is something he
+///     does once, at the end of a place.
+///   [kBridgeBuildsItself] false - the bridge is simply there, complete, and
+///     he scrolls across it on the way up.
+bool kBridgeBuildsItself = true;
+
+/// How long the deck takes to build itself. Ships at 0.9 s; a debug build can
+/// stretch it with --dart-define=EGG_BRIDGE_MS=8000, or with ?bms=8000 in the
+/// demo build, so the frames can be photographed.
+int kBridgeBuildMs = int.fromEnvironment('EGG_BRIDGE_MS', defaultValue: 900);
+
+/// Debug only (--dart-define=EGG_BRIDGE_DEMO=true): clears one level a couple of
+/// seconds after the map opens, so the real build animation can be photographed
+/// in the real game instead of through the harness.
+const bool kBridgeDemo = bool.fromEnvironment('EGG_BRIDGE_DEMO');
+
+class _Bridge extends StatefulWidget {
+  const _Bridge({
+    required this.from,
+    required this.to,
+    required this.index,
+    required this.crossed,
+    this.progressOverride,
+  });
+
+  final Environment from;
+  final Environment to;
+  final int index;
+  final bool crossed;
+
+  /// Only the render harness uses this, to photograph a half-built bridge.
+  final double? progressOverride;
+
+  @override
+  State<_Bridge> createState() => _BridgeState();
+}
+
+class _BridgeState extends State<_Bridge> with SingleTickerProviderStateMixin {
+  late final AnimationController _build = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: kBridgeBuildMs),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.progressOverride != null) {
+      _build.value = widget.progressOverride!.clamp(0.0, 1.0);
+    } else if (!kBridgeBuildsItself || widget.crossed) {
+      _build.value = 1;
+    } else {
+      _build.value = 0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _Bridge old) {
+    super.didUpdateWidget(old);
+    if (kBridgeBuildsItself && widget.crossed && !old.crossed && widget.progressOverride == null) {
+      _build.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _build.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _build,
+      builder: (context, _) => CustomPaint(
+        size: Size.infinite,
+        painter: _BridgePainter(
+          from: widget.from,
+          to: widget.to,
+          index: widget.index,
+          progress: Curves.easeOutCubic.transform(_build.value),
+        ),
+      ),
+    );
+  }
+}
+
+class _BridgePainter extends CustomPainter {
+  _BridgePainter({
+    required this.from,
+    required this.to,
+    required this.index,
+    required this.progress,
+  });
+
+  final Environment from;
+  final Environment to;
+  final int index;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // The map scrolls up the screen, so the river runs across the page and the
+    // deck runs up it: he walks the planks over the water to the far bank.
+    final nearBank = h * 0.24;
+    final farBank = h * 0.66;
+    final handOver = h * 0.84;
+
+    // Near bank: the ground he is leaving, carried straight into the strip.
+    canvas.drawRect(Rect.fromLTWH(-1, 0, w + 2, nearBank), Paint()..color = from.hill);
+
+    // The river, full width, with the near bank's lip above it.
+    canvas.drawRect(
+      Rect.fromLTRB(-1, nearBank, w + 1, farBank),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF2E7FA8),
+            const Color(0xFF1B5375),
+            const Color(0xFF123A57),
+          ],
+        ).createShader(Rect.fromLTRB(0, nearBank, w, farBank)),
+    );
+    final ripple = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white.withValues(alpha: 0.24);
+    for (final r in const [0.12, 0.42, 0.72]) {
+      final y = nearBank + (farBank - nearBank) * r;
+      final inset = w * (0.06 + r * 0.05);
+      canvas.drawLine(Offset(inset, y), Offset(w - inset, y + 1.5), ripple);
+    }
+
+    // Far bank: the ground he is walking onto, with a lit lip so its edge stays
+    // readable against the water, then the next place's air below it.
+    final farGround = Color.lerp(to.hill, const Color(0xFF5E5340), 0.45)!;
+    canvas.drawRect(Rect.fromLTWH(-1, farBank, w + 2, handOver - farBank), Paint()..color = farGround);
+    canvas.drawRect(
+      Rect.fromLTRB(-1, handOver, w + 1, h),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [farGround, to.skyTop],
+        ).createShader(Rect.fromLTRB(0, handOver, w, h)),
+    );
+    final lip = Paint()..color = Color.lerp(farGround, Colors.white, 0.42)!;
+    canvas.drawRect(Rect.fromLTWH(-1, farBank - 2, w + 2, 3), lip);
+    canvas.drawRect(
+      Rect.fromLTWH(-1, nearBank, w + 2, 4),
+      Paint()..color = Colors.black.withValues(alpha: 0.22),
+    );
+
+    // The deck: a narrow walkway up the path, planks across it, rails up each
+    // side, a post at each end.
+    final deckW = 58.0;
+    final cx = w * 0.5;
+    final deckTop = h * 0.10;
+    final deckBottom = h * 0.80;
+    final deckH = deckBottom - deckTop;
+
+    final built = deckH * progress;
+
+    // The dotted line is the plan: where the deck will go. It stays ahead of
+    // the built end for the whole build and only goes when the deck reaches the
+    // far bank, so a half-built crossing still reads as a bridge being finished
+    // rather than as a crate on the bank.
+    if (progress < 0.999) {
+      final dot = Paint()..color = Colors.white.withValues(alpha: 0.40);
+      for (var y = deckBottom - built; y >= deckTop; y -= 14) {
+        canvas.drawCircle(Offset(cx, y), 2.0, dot);
+      }
+      if (progress <= 0.001) return;
+    }
+
+    // Shadow the deck throws, only under the part of it that exists.
+    canvas.drawRect(
+      Rect.fromLTRB(
+        cx - deckW / 2 + 6,
+        deckBottom - built + 6,
+        cx + deckW / 2 + 6,
+        deckBottom + 6,
+      ),
+      Paint()..color = Colors.black.withValues(alpha: 0.22),
+    );
+
+    // Planks, stacked from the bottom end up as the bridge is built. The
+    // spacing wanders and the boards differ a little in thickness, so the deck
+    // reads as laid by hand rather than as a ladder.
+    const plankStep = 9.0;
+    var plankIndex = 0;
+    for (var d = 0.0; d < built; d += plankStep) {
+      final jitter = (((plankIndex * 37) % 7) / 6.0 - 0.5) * 1.8;
+      final boardH = 6.0 + ((plankIndex * 53) % 5) / 4.0 * 1.4;
+      // A board falls the last few pixels into place as the deck reaches it.
+      final settled = ((built - d) / 15.0).clamp(0.0, 1.0);
+      final drop = (1 - settled) * -9.0;
+      final y = deckBottom - d - jitter + drop;
+      final r = Rect.fromCenter(center: Offset(cx, y), width: deckW, height: boardH);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(r.shift(const Offset(0, 2)), const Radius.circular(1.6)),
+        Paint()..color = Colors.black.withValues(alpha: 0.30),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(r, const Radius.circular(1.6)),
+        Paint()..color = const Color(0xFF8A6238),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(r.left + 1, r.top + 1, r.width - 2, 2.2),
+          const Radius.circular(1.0),
+        ),
+        Paint()..color = const Color(0xFFD8A971),
+      );
+      plankIndex++;
+    }
+
+    // Rails up each side, drawn from the bottom end up.
+    final rope = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.6
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF5A3A22);
+    final ropeLit = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFB98A5C).withValues(alpha: 0.75);
+    for (final side in const [-1.0, 1.0]) {
+      final x = cx + side * (deckW / 2 - 2);
+      canvas.drawLine(
+        Offset(x, deckBottom),
+        Offset(x, deckBottom - built),
+        rope,
+      );
+      canvas.drawLine(
+        Offset(x - 1, deckBottom - 1),
+        Offset(x - 1, deckBottom - built),
+        ropeLit,
+      );
+    }
+
+    // Posts: the near one is set when the deck starts, the far one rides the
+    // top of the deck as it grows, so nothing is ever floating on its own.
+    final post = Paint()..color = const Color(0xFF6E4A2C);
+    for (final py in [deckBottom - built, deckBottom + 2]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(cx, py), width: deckW + 10, height: 5),
+          const Radius.circular(2),
+        ),
+        post,
+      );
+    }
+
+    // The sign at the far end: the whole name, shrunk to fit, never cut.
+    if (progress > 0.80) {
+      final a = ((progress - 0.80) / 0.12).clamp(0.0, 1.0);
+      final label = to.name.toUpperCase();
+      const maxTextW = 104.0;
+      var fs = 9.0;
+      TextPainter build() => TextPainter(
+            text: TextSpan(
+              text: label,
+              style: TextStyle(
+                fontFamily: 'Fredoka',
+                fontSize: fs,
+                letterSpacing: 0.3,
+                color: Colors.white.withValues(alpha: a),
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+            maxLines: 1,
+          )..layout();
+      var tp = build();
+      if (tp.width > maxTextW) {
+        fs = fs * maxTextW / tp.width;
+        tp = build();
+      }
+      final boxW = tp.width + 14;
+      final signX = (cx + deckW / 2 + 8).clamp(8.0, w - boxW - 8);
+      final signY = deckBottom + 8;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(signX, signY, boxW, 20), const Radius.circular(4)),
+        Paint()..color = const Color(0xFF6E4A2C).withValues(alpha: a),
+      );
+      tp.paint(canvas, Offset(signX + 7, signY + (20 - tp.height) / 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BridgePainter old) =>
+      old.progress != progress || old.index != index;
 }
 
 /// The road: one smooth line through all thirty nodes, the climbed part warm,
@@ -997,6 +1387,9 @@ class _NodeArt extends CustomPainter {
 
   /// One small glyph per node, chosen from its world's set and varied by level
   /// so a meadow node never reads the same as a canyon node.
+  /// One icon per level. Twelve pictures, cycling with the level number, so
+  /// every node on the road carries its own mark and a player reads the map by
+  /// its icons instead of by the numbers.
   void _glyph(Canvas canvas, Offset c, double r, int world, double alpha) {
     final fill = Paint()..color = Colors.white.withValues(alpha: alpha);
     final stroke = Paint()
@@ -1005,109 +1398,170 @@ class _NodeArt extends CustomPainter {
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    final kind = (level - 1) % 3;
     final s = r * 0.62;
 
-    if (world == 0) {
-      if (kind == 0) {
-        // A hill with the sun coming up behind it.
-        canvas.drawCircle(c + Offset(s * 0.45, -s * 0.55), s * 0.26, fill);
-        canvas.drawPath(
-          Path()
-            ..moveTo(c.dx - s, c.dy + s * 0.5)
-            ..quadraticBezierTo(c.dx - s * 0.2, c.dy - s * 0.9, c.dx + s, c.dy + s * 0.5)
-            ..close(),
-          fill,
-        );
-      } else if (kind == 1) {
-        // A pipe, the thing he flies through.
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromCenter(center: c + Offset(-s * 0.3, s * 0.1), width: s * 0.55, height: s * 1.5),
-              Radius.circular(s * 0.14)),
-          fill,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromCenter(center: c + Offset(-s * 0.05, -s * 0.55), width: s * 1.1, height: s * 0.42),
-              Radius.circular(s * 0.14)),
-          fill,
-        );
-      } else {
-        // A cloud.
-        canvas.drawCircle(c + Offset(-s * 0.4, s * 0.1), s * 0.4, fill);
-        canvas.drawCircle(c + Offset(s * 0.05, -s * 0.15), s * 0.52, fill);
-        canvas.drawCircle(c + Offset(s * 0.5, s * 0.12), s * 0.36, fill);
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromCenter(center: c + Offset(s * 0.05, s * 0.32), width: s * 1.5, height: s * 0.42),
-              Radius.circular(s * 0.2)),
-          fill,
-        );
-      }
-    } else if (world == 1) {
-      if (kind == 0) {
-        // A mesa: the canyon's rock tower.
-        canvas.drawPath(
-          Path()
-            ..moveTo(c.dx - s * 0.9, c.dy + s * 0.7)
-            ..lineTo(c.dx - s * 0.6, c.dy - s * 0.7)
-            ..lineTo(c.dx + s * 0.6, c.dy - s * 0.7)
-            ..lineTo(c.dx + s * 0.9, c.dy + s * 0.7)
-            ..close(),
-          fill,
-        );
-      } else if (kind == 1) {
-        // Stacked rock slabs.
-        for (var i = 0; i < 3; i++) {
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromCenter(
-                  center: c + Offset((i.isEven ? -1 : 1) * s * 0.22, s * 0.55 - i * s * 0.55),
-                  width: s * (1.5 - i * 0.28),
-                  height: s * 0.42),
-              Radius.circular(s * 0.12),
-            ),
-            fill,
-          );
-        }
-      } else {
-        // A hard sun with rays.
-        canvas.drawCircle(c, s * 0.46, fill);
-        for (var i = 0; i < 6; i++) {
-          final a = i * math.pi / 3;
-          canvas.drawLine(
-            c + Offset(math.cos(a), math.sin(a)) * (s * 0.72),
-            c + Offset(math.cos(a), math.sin(a)) * (s * 1.05),
-            stroke,
-          );
-        }
-      }
-    } else {
-      if (kind == 0) {
-        // A sparkle.
+    switch (level % 12) {
+      case 0: // the egg itself
         final p = Path()
           ..moveTo(c.dx, c.dy - s)
-          ..quadraticBezierTo(c.dx + s * 0.18, c.dy - s * 0.18, c.dx + s, c.dy)
-          ..quadraticBezierTo(c.dx + s * 0.18, c.dy + s * 0.18, c.dx, c.dy + s)
-          ..quadraticBezierTo(c.dx - s * 0.18, c.dy + s * 0.18, c.dx - s, c.dy)
-          ..quadraticBezierTo(c.dx - s * 0.18, c.dy - s * 0.18, c.dx, c.dy - s)
+          ..cubicTo(c.dx + s * 0.95, c.dy - s * 0.1, c.dx + s * 0.72, c.dy + s * 0.95, c.dx, c.dy + s * 0.95)
+          ..cubicTo(c.dx - s * 0.72, c.dy + s * 0.95, c.dx - s * 0.95, c.dy - s * 0.1, c.dx, c.dy - s)
           ..close();
         canvas.drawPath(p, fill);
-      } else if (kind == 1) {
-        // A crescent moon.
-        final outer = Path()..addOval(Rect.fromCircle(center: c, radius: s * 0.9));
-        final inner = Path()..addOval(Rect.fromCircle(center: c + Offset(s * 0.5, -s * 0.25), radius: s * 0.78));
-        canvas.drawPath(Path.combine(PathOperation.difference, outer, inner), fill);
-      } else {
-        // A cloud with a star caught in it.
-        canvas.drawCircle(c + Offset(-s * 0.45, s * 0.25), s * 0.36, fill);
-        canvas.drawCircle(c + Offset(0, s * 0.05), s * 0.46, fill);
-        canvas.drawCircle(c + Offset(s * 0.45, s * 0.28), s * 0.32, fill);
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromCenter(center: c + Offset(0, s * 0.42), width: s * 1.4, height: s * 0.36),
-              Radius.circular(s * 0.18)),
+        break;
+      case 1: // a star
+        final p = Path();
+        for (var i = 0; i < 10; i++) {
+          final a = -math.pi / 2 + i * math.pi / 5;
+          final rr = i.isEven ? s : s * 0.45;
+          final pt = c + Offset(math.cos(a), math.sin(a)) * rr;
+          i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
+        }
+        p.close();
+        canvas.drawPath(p, fill);
+        break;
+      case 2: // a leaf
+        final p = Path()
+          ..moveTo(c.dx - s * 0.8, c.dy + s * 0.8)
+          ..quadraticBezierTo(c.dx - s * 0.2, c.dy - s * 1.1, c.dx + s * 0.9, c.dy - s * 0.7)
+          ..quadraticBezierTo(c.dx + s * 0.3, c.dy + s * 0.9, c.dx - s * 0.8, c.dy + s * 0.8)
+          ..close();
+        canvas.drawPath(p, fill);
+        canvas.drawLine(c + Offset(-s * 0.55, s * 0.6), c + Offset(s * 0.5, -s * 0.4), stroke);
+        break;
+      case 3: // a drop
+        final p = Path()
+          ..moveTo(c.dx, c.dy - s)
+          ..quadraticBezierTo(c.dx + s, c.dy + s * 0.15, c.dx, c.dy + s * 0.95)
+          ..quadraticBezierTo(c.dx - s, c.dy + s * 0.15, c.dx, c.dy - s)
+          ..close();
+        canvas.drawPath(p, fill);
+        break;
+      case 4: // a bolt
+        canvas.drawPath(
+          Path()
+            ..moveTo(c.dx + s * 0.25, c.dy - s)
+            ..lineTo(c.dx - s * 0.55, c.dy + s * 0.15)
+            ..lineTo(c.dx - s * 0.02, c.dy + s * 0.15)
+            ..lineTo(c.dx - s * 0.3, c.dy + s)
+            ..lineTo(c.dx + s * 0.6, c.dy - s * 0.2)
+            ..lineTo(c.dx + s * 0.05, c.dy - s * 0.2)
+            ..close(),
           fill,
         );
-        canvas.drawCircle(c + Offset(0, -s * 0.85), s * 0.2, fill);
-      }
+        break;
+      case 5: // a snowflake
+        for (var i = 0; i < 3; i++) {
+          final a = i * math.pi / 3;
+          final d = Offset(math.cos(a), math.sin(a)) * s;
+          canvas.drawLine(c - d, c + d, stroke);
+        }
+        canvas.drawCircle(c, s * 0.18, fill);
+        break;
+      case 6: // a cactus, arms joined to the trunk
+        final arm = Paint()..color = Colors.white.withValues(alpha: alpha);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromCenter(center: c, width: s * 0.44, height: s * 1.8), Radius.circular(s * 0.22)),
+          arm,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromCenter(center: c + Offset(-s * 0.46, s * 0.34), width: s * 0.6, height: s * 0.26),
+              Radius.circular(s * 0.13)),
+          arm,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromCenter(center: c + Offset(-s * 0.7, s * 0.12), width: s * 0.26, height: s * 0.7),
+              Radius.circular(s * 0.13)),
+          arm,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromCenter(center: c + Offset(s * 0.46, -s * 0.3), width: s * 0.6, height: s * 0.26),
+              Radius.circular(s * 0.13)),
+          arm,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromCenter(center: c + Offset(s * 0.7, -s * 0.05), width: s * 0.26, height: s * 0.56),
+              Radius.circular(s * 0.13)),
+          arm,
+        );
+        break;
+      case 7: // a shell, fanned from its hinge
+        final hinge = c + Offset(0, s * 0.72);
+        final dome = Path()
+          ..moveTo(hinge.dx - s * 0.95, hinge.dy)
+          ..quadraticBezierTo(c.dx - s * 0.95, c.dy - s * 1.05, hinge.dx, hinge.dy - s * 1.5)
+          ..quadraticBezierTo(c.dx + s * 0.95, c.dy - s * 1.05, hinge.dx + s * 0.95, hinge.dy)
+          ..close();
+        canvas.drawPath(dome, fill);
+        final rib = Paint()
+          ..color = Colors.black.withValues(alpha: alpha * 0.45)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4;
+        for (var i = -2; i <= 2; i++) {
+          final a = -math.pi / 2 + i * 0.36;
+          canvas.drawLine(
+            hinge,
+            hinge + Offset(math.cos(a), math.sin(a)) * s * 1.15,
+            rib,
+          );
+        }
+        break;
+      case 8: // a crescent moon
+        final outer = Path()..addOval(Rect.fromCircle(center: c, radius: s * 0.92));
+        final inner = Path()..addOval(Rect.fromCircle(center: c + Offset(s * 0.55, -s * 0.3), radius: s * 0.8));
+        canvas.drawPath(Path.combine(PathOperation.difference, outer, inner), fill);
+        break;
+      case 9: // a cloud
+        canvas.drawCircle(c + Offset(-s * 0.42, s * 0.18), s * 0.38, fill);
+        canvas.drawCircle(c + Offset(s * 0.06, s * 0.02), s * 0.48, fill);
+        canvas.drawCircle(c + Offset(s * 0.5, s * 0.2), s * 0.32, fill);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromCenter(center: c + Offset(0, s * 0.4), width: s * 1.5, height: s * 0.38),
+              Radius.circular(s * 0.19)),
+          fill,
+        );
+        break;
+      case 10: // the obstacle itself: two pipes and the gap between them
+        // Two barrels with a lip at the mouth and a wide gap between them.
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTWH(c.dx - s * 0.26, c.dy - s * 1.3, s * 0.52, s * 0.82),
+              Radius.circular(s * 0.08)),
+          fill,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTWH(c.dx - s * 0.34, c.dy - s * 0.52, s * 0.68, s * 0.16),
+              Radius.circular(s * 0.06)),
+          fill,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTWH(c.dx - s * 0.26, c.dy + s * 0.48, s * 0.52, s * 0.82),
+              Radius.circular(s * 0.08)),
+          fill,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTWH(c.dx - s * 0.34, c.dy + s * 0.36, s * 0.68, s * 0.16),
+              Radius.circular(s * 0.06)),
+          fill,
+        );
+        break;
+      default: // a hill with the sun behind it
+        canvas.drawCircle(c + Offset(s * 0.45, -s * 0.55), s * 0.28, fill);
+        canvas.drawPath(
+          Path()
+            ..moveTo(c.dx - s, c.dy + s * 0.62)
+            ..quadraticBezierTo(c.dx - s * 0.1, c.dy - s * 0.95, c.dx + s, c.dy + s * 0.62)
+            ..close(),
+          fill,
+        );
     }
   }
 
@@ -1215,4 +1669,58 @@ class _MapBirdPainter extends CustomPainter {
   @override
   bool shouldRepaint(_MapBirdPainter old) =>
       old.beat != beat || old.walking != walking || old.facing != facing || old.color != color;
+}
+
+/// Design review only: the season bridge on its own, frozen at [progress], so
+/// both readings of it (scrolled past complete, and built while he walks) can
+/// be photographed side by side before anything is deployed.
+class SeasonBridgePreview extends StatelessWidget {
+  const SeasonBridgePreview({
+    super.key,
+    required this.from,
+    required this.to,
+    this.progress = 1,
+  });
+
+  final Environment from;
+  final Environment to;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: _bridgeHeight,
+        width: double.infinity,
+        child: _Bridge(
+          from: from,
+          to: to,
+          index: 1,
+          crossed: true,
+          progressOverride: progress,
+        ),
+      );
+}
+
+/// Design review only: one row of level icons, so the marks can be looked at
+/// on their own before the whole road is judged.
+class LevelIconPreview extends StatelessWidget {
+  const LevelIconPreview({super.key, this.first = 1, this.count = 12});
+
+  final int first;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (var i = 0; i < count; i++)
+            SizedBox(
+              width: 74,
+              height: 74,
+              child: CustomPaint(
+                painter: _NodeArt(level: first + i, unlocked: true, current: false),
+              ),
+            ),
+        ],
+      );
 }
