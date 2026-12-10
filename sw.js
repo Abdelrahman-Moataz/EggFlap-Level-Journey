@@ -18,7 +18,6 @@ var BUILD = '34798fba16912c65149fb580208bda02';
 var CACHE = 'eggquest-' + BUILD;
 var FILES = [
 "./",
-"./.last_build_id",
 "./assets/AssetManifest.bin",
 "./assets/AssetManifest.bin.json",
 "./assets/FontManifest.json",
@@ -78,9 +77,16 @@ var FILES = [
 ];
 
 self.addEventListener('install', function (event) {
+  // One file at a time, each failure contained. A host that will not serve a
+  // single file in the list (GitHub Pages drops dotfiles, for one) must not
+  // cost the whole cache: addAll is all-or-nothing, and one 404 there leaves
+  // the worker unable to install at all. Anything that fails here is simply
+  // fetched from the network later.
   event.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      return cache.addAll(FILES);
+      return Promise.all(FILES.map(function (file) {
+        return cache.add(file).catch(function () { return null; });
+      }));
     }).then(function () {
       return self.skipWaiting();
     })
