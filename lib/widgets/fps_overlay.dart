@@ -61,7 +61,7 @@ class _FpsOverlayState extends State<FpsOverlay> with SingleTickerProviderStateM
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
-          '${_current.round()} fps  avg ${_avg.round()}  worst ${_worst.round()} ms',
+          '${_current.round()} fps  avg ${_avg > 0 ? (1000 / _avg).toStringAsFixed(1) : '-'} ms  worst ${_worst.round()} ms',
           style: const TextStyle(
             fontFamily: 'monospace',
             fontSize: 10,

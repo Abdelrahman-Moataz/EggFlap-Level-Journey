@@ -120,7 +120,11 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
   }
 
   void _openLevel(int id) {
+    // maintainState: false frees the map while a level is open: the 130 level
+    // widgets, their painters and the chapter backdrops go away instead of
+    // sitting in memory behind the game. The map rebuilds when we come back.
     Navigator.of(context).push(MaterialPageRoute(
+      maintainState: false,
       builder: (_) => GameScreen(state: widget.state, level: LevelConfig.forLevel(id), levelId: id),
     ));
   }
@@ -375,7 +379,9 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
         return Stack(
           children: [
             Positioned.fill(
-              child: CustomPaint(painter: _PlaceBackdrop(env: place, index: _chapter.env)),
+              child: RepaintBoundary(
+                child: CustomPaint(painter: _PlaceBackdrop(env: place, index: _chapter.env)),
+              ),
             ),
             Positioned.fill(
               child: SingleChildScrollView(
@@ -388,7 +394,9 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
                     clipBehavior: Clip.none,
                     children: [
                       Positioned.fill(
-                        child: CustomPaint(painter: _RoadPainter(nodes: nodes, walkedTo: walkedTo)),
+                        child: RepaintBoundary(
+                          child: CustomPaint(painter: _RoadPainter(nodes: nodes, walkedTo: walkedTo)),
+                        ),
                       ),
                       for (var i = 0; i < _chapter.levels; i++)
                         Positioned(
@@ -462,13 +470,17 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
                 child: SizedBox(
                   width: 48,
                   height: 48,
-                  child: CustomPaint(
+                  // The bird beats every frame; its own layer keeps that repaint
+                  // off the backdrop, the road and the icons.
+                  child: RepaintBoundary(
+                    child: CustomPaint(
                     painter: _MapBirdPainter(
                       color: character.color,
                       beat: _idle.value,
                       walking: walking,
                       facing: facing,
                     ),
+                  ),
                   ),
                 ),
               ),

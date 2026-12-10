@@ -37,7 +37,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   Duration _last = Duration.zero;
 
   bool _paused = false;
-  bool _fpsOn = false;
+  // ?fps=1 turns the frame-time readout on. Without it this is one string
+  // comparison when the screen is built and nothing else.
+  bool _fpsOn = Uri.base.queryParameters['fps'] == '1';
   bool _showDead = false;
   bool _showClear = false;
   bool _showReady = !const bool.fromEnvironment('EGG_AUTO_CLEAR');
@@ -204,8 +206,12 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
           onTapDown: (_) => _tap(),
           child: Stack(
             children: [
-              Positioned.fill(child: CustomPaint(painter: GamePainter(game))),
-              _hud(size),
+              Positioned.fill(
+                child: RepaintBoundary(child: CustomPaint(painter: GamePainter(game))),
+              ),
+              // The HUD changes only when the score does: keep it out of the
+              // layer that repaints every frame.
+              RepaintBoundary(child: _hud(size)),
               if (_showReady) _readyOverlay(),
               if (_showDead) _deadOverlay(),
               if (_showClear) _clearOverlay(),
