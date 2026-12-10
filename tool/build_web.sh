@@ -25,7 +25,11 @@ flutter build web --release \
 # build in the same output directory.
 rm -f build/web/flutter_service_worker.js
 
-id=$(md5sum build/web/main.dart.js | cut -d' ' -f1)
+# The build id stamped into the bundle is the label the home screen shows
+# (kBuildLabel in lib/brand.dart) when BUILD_LABEL is set, so the string on
+# screen is the string the cache and version.json carry. Without it the id is
+# the md5 of the bundle.
+id=${BUILD_LABEL:-$(md5sum build/web/main.dart.js | cut -d' ' -f1)}
 
 # Flutter writes its own version.json (app name, version, build number). Keep
 # those fields and add the build id to them rather than replacing the file.

@@ -5,6 +5,12 @@ const String kGameName = 'EggQuest (EggFlap Level Journey)';
 const String kGameShortName = 'EggQuest';
 const String kGameSubtitle = 'EggFlap Level Journey';
 
+/// The build label, visible in the bottom-right corner of the home screen so
+/// the running build can be named without opening dev tools. tool/build_web.sh
+/// writes the same label into version.json, index.html and the service worker,
+/// so the label on screen is the build the cache holds.
+const String kBuildLabel = 'b1210-1246';
+
 /// The portfolio site root, which is where the About sheet points: the game
 /// belongs to the site, not to one page of it.
 const String kPortfolioRootUrl = 'https://abdelrahman-moataz.github.io/Portofolio/';

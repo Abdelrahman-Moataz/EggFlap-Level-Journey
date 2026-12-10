@@ -177,6 +177,20 @@ class HomeScreen extends StatelessWidget {
                 },
               ),
             ),
+            Positioned(
+              right: 8,
+              bottom: 3,
+              child: IgnorePointer(
+                child: Text(
+                  kBuildLabel,
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
+                    fontSize: 9,
+                    color: Colors.white.withValues(alpha: 0.55),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
