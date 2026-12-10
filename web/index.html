@@ -218,16 +218,26 @@
         for (var i = 0; i < win.length; i++) if (win[i][1] > longest) longest = win[i][1];
         window.__eqLT = { count: win.length, longest: longest, src: src };
       }
-      try {
-        new PerformanceObserver(function (list) {
-          var e = list.getEntries();
-          for (var i = 0; i < e.length; i++) win.push([performance.now(), e[i].duration]);
+      // Feature-detect rather than try/catch: Safari accepts observe() for an
+      // entry type it does not support and then never emits anything, which
+      // reads as "no long tasks" when it actually means "not measured".
+      var hasObserver = typeof PerformanceObserver !== 'undefined' &&
+        PerformanceObserver.supportedEntryTypes &&
+        PerformanceObserver.supportedEntryTypes.indexOf('longtask') !== -1;
+      if (hasObserver) {
+        try {
+          new PerformanceObserver(function (list) {
+            var e = list.getEntries();
+            for (var i = 0; i < e.length; i++) win.push([performance.now(), e[i].duration]);
+            publish(1);
+          }).observe({ entryTypes: ['longtask'] });
           publish(1);
-        }).observe({ entryTypes: ['longtask'] });
-        publish(1);
-        return;
-      } catch (err) {}
-      // No longtask support (Safari): measure timer lateness instead.
+          return;
+        } catch (err) {}
+      }
+      // No longtask support (Safari): measure timer lateness instead. A 100 ms
+      // timer that fires 200 ms late is a 200 ms block on the main thread,
+      // whether or not any API reports it.
       var last = performance.now();
       setInterval(function () {
         var now = performance.now();
