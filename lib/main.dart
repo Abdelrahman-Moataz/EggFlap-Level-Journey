@@ -7,6 +7,7 @@ import 'boot_signal.dart';
 import 'brand.dart';
 import 'cloud.dart';
 import 'models.dart';
+import 'perf.dart';
 import 'save_game.dart';
 import 'screens/home_screen.dart';
 import 'screens/game_screen.dart';
@@ -14,6 +15,7 @@ import 'game/sprites.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  Perf.read();
   final save = await SaveGame.load();
   // Only the bird the player is flying has to be on screen at the start. The
   // rest of the set is about a megabyte of PNGs; loading all of it here held

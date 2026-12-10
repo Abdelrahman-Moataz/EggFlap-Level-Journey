@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'engine.dart';
 import 'environments.dart';
+import '../perf.dart';
 import 'sprites.dart';
 
 /// Draws the whole game on a canvas. Everything is drawn in the engine's
@@ -31,9 +32,11 @@ class GamePainter extends CustomPainter {
 
     _sky(canvas, w, h);
     _eggstarSky(canvas, w, h);
-    _sceneryFar(canvas, w, h);
-    _hills(canvas, w, h);
-    _sceneryNear(canvas, w, h);
+    if (Perf.bg) {
+      _sceneryFar(canvas, w, h);
+      _hills(canvas, w, h);
+      _sceneryNear(canvas, w, h);
+    }
     _finishGate(canvas, w, h);
     if (game.finale) _finale(canvas, w, h);
     // The pipes break and fall for about four tenths of a second before they
@@ -57,10 +60,12 @@ class GamePainter extends CustomPainter {
       _miniEgg(canvas, w, h);
     }
     _ground(canvas, w, h);
-    _ambient(canvas, w, h);
-    _particles(canvas);
+    if (Perf.fx) {
+      _ambient(canvas, w, h);
+      _particles(canvas);
+    }
     if (!game.miniBurst) _bird(canvas, w, h);
-    _popups(canvas);
+    if (Perf.fx) _popups(canvas);
 
     // Night world gets a soft vignette so the neon pipes pop.
     if (theme.night) {
@@ -1639,7 +1644,7 @@ class GamePainter extends CustomPainter {
     for (final pipe in game.pipes) {
       _pipeBody(canvas, pipe.x, -1000, game.pipeW, pipe.top + 1000, theme.pipe, theme.pipeDark, theme.pipeLight, h, top: true);
       _pipeBody(canvas, pipe.x, pipe.top + pipe.gap, game.pipeW, h - (pipe.top + pipe.gap), theme.pipe, theme.pipeDark, theme.pipeLight, h, top: false);
-      if (pipe.hasEgg && !pipe.eggTaken) {
+      if (Perf.eggs && pipe.hasEgg && !pipe.eggTaken) {
         final ey = pipe.eggY + math.sin(game.time * 2 + pipe.eggBob) * h * 0.008;
         _egg(canvas, pipe.x + game.pipeW / 2, ey, h * 0.021);
       }

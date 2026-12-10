@@ -9,7 +9,7 @@ const String kGameSubtitle = 'EggFlap Level Journey';
 /// the running build can be named without opening dev tools. tool/build_web.sh
 /// writes the same label into version.json, index.html and the service worker,
 /// so the label on screen is the build the cache holds.
-const String kBuildLabel = 'b1210-1242';
+const String kBuildLabel = 'b1210-1308';
 
 /// The portfolio site root, which is where the About sheet points: the game
 /// belongs to the site, not to one page of it.

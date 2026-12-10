@@ -8,6 +8,7 @@ import '../brand.dart';
 import '../game/engine.dart';
 import '../game/painter.dart';
 import '../models.dart';
+import '../perf.dart';
 import '../save_game.dart';
 import '../widgets/fps_overlay.dart';
 import '../widgets/ui.dart';
@@ -242,6 +243,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   }
 
   Widget _hud(Size size) {
+    if (!Perf.hud) return const SizedBox.shrink();
     final progress = _endless ? 0.0 : (game.passed / widget.level.pipes).clamp(0.0, 1.0);
     return SafeArea(
       child: Padding(
