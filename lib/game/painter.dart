@@ -9,7 +9,7 @@ import 'sprites.dart';
 /// Draws the whole game on a canvas. Everything is drawn in the engine's
 /// logical 400-unit-wide space and scaled to the real screen here.
 class GamePainter extends CustomPainter {
-  GamePainter(this.game);
+  GamePainter(this.game, {Listenable? repaint}) : super(repaint: repaint);
 
   final EggGame game;
 

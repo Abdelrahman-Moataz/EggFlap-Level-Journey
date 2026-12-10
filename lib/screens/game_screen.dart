@@ -41,6 +41,15 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   // ?fps=1 turns the frame-time readout on. Without it this is one string
   // comparison when the screen is built and nothing else.
   bool _fpsOn = Uri.base.queryParameters['fps'] == '1';
+
+  /// ?opt=0 restores the old behaviour, where every tick rebuilt the whole
+  /// screen. With it on, the tick drives the engine and the painter and no
+  /// widget at all unless a number the HUD shows actually changed.
+  final bool _opt = Uri.base.queryParameters['opt'] != '0';
+  final ValueNotifier<int> _frameN = ValueNotifier<int>(0);
+  final ValueNotifier<int> _eggsN = ValueNotifier<int>(0);
+  final ValueNotifier<int> _passedN = ValueNotifier<int>(0);
+  final ValueNotifier<double> _progressN = ValueNotifier<double>(0);
   bool _showDead = false;
   bool _showClear = false;
   bool _showReady = !const bool.fromEnvironment('EGG_AUTO_CLEAR');
@@ -78,6 +87,10 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _frameN.dispose();
+    _eggsN.dispose();
+    _passedN.dispose();
+    _progressN.dispose();
     _ticker.dispose();
     super.dispose();
   }
@@ -99,7 +112,17 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     for (var i = 0; i < steps; i++) {
       game.update(dt);
     }
-    setState(() {});
+    if (_opt) {
+      // ValueNotifier only notifies when the value actually changes, so a
+      // frame with no score change rebuilds nothing and lays out no text.
+      _frameN.value = _frameN.value + 1;
+      _eggsN.value = game.eggs;
+      _passedN.value = game.passed;
+      _progressN.value =
+          _endless ? 0.0 : (game.passed / widget.level.pipes).clamp(0.0, 1.0);
+    } else {
+      setState(() {});
+    }
   }
 
   void _onEvent(String type, Map<String, dynamic> data) {
@@ -220,7 +243,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
           child: Stack(
             children: [
               Positioned.fill(
-                child: RepaintBoundary(child: CustomPaint(painter: GamePainter(game))),
+                child: RepaintBoundary(child: CustomPaint(painter: GamePainter(game, repaint: _opt ? _frameN : null))),
               ),
               // The HUD changes only when the score does: keep it out of the
               // layer that repaints every frame.
@@ -244,7 +267,6 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
 
   Widget _hud(Size size) {
     if (!Perf.hud) return const SizedBox.shrink();
-    final progress = _endless ? 0.0 : (game.passed / widget.level.pipes).clamp(0.0, 1.0);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -263,16 +285,19 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Container(
-                    height: 10,
-                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(999)),
-                    child: FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: progress,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(colors: [Color(0xFFFDE047), Color(0xFFF59E0B)]),
-                          borderRadius: BorderRadius.circular(999),
+                  child: ValueListenableBuilder<double>(
+                    valueListenable: _progressN,
+                    builder: (context, progress, _) => Container(
+                      height: 10,
+                      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(999)),
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: progress,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(colors: [Color(0xFFFDE047), Color(0xFFF59E0B)]),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                         ),
                       ),
                     ),
@@ -287,7 +312,10 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                     children: [
                       const EggIcon(size: 14),
                       const SizedBox(width: 6),
-                      Text('${game.eggs}', style: const TextStyle(fontFamily: 'Fredoka', fontSize: 14, color: Colors.white)),
+                      ValueListenableBuilder<int>(
+                        valueListenable: _eggsN,
+                        builder: (context, eggs, _) => Text('$eggs', style: const TextStyle(fontFamily: 'Fredoka', fontSize: 14, color: Colors.white)),
+                      ),
                     ],
                   ),
                 ),
@@ -295,13 +323,16 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
             ),
             const SizedBox(height: 10),
             Center(
-              child: Text(
-                _endless ? '${game.passed}' : '${game.passed} / ${widget.level.pipes}',
-                style: const TextStyle(
-                  fontFamily: 'Fredoka',
-                  fontSize: 22,
-                  color: Colors.white,
-                  shadows: [Shadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2))],
+              child: ValueListenableBuilder<int>(
+                valueListenable: _passedN,
+                builder: (context, passed, _) => Text(
+                  _endless ? '$passed' : '$passed / ${widget.level.pipes}',
+                  style: const TextStyle(
+                    fontFamily: 'Fredoka',
+                    fontSize: 22,
+                    color: Colors.white,
+                    shadows: [Shadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2))],
+                  ),
                 ),
               ),
             ),
