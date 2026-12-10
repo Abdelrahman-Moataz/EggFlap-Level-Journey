@@ -1,0 +1,72 @@
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
+/// Sound on the web, through one AudioContext for the whole session.
+///
+/// The audioplayers path this replaces stopped and resumed an AudioPlayer on
+/// every game event, and iOS Safari charges a couple of hundred milliseconds
+/// of native work for that - invisible to every timer in the app. Here the
+/// context is created once, the sounds are decoded once, and a game event only
+/// creates a BufferSource, points it at an already-decoded buffer and starts
+/// it. Nothing is ever stopped, resumed or re-fetched after the first gesture.
+const _names = ['flap', 'point', 'egg', 'hit', 'win', 'lose', 'click'];
+
+JSObject? _ctx;
+JSObject? _master;
+final Map<String, JSObject> _buffers = {};
+bool _started = false;
+
+Future<void> sfxInit() async {
+  if (_started) return;
+  _started = true;
+  final ctor = globalContext.getProperty<JSFunction?>('AudioContext'.toJS) ??
+      globalContext.getProperty<JSFunction?>('webkitAudioContext'.toJS);
+  if (ctor == null) return;
+  final ctx = ctor.callAsConstructor<JSObject>();
+  _ctx = ctx;
+  // One gain node for the whole game, so volume lives in one place.
+  _master = ctx.callMethod<JSObject>('createGain'.toJS);
+  _master!.callMethod<JSObject>('connect'.toJS, ctx.getProperty<JSObject>('destination'.toJS));
+  for (final name in _names) {
+    _load(name);
+  }
+}
+
+Future<void> _load(String name) async {
+  final ctx = _ctx;
+  if (ctx == null) return;
+  try {
+    final url = 'assets/sounds/$name.wav';
+    final fetch = globalContext.getProperty<JSFunction?>('fetch'.toJS);
+    if (fetch == null) return;
+    final respFuture = fetch.callAsFunction(globalContext, url.toJS) as JSPromise<JSAny?>;
+    final resp = await respFuture.toDart;
+    final abFuture =
+        (resp as JSObject).callMethod<JSPromise<JSAny?>>('arrayBuffer'.toJS);
+    final ab = await abFuture.toDart;
+    final bufFuture = ctx.callMethod<JSPromise<JSAny?>>('decodeAudioData'.toJS, ab);
+    final buf = await bufFuture.toDart;
+    _buffers[name] = buf as JSObject;
+  } catch (_) {
+    // A missing sound is a silence, never a crash.
+  }
+}
+
+void sfxPlay(String name) {
+  final ctx = _ctx;
+  final master = _master;
+  final buf = _buffers[name];
+  if (ctx == null || master == null || buf == null) return;
+  // A context is suspended until a gesture resumes it. This runs inside the
+  // tap that caused the sound, so it is the gesture; once running the state
+  // read is a JS property and nothing is resumed again.
+  if (ctx.getProperty<JSString?>('state'.toJS)?.toDart != 'running') {
+    ctx.callMethod<JSObject?>('resume'.toJS);
+  }
+  try {
+    final src = ctx.callMethod<JSObject>('createBufferSource'.toJS);
+    src.setProperty('buffer'.toJS, buf);
+    src.callMethod<JSObject>('connect'.toJS, master);
+    src.callMethod<JSObject?>('start'.toJS);
+  } catch (_) {}
+}
