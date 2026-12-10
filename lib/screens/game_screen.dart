@@ -81,11 +81,23 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     super.dispose();
   }
 
+  /// The simulation runs in fixed steps of at most this long. A frame that
+  /// takes 200 ms is twelve of these, not one long jump, so the bird can never
+  /// move from one side of a pipe to the other inside a single collision test.
+  static const double _maxStep = 1 / 120;
+
   void _tick(Duration elapsed) {
-    final dt = (elapsed - _last).inMicroseconds / 1000000.0;
+    final frame = (elapsed - _last).inMicroseconds / 1000000.0;
     _last = elapsed;
     if (_paused) return;
-    game.update(dt.clamp(0.0, 0.1));
+    // A backgrounded tab can hand back a huge elapsed time; the cap keeps a
+    // return from the app switcher from fast-forwarding the whole run.
+    final budget = frame.clamp(0.0, 0.25);
+    final steps = (budget / _maxStep).ceil().clamp(1, 30);
+    final dt = budget / steps;
+    for (var i = 0; i < steps; i++) {
+      game.update(dt);
+    }
     setState(() {});
   }
 
