@@ -1,5 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 
+import 'perf.dart';
+
 /// Tiny sound-effect player. Every sound is a small generated wav in
 /// assets/sounds, so the game needs no network to make noise.
 class Sfx {
@@ -22,7 +24,7 @@ class Sfx {
   }
 
   Future<void> play(String name) async {
-    if (!enabled) return;
+    if (!enabled || !Perf.sfx) return;
     final p = _players[name];
     if (p == null) return;
     try {

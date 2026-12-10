@@ -14,12 +14,26 @@ class Perf {
   /// The egg sprites on the pipes and the egg animation.
   static bool eggs = true;
 
+  /// Sound effects. Off is for measuring, not for playing.
+  static bool sfx = true;
+
+  /// Split the frame into engine step and paint time in the overlay.
+  static bool prof = false;
+
+  /// Milliseconds spent in the engine step on the last frame.
+  static double stepMs = 0;
+
+  /// Milliseconds spent painting the last frame.
+  static double paintMs = 0;
+
   static void read() {
     final q = Uri.base.queryParameters;
     fx = q['fx'] != '0';
     bg = q['bg'] != '0';
     hud = q['hud'] != '0';
     eggs = q['eggs'] != '0';
+    sfx = q['sfx'] != '0';
+    prof = q['prof'] == '1';
   }
 
   /// Short readout for the overlay, so a screenshot says which build shape it

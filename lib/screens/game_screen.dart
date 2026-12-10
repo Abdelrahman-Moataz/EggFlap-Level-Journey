@@ -109,9 +109,11 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     final budget = frame.clamp(0.0, 0.25);
     final steps = (budget / _maxStep).ceil().clamp(1, 30);
     final dt = budget / steps;
+    final sw = Perf.prof ? (Stopwatch()..start()) : null;
     for (var i = 0; i < steps; i++) {
       game.update(dt);
     }
+    if (sw != null) Perf.stepMs = sw.elapsedMicroseconds / 1000.0;
     if (_opt) {
       // ValueNotifier only notifies when the value actually changes, so a
       // frame with no score change rebuilds nothing and lays out no text.

@@ -23,6 +23,8 @@ class _FpsOverlayState extends State<FpsOverlay> with SingleTickerProviderStateM
   /// Every frame in the last ten seconds, for the over-100 ms count.
   final List<double> _window = [];
   double _windowS = 0;
+  double _stepWorst = 0;
+  double _paintWorst = 0;
   double _current = 0;
   double _avg = 0;
   double _worst = 0;
@@ -45,10 +47,18 @@ class _FpsOverlayState extends State<FpsOverlay> with SingleTickerProviderStateM
       _slow.add(ms);
       if (_slow.length > 8) _slow.removeAt(0);
     }
+    if (Perf.prof) {
+      if (Perf.stepMs > _stepWorst) _stepWorst = Perf.stepMs;
+      if (Perf.paintMs > _paintWorst) _paintWorst = Perf.paintMs;
+    }
     _window.add(ms);
     _windowS += ms / 1000.0;
     while (_windowS > 10 && _window.isNotEmpty) {
       _windowS -= _window.removeAt(0) / 1000.0;
+      if (_window.isEmpty) {
+        _stepWorst = 0;
+        _paintWorst = 0;
+      }
     }
     _sinceText += delta;
     if (_sinceText < const Duration(milliseconds: 350)) return;
@@ -79,7 +89,8 @@ class _FpsOverlayState extends State<FpsOverlay> with SingleTickerProviderStateM
         child: Text(
           '${_current.round()} fps  avg ${_avg > 0 ? (1000 / _avg).toStringAsFixed(1) : '-'} ms  worst ${_worst.round()} ms\n'
           '>40: ${_slow.isEmpty ? '-' : _slow.map((e) => e.round()).join(' ')}\n'
-          '>100: ${_window.where((m) => m > 100).length} in 10s  ${Perf.label}',
+          '>100: ${_window.where((m) => m > 100).length} in 10s  ${Perf.label}'
+          '${Perf.prof ? '\nstep ${_stepWorst.toStringAsFixed(1)} ms  paint ${_paintWorst.toStringAsFixed(1)} ms' : ''}',
           style: const TextStyle(
             fontFamily: 'monospace',
             fontSize: 10,

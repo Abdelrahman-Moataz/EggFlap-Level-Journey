@@ -193,6 +193,27 @@
     })();
   </script>
 
+  <!-- Render resolution cap. The engine sizes its backing store from
+       window.devicePixelRatio, and an iPhone reports 3, which is nine times
+       the pixels of a 1x screen and two and a quarter times a 2x one. The
+       canvas is a flat-shaded game, so 2 is plenty: cap there by default and
+       let ?dpr=1.5 or ?dpr=1 go lower while we measure. Layout is untouched,
+       only the number of pixels the canvas is drawn with. -->
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var cap = parseFloat(q.get('dpr') || '2');
+      if (!(cap > 0)) cap = 2;
+      var real = window.devicePixelRatio || 1;
+      var use = Math.min(real, cap);
+      try {
+        Object.defineProperty(window, 'devicePixelRatio', {
+          get: function () { return use; },
+          configurable: true,
+        });
+      } catch (e) {}
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

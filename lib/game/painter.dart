@@ -15,6 +15,7 @@ class GamePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final sw = Perf.prof ? (Stopwatch()..start()) : null;
     final scale = size.width / EggGame.logicalWidth;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
@@ -94,6 +95,7 @@ class GamePainter extends CustomPainter {
     }
 
     canvas.restore();
+    if (sw != null) Perf.paintMs = sw.elapsedMicroseconds / 1000.0;
   }
 
   static final Map<String, Shader> _shaderCache = {};
@@ -1388,22 +1390,25 @@ class GamePainter extends CustomPainter {
   // frames on the web build.
   static final Map<String, ui.Picture> _hillPics = {};
 
+  /// How far a hill layer can slide before its picture wraps. One level moves
+  /// a layer by a few hundred pixels, so this is never reached in a level; the
+  /// picture is recorded once and slid, instead of being recorded again for
+  /// every two pixels of scroll.
+  static const double _hillSpan = 5000;
+
   void _hillLayer(Canvas canvas, double w, double h, Color color, double baseY, double amp, double offsetPx, double freq, double alpha) {
-    final off = (offsetPx % 20000);
-    final bucket = (off / 2).round() * 2.0;
+    final bucket = ((offsetPx % _hillSpan) / 2).round() * 2.0;
     final key = '${color.toARGB32()}-${baseY.round()}-${amp.round()}-$freq-$alpha-'
-        '${w.round()}-${h.round()}-${bucket.round()}';
+        '${w.round()}-${h.round()}';
     var pic = _hillPics[key];
     if (pic == null) {
-      if (_hillPics.length > 120) _hillPics.clear();
       final rec = ui.PictureRecorder();
       final pc = Canvas(rec);
-      final path = Path()..moveTo(-20, h + 20);
-      for (var x = -20.0; x <= w + 20; x += 6) {
-        final xx = x + bucket;
+      final path = Path()..moveTo(-20 - _hillSpan, h + 20);
+      for (var x = -20.0 - _hillSpan; x <= w + 20; x += 6) {
         final y = baseY +
-            math.sin(xx * 0.010 * freq) * amp +
-            math.sin(xx * 0.027 * freq) * amp * 0.45;
+            math.sin(x * 0.010 * freq) * amp +
+            math.sin(x * 0.027 * freq) * amp * 0.45;
         path.lineTo(x, y);
       }
       path
@@ -1413,7 +1418,10 @@ class GamePainter extends CustomPainter {
       pic = rec.endRecording();
       _hillPics[key] = pic;
     }
+    canvas.save();
+    canvas.translate(-bucket, 0);
     canvas.drawPicture(pic);
+    canvas.restore();
   }
 
 
@@ -1777,21 +1785,25 @@ class GamePainter extends CustomPainter {
         );
       }
     }
+    // The stripes repeat every 24 px, so one picture of them is enough: the
+    // scroll slides it instead of asking for a new picture per offset.
     final offset = (game.scrollPx % 24).roundToDouble();
-    final key = '${theme.ground.toARGB32()}-${w.round()}-${h.round()}-${offset.round()}';
+    final key = '${theme.ground.toARGB32()}-${w.round()}-${h.round()}';
     var pic = _groundPics[key];
     if (pic == null) {
-      if (_groundPics.length > 60) _groundPics.clear();
       final rec = ui.PictureRecorder();
       final pc = Canvas(rec);
       final stripe = Paint()..color = Colors.white.withValues(alpha: 0.18);
-      for (var x = -24.0; x < w + 24; x += 24) {
-        pc.drawRect(Rect.fromLTWH(x - offset, h - groundH, 12, groundH), stripe);
+      for (var x = -24.0; x < w + 48; x += 24) {
+        pc.drawRect(Rect.fromLTWH(x, h - groundH, 12, groundH), stripe);
       }
       pic = rec.endRecording();
       _groundPics[key] = pic;
     }
+    canvas.save();
+    canvas.translate(-offset, 0);
     canvas.drawPicture(pic);
+    canvas.restore();
   }
 
   // static: a new GamePainter is built on every rebuild, so instance fields
