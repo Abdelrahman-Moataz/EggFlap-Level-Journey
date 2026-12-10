@@ -53,4 +53,33 @@ html = html.replace('__BUILD_ID__', build_id)
 open(path, 'w', encoding='utf-8').write(html)
 PY
 
+# The service worker: this build's file list, stamped with the build id. Only
+# what the app actually loads is precached. The wasm renderer variants, the
+# source maps and the licence text are not.
+python3 - "$id" <<'PYSW'
+import json, os, sys
+build_id = sys.argv[1]
+root = 'build/web'
+files = ['./']
+skip = {
+    'sw.js', 'flutter_service_worker.js', 'version.json', 'NOTICES',
+    'flutter.js.map', 'canvaskit/canvaskit.js.symbols', 'index.html',
+}
+for dirpath, dirnames, filenames in os.walk(root):
+    for name in sorted(filenames):
+        rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, '/')
+        if rel in skip:
+            continue
+        # The engine loads CanvasKit from Flutter's CDN, not from this
+        # directory, so none of it is worth precaching.
+        if rel.startswith('canvaskit/'):
+            continue
+        files.append('./' + rel)
+template = open('web/sw.js', encoding='utf-8').read()
+out = template.replace('__BUILD_ID__', build_id).replace(
+    '__PRECACHE__', json.dumps(sorted(files), indent=0))
+open(os.path.join(root, 'sw.js'), 'w', encoding='utf-8').write(out)
+print('sw.js: %d files precached' % len(files))
+PYSW
+
 echo "stamped build $id"
