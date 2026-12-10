@@ -17,6 +17,10 @@ class Perf {
   /// Sound effects. Off is for measuring, not for playing.
   static bool sfx = true;
 
+  /// Draw anything at all. ?draw=0 leaves the level running and painting
+  /// nothing, so a frame can be timed with no drawing in it.
+  static bool draw = true;
+
   /// Count the canvas operations of each frame and print the tally on the
   /// overlay, and draw the ground band from a bitmap instead of re-drawing its
   /// stripes and pebbles every frame. Off by default.
@@ -45,6 +49,7 @@ class Perf {
     hud = q['hud'] != '0';
     eggs = q['eggs'] != '0';
     sfx = q['sfx'] != '0';
+    draw = q['draw'] != '0';
     opt2 = q['opt2'] == '1';
     prof = int.tryParse(q['prof'] ?? '') ?? 0;
   }

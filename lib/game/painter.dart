@@ -16,6 +16,9 @@ class GamePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // ?draw=0: paint nothing at all, but keep the level running. It separates
+    // the cost of drawing from the cost of having a frame at all.
+    if (!Perf.draw) return;
     if (Perf.opt2) {
       DrawStats.reset();
       canvas = CountingCanvas(canvas);
@@ -750,20 +753,20 @@ class GamePainter extends CustomPainter {
   void _mountainRange(Canvas canvas, double w, double h) {
     final env = game.theme;
     final off = game.scrollPx * 0.012;
-    final bucket = (off / 3).round() * 3.0;
-    final key = 'range-${w.round()}-${h.round()}-${bucket.round()}-${game.level.id}';
+    final bucket = off % _propSpan;
+    final key = 'range-${w.round()}-${h.round()}-${game.level.id}';
     var pic = _propPics[key];
     if (pic == null) {
-      if (_propPics.length > 90) _propPics.clear();
       final rec = ui.PictureRecorder();
       final pc = Canvas(rec);
       final baseY = h * 0.62;
       final body = Paint()..color = env.hillDark.withValues(alpha: 0.55);
       final cap = Paint()..color = Colors.white.withValues(alpha: 0.75);
       final span = w * 0.34;
-      for (var i = -1; i < (w / span).ceil() + 2; i++) {
+      final n = ((_propSpan + w) / span).ceil() + 2;
+      for (var i = 0; i < n; i++) {
         final r1 = _seed(i * 19 + 3 + game.level.id * 5);
-        final cx = i * span - bucket + r1 * span * 0.4;
+        final cx = i * span + r1 * span * 0.4;
         final peak = baseY - h * (0.16 + r1 * 0.12);
         final half = span * (0.42 + r1 * 0.2);
         final path = Path()
@@ -784,7 +787,10 @@ class GamePainter extends CustomPainter {
       pic = rec.endRecording();
       _propPics[key] = pic;
     }
+    canvas.save();
+    canvas.translate(-bucket, 0);
     canvas.drawPicture(pic);
+    canvas.restore();
   }
 
   /// Underwater: a bright surface band at the top and slow shafts of light.
@@ -832,25 +838,27 @@ class GamePainter extends CustomPainter {
     final alpha = far ? 0.55 : 0.95;
     final spacing = far ? 205.0 : 148.0;
     final off = game.scrollPx * parallax;
-    final bucket = (off / 2).round() * 2.0;
-    final key = 'prop-${env.scenery.name}-$far-${w.round()}-${h.round()}-${bucket.round()}-${game.level.id}';
+    final bucket = off % _propSpan;
+    final key = 'prop-${env.scenery.name}-$far-${w.round()}-${h.round()}-${game.level.id}';
     var pic = _propPics[key];
     if (pic == null) {
-      if (_propPics.length > 90) _propPics.clear();
       final rec = ui.PictureRecorder();
       final pc = Canvas(rec);
-      final n = (w / spacing).ceil() + 3;
+      final n = ((_propSpan + w) / spacing).ceil() + 3;
       for (var i = 0; i < n; i++) {
         final r1 = _seed(i * 7 + (far ? 31 : 71) + game.level.id * 13);
         final r2 = _seed(i * 11 + (far ? 53 : 97) + game.level.id * 13);
-        final x = i * spacing - bucket - spacing + r1 * spacing * 0.45;
+        final x = i * spacing + r1 * spacing * 0.45;
         final s = scale * (0.80 + r2 * 0.45);
         _prop(pc, env, x, baseY - (far ? h * 0.018 * r2 : 0), h, s, alpha);
       }
       pic = rec.endRecording();
       _propPics[key] = pic;
     }
+    canvas.save();
+    canvas.translate(-bucket, 0);
     canvas.drawPicture(pic);
+    canvas.restore();
   }
 
   /// One prop, drawn standing on (x, baseY).
@@ -1401,6 +1409,11 @@ class GamePainter extends CustomPainter {
   /// every two pixels of scroll.
   static const double _hillSpan = 5000;
 
+  /// The same idea for the prop layers and the mountain range: record the
+  /// whole strip once and slide it, instead of recording a fresh picture every
+  /// two pixels of scroll and throwing the set away at ninety entries.
+  static const double _propSpan = 2000;
+
   void _hillLayer(Canvas canvas, double w, double h, Color color, double baseY, double amp, double offsetPx, double freq, double alpha) {
     final bucket = ((offsetPx % _hillSpan) / 2).round() * 2.0;
     final key = '${color.toARGB32()}-${baseY.round()}-${amp.round()}-$freq-$alpha-'
@@ -1409,15 +1422,15 @@ class GamePainter extends CustomPainter {
     if (pic == null) {
       final rec = ui.PictureRecorder();
       final pc = Canvas(rec);
-      final path = Path()..moveTo(-20 - _hillSpan, h + 20);
-      for (var x = -20.0 - _hillSpan; x <= w + 20; x += 6) {
+      final path = Path()..moveTo(-20, h + 20);
+      for (var x = -20.0; x <= w + _hillSpan + 20; x += 6) {
         final y = baseY +
             math.sin(x * 0.010 * freq) * amp +
             math.sin(x * 0.027 * freq) * amp * 0.45;
         path.lineTo(x, y);
       }
       path
-        ..lineTo(w + 20, h + 20)
+        ..lineTo(w + _hillSpan + 20, h + 20)
         ..close();
       pc.drawPath(path, Paint()..color = color.withValues(alpha: alpha));
       pic = rec.endRecording();
