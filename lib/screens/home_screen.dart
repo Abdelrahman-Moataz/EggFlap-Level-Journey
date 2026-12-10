@@ -182,11 +182,11 @@ class HomeScreen extends StatelessWidget {
               bottom: 3,
               child: IgnorePointer(
                 child: Text(
-                  kBuildLabel,
-                  style: TextStyle(
+                  'build $kBuildLabel',
+                  style: const TextStyle(
                     fontFamily: 'Fredoka',
-                    fontSize: 9,
-                    color: Colors.white.withValues(alpha: 0.55),
+                    fontSize: 11,
+                    color: Colors.white,
                   ),
                 ),
               ),
