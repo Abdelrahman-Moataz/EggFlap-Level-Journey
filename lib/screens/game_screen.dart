@@ -82,11 +82,25 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       });
     }
     _ticker = createTicker(_tick)..start();
+    if (Perf.prof >= 2) SchedulerBinding.instance.addTimingsCallback(_onTimings);
     Sfx.instance.init();
+  }
+
+  /// What the framework itself reports for each frame: how long it spent
+  /// building widgets and how long the raster thread took. The step and paint
+  /// stopwatches only see this app's own work; these two see the rest of the
+  /// frame, so a gap between them and the observed frame time is time spent
+  /// outside the framework.
+  void _onTimings(List<FrameTiming> timings) {
+    if (timings.isEmpty) return;
+    final t = timings.last;
+    Perf.buildMs = t.buildDuration.inMicroseconds / 1000.0;
+    Perf.rasterMs = t.rasterDuration.inMicroseconds / 1000.0;
   }
 
   @override
   void dispose() {
+    if (Perf.prof >= 2) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     _frameN.dispose();
     _eggsN.dispose();
     _passedN.dispose();
@@ -109,7 +123,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     final budget = frame.clamp(0.0, 0.25);
     final steps = (budget / _maxStep).ceil().clamp(1, 30);
     final dt = budget / steps;
-    final sw = Perf.prof ? (Stopwatch()..start()) : null;
+    final sw = Perf.prof > 0 ? (Stopwatch()..start()) : null;
     for (var i = 0; i < steps; i++) {
       game.update(dt);
     }

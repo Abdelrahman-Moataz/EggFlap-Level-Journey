@@ -17,14 +17,26 @@ class Perf {
   /// Sound effects. Off is for measuring, not for playing.
   static bool sfx = true;
 
-  /// Split the frame into engine step and paint time in the overlay.
-  static bool prof = false;
+  /// Count the canvas operations of each frame and print the tally on the
+  /// overlay, and draw the ground band from a bitmap instead of re-drawing its
+  /// stripes and pebbles every frame. Off by default.
+  static bool opt2 = false;
+
+  /// Profiling level for the overlay: 0 off, 1 splits the frame into engine
+  /// step and paint time, 2 also prints the framework's own build and raster
+  /// durations and the browser's count of long main-thread tasks.
+  static int prof = 0;
 
   /// Milliseconds spent in the engine step on the last frame.
   static double stepMs = 0;
 
   /// Milliseconds spent painting the last frame.
   static double paintMs = 0;
+
+  /// What the framework says the last frame spent building widgets and
+  /// rasterising it. Only filled in at profiling level 2.
+  static double buildMs = 0;
+  static double rasterMs = 0;
 
   static void read() {
     final q = Uri.base.queryParameters;
@@ -33,7 +45,8 @@ class Perf {
     hud = q['hud'] != '0';
     eggs = q['eggs'] != '0';
     sfx = q['sfx'] != '0';
-    prof = q['prof'] == '1';
+    opt2 = q['opt2'] == '1';
+    prof = int.tryParse(q['prof'] ?? '') ?? 0;
   }
 
   /// Short readout for the overlay, so a screenshot says which build shape it

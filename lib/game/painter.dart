@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'draw_count.dart';
 import 'engine.dart';
 import 'environments.dart';
 import '../perf.dart';
@@ -15,7 +16,11 @@ class GamePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sw = Perf.prof ? (Stopwatch()..start()) : null;
+    if (Perf.opt2) {
+      DrawStats.reset();
+      canvas = CountingCanvas(canvas);
+    }
+    final sw = Perf.prof > 0 ? (Stopwatch()..start()) : null;
     final scale = size.width / EggGame.logicalWidth;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
@@ -1731,7 +1736,51 @@ class GamePainter extends CustomPainter {
 
   static final Map<String, ui.Picture> _groundPics = {};
 
+  /// Bitmaps made from recorded scenery, for ?opt2=1. A Picture replay still
+  /// walks every operation it recorded; a bitmap is one textured quad.
+  static final Map<String, ui.Image> _bandImgs = {};
+
+  static double get _dpr =>
+      ui.PlatformDispatcher.instance.implicitView?.devicePixelRatio ?? 1.0;
+
+  /// Record [draw] once at device resolution and keep it as an image, then
+  /// blit it into [dst]. Only used behind ?opt2=1.
+  void _blitBand(Canvas canvas, String key, Rect dst, void Function(Canvas) draw) {
+    var img = _bandImgs[key];
+    if (img == null) {
+      if (_bandImgs.length > 40) _bandImgs.clear();
+      final dpr = _dpr;
+      final rec = ui.PictureRecorder();
+      final pc = Canvas(rec);
+      pc.scale(dpr);
+      pc.translate(-dst.left, -dst.top);
+      draw(pc);
+      img = rec
+          .endRecording()
+          .toImageSync((dst.width * dpr).round(), (dst.height * dpr).round());
+      _bandImgs[key] = img;
+    }
+    canvas.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      dst,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+  }
+
   void _ground(Canvas canvas, double w, double h) {
+    if (!Perf.opt2) return _groundDraw(canvas, w, h);
+    final groundH = h * 0.055;
+    final offset = (game.scrollPx % 24).round();
+    _blitBand(
+      canvas,
+      'gnd-${game.level.id}-$offset-${w.round()}-${h.round()}',
+      Rect.fromLTWH(0, h - groundH, w, groundH),
+      (c) => _groundDraw(c, w, h),
+    );
+  }
+
+  void _groundDraw(Canvas canvas, double w, double h) {
     final theme = game.theme;
     final groundH = h * 0.055;
     canvas.drawRect(Rect.fromLTWH(0, h - groundH, w, groundH), Paint()..color = theme.ground);
