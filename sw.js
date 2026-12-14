@@ -14,7 +14,7 @@
  * The build id and the file list are stamped in by tool/build_web.sh.
  */
 
-var BUILD = 'b1214-1620';
+var BUILD = 'b1214-2358';
 var CACHE = 'eggquest-' + BUILD;
 var FILES = [
 "./",
@@ -23,6 +23,18 @@ var FILES = [
 "./assets/FontManifest.json",
 "./assets/NOTICES",
 "./assets/assets/birds/anim/bird_1.webp",
+"./assets/assets/birds/anim/bird_10.webp",
+"./assets/assets/birds/anim/bird_10_still.webp",
+"./assets/assets/birds/anim/bird_11.webp",
+"./assets/assets/birds/anim/bird_11_still.webp",
+"./assets/assets/birds/anim/bird_12.webp",
+"./assets/assets/birds/anim/bird_12_still.webp",
+"./assets/assets/birds/anim/bird_13.webp",
+"./assets/assets/birds/anim/bird_13_still.webp",
+"./assets/assets/birds/anim/bird_14.webp",
+"./assets/assets/birds/anim/bird_14_still.webp",
+"./assets/assets/birds/anim/bird_15.webp",
+"./assets/assets/birds/anim/bird_15_still.webp",
 "./assets/assets/birds/anim/bird_1_still.webp",
 "./assets/assets/birds/anim/bird_2.webp",
 "./assets/assets/birds/anim/bird_2_still.webp",
@@ -38,6 +50,8 @@ var FILES = [
 "./assets/assets/birds/anim/bird_7_still.webp",
 "./assets/assets/birds/anim/bird_8.webp",
 "./assets/assets/birds/anim/bird_8_still.webp",
+"./assets/assets/birds/anim/bird_9.webp",
+"./assets/assets/birds/anim/bird_9_still.webp",
 "./assets/assets/fonts/Fredoka.ttf",
 "./assets/assets/sounds/click.wav",
 "./assets/assets/sounds/egg.wav",
