@@ -48664,7 +48664,7 @@ this.cs()
 this.fL()}}
 A.tQ.prototype={
 J(a){var s=null,r=this.c.a.e,q=t.p
-return A.nw(B.bW,A.lH(!0,A.cg(A.b([new A.bV(B.LY,A.bW(A.b([A.a8H(s,B.lq,s,s,new A.a6Z(a),s,s,s),B.a5i],q),B.y,B.r,B.A),s),new A.bV(B.Mj,A.aw("Play here, earn eggs, spend them on birds in the shop.",s,s,s,A.bA(s,s,B.h.A(0.8),s,s,s,s,s,s,s,s,12,s,s,s,s,s,!0,s,s,s,s,s,s,s,s),s,s),s),A.cx(A.a9S(A.b([A.aIi("A top-down racer. Three lanes, traffic and a tank that drains.",B.NH,new A.a7_(this,a),"1 egg per 100 m, +20 for a full kilometre",r,B.dV,"Night Run",70),B.eu,A.aIi("Eight by eight. Drop shapes, clear lines, keep the board alive.",B.NK,new A.a70(this,a),"1 egg per line, +15 for ten lines",r,B.og,"Block Puzzle",100)],q),B.Me),1)],q),B.av,B.r,B.A),!0))}}
+return A.nw(B.bW,A.lH(!0,A.cg(A.b([new A.bV(B.LY,A.bW(A.b([A.a8H(s,B.lq,s,s,new A.a6Z(a),s,s,s),B.a5i],q),B.y,B.r,B.A),s),new A.bV(B.Mj,A.aw("Play here, earn eggs, spend them on birds in the shop.",s,s,s,A.bA(s,s,B.h.A(0.8),s,s,s,s,s,s,s,s,12,s,s,s,s,s,!0,s,s,s,s,s,s,s,s),s,s),s),A.cx(A.a9S(A.b([A.aIi("A top-down racer. Three lanes, traffic and a tank that drains.",B.NH,new A.a7_(this,a),"1 egg per 100 m, +20 for a full kilometre",r,B.dV,"Night Run",1),B.eu,A.aIi("Eight by eight. Drop shapes, clear lines, keep the board alive.",B.NK,new A.a70(this,a),"1 egg per line, +15 for ten lines",r,B.og,"Block Puzzle",1)],q),B.Me),1)],q),B.av,B.r,B.A),!0))}}
 A.a6Z.prototype={
 $0(){return A.cL(this.a,!1).cF()},
 $S:0}
@@ -48698,7 +48698,7 @@ A.cL(a,!1).e1(A.ij(new A.a8i(this),!0,null,t.z))},
 akD(a){$.ce().cq("click")
 A.cL(a,!1).e1(A.ij(new A.a8j(this),!0,null,t.z))},
 J(a){var s=null
-return A.nw(s,A.kZ(A.ha(B.bR,A.b([A.nl(s,new A.ez(!0,A.b2(s,s,B.o,s,s,new A.aY(s,s,s,s,s,new A.dt(B.O,0.75,B.N,s,0,A.b([B.h.A(0.3),B.h.A(0)],t.O),s,s),B.E),s,420,s,s,s,s,s),s),s,s,-80,-80,-120,s),A.lH(!0,A.hm(this.c,new A.a8u(this),s),!0),A.nl(3,new A.ez(!0,A.aw("build b1214-2358",s,s,s,B.a1D,s,s),s),s,s,s,8,s,s)],t.p),B.a9,B.bq),B.h9,B.c7))}}
+return A.nw(s,A.kZ(A.ha(B.bR,A.b([A.nl(s,new A.ez(!0,A.b2(s,s,B.o,s,s,new A.aY(s,s,s,s,s,new A.dt(B.O,0.75,B.N,s,0,A.b([B.h.A(0.3),B.h.A(0)],t.O),s,s),B.E),s,420,s,s,s,s,s),s),s,s,-80,-80,-120,s),A.lH(!0,A.hm(this.c,new A.a8u(this),s),!0),A.nl(3,new A.ez(!0,A.aw("build b1214-0015-prev",s,s,s,B.a1D,s,s),s),s,s,s,8,s,s)],t.p),B.a9,B.bq),B.h9,B.c7))}}
 A.a8i.prototype={
 $1(a){return new A.py(this.a.c,null)},
 $S:370}
