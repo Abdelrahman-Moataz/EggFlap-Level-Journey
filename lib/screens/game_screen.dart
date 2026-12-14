@@ -264,6 +264,20 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
               // The HUD changes only when the score does: keep it out of the
               // layer that repaints every frame.
               RepaintBoundary(child: _hud(size)),
+              // The pipe skip sits at the bottom of the screen, over the ground
+              // strip, where a thumb already is. At the top it was out of sight
+              // and out of reach while the other thumb is flapping.
+              if (Perf.hud)
+                Positioned(
+                  right: 12,
+                  bottom: 12 + MediaQuery.of(context).padding.bottom,
+                  child: _SkipButton(
+                    free: widget.state.save.freeSkips,
+                    eggs: widget.state.save.eggs,
+                    enabled: game.canSkipNow,
+                    onTap: _skip,
+                  ),
+                ),
               if (_showReady) _readyOverlay(),
               if (_showDead) _deadOverlay(),
               if (_showClear) _clearOverlay(),
@@ -292,13 +306,6 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
             Row(
               children: [
                 _HudButton(icon: Icons.pause_rounded, onTap: () => setState(() => _paused = true)),
-                const SizedBox(width: 8),
-                _SkipButton(
-                  free: widget.state.save.freeSkips,
-                  eggs: widget.state.save.eggs,
-                  enabled: game.canSkipNow,
-                  onTap: _skip,
-                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: ValueListenableBuilder<double>(
@@ -620,9 +627,10 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   }
 }
 
-/// The pipe skip, next to pause. It shows how many free skips are in hand, and
-/// switches to the egg price once they run out, so the cost is visible before
-/// the press rather than after it.
+/// The pipe skip, in the bottom right corner. It is named on the button and
+/// carries a light outline, because it has to be found by someone who has never
+/// pressed it: it shows how many free skips are in hand and switches to the egg
+/// price once they run out, so the cost is visible before the press.
 class _SkipButton extends StatelessWidget {
   const _SkipButton({
     required this.free,
@@ -644,17 +652,29 @@ class _SkipButton extends StatelessWidget {
     return GestureDetector(
       onTap: live ? onTap : null,
       child: Container(
-        height: 38,
-        padding: const EdgeInsets.symmetric(horizontal: 9),
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: live ? 0.35 : 0.16),
-          borderRadius: BorderRadius.circular(12),
+          color: Colors.black.withValues(alpha: live ? 0.42 : 0.20),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white.withValues(alpha: live ? 0.55 : 0.20), width: 1.5),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.skip_next_rounded, color: ink, size: 18),
-            const SizedBox(width: 3),
+            Icon(Icons.skip_next_rounded, color: ink, size: 22),
+            const SizedBox(width: 5),
+            Text(
+              'SKIP',
+              style: TextStyle(
+                fontFamily: 'Fredoka',
+                fontSize: 13,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w700,
+                color: ink,
+              ),
+            ),
+            const SizedBox(width: 8),
             if (freeLeft)
               Text('x$free', style: TextStyle(fontFamily: 'Fredoka', fontSize: 12, color: ink))
             else ...[
