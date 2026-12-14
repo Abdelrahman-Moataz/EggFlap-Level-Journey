@@ -226,6 +226,46 @@ def build(bid, frames, cell, palette, scale, crest, out_dir):
     return atlas, cols, cell, frames
 
 
+# The ladder: one body colour, one shade, one accent, growing from a small
+# goofy bird to a big fiery one. Sizes match CharacterData.scale in models.dart.
+SLOTS = {
+    'bird_1': dict(body=(154, 215, 245), shade=(112, 176, 212), light=(206, 238, 255),
+                   beak=(246, 158, 34), beak_low=(198, 108, 20), flame=(240, 250, 255),
+                   flame_hot=(255, 255, 255), frames=6, scale=0.78, crest=False, eye=1.06),
+    'bird_2': dict(body=(143, 227, 176), shade=(96, 186, 134), light=(205, 248, 222),
+                   beak=(246, 158, 34), beak_low=(198, 108, 20), flame=(245, 255, 248),
+                   flame_hot=(255, 255, 255), frames=8, scale=0.84, crest=False, eye=1.04),
+    'bird_3': dict(body=(255, 209, 102), shade=(214, 163, 54), light=(255, 238, 180),
+                   beak=(246, 158, 34), beak_low=(198, 108, 20), flame=(255, 246, 224),
+                   flame_hot=(255, 255, 255), frames=8, scale=0.90, crest=False, eye=1.02),
+    'bird_4': dict(body=(255, 159, 67), shade=(212, 116, 38), light=(255, 208, 150),
+                   beak=(246, 158, 34), beak_low=(198, 108, 20), flame=(255, 244, 230),
+                   flame_hot=(255, 255, 255), frames=10, scale=0.96, crest=False, eye=1.0),
+    'bird_5': dict(body=(255, 122, 92), shade=(208, 84, 62), light=(255, 186, 166),
+                   beak=(246, 158, 34), beak_low=(198, 108, 20), flame=(255, 240, 235),
+                   flame_hot=(255, 255, 255), frames=10, scale=1.02, crest=False, eye=0.98),
+    'bird_6': dict(body=(232, 85, 109), shade=(186, 54, 78), light=(250, 160, 178),
+                   beak=(246, 158, 34), beak_low=(198, 108, 20), flame=(255, 238, 242),
+                   flame_hot=(255, 255, 255), frames=12, scale=1.08, crest=True, eye=0.96),
+    'bird_7': dict(body=(214, 58, 47), shade=(163, 32, 26), light=(240, 122, 104),
+                   beak=(246, 158, 34), beak_low=(198, 108, 20), flame=(255, 176, 32),
+                   flame_hot=(255, 224, 120), frames=12, scale=1.14, crest=True, eye=0.94),
+    'bird_8': dict(body=(176, 24, 24), shade=(126, 16, 18), light=(224, 76, 60),
+                   beak=(246, 158, 34), beak_low=(198, 108, 20), flame=(255, 176, 32),
+                   flame_hot=(255, 224, 120), frames=8, scale=1.22, crest=True, eye=0.92),
+}
+
+
+def make_slot(bid, out):
+    cfg = dict(cfg=SLOTS[bid])
+    spec = cfg['cfg']
+    palette = dict(EMBER)
+    for k in ('body', 'shade', 'light', 'beak', 'beak_low', 'flame', 'flame_hot'):
+        palette[k] = spec[k]
+    return build(bid, spec['frames'], 192, palette, 1.28 * spec['eye'],
+                 spec['crest'], out)
+
+
 if __name__ == '__main__':
     bid = sys.argv[1] if len(sys.argv) > 1 else 'bird_8'
     frames = int(sys.argv[2]) if len(sys.argv) > 2 else 16

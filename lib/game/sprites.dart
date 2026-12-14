@@ -37,10 +37,10 @@ class BirdSprites {
   /// sheets by tools/birds (see the README).
   static const Map<String, List<int>> _cycles = {
     'bird_1': [6, 3, 192],
-    'bird_2': [8, 4, 192],
-    'bird_3': [8, 4, 192],
-    'bird_4': [10, 5, 192],
-    'bird_5': [10, 5, 192],
+    'bird_2': [8, 3, 192],
+    'bird_3': [8, 3, 192],
+    'bird_4': [10, 4, 192],
+    'bird_5': [10, 4, 192],
     'bird_6': [12, 4, 192],
     'bird_7': [12, 4, 192],
     'bird_8': [8, 3, 192],
