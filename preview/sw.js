@@ -14,9 +14,51 @@
  * The build id and the file list are stamped in by tool/build_web.sh.
  */
 
-var BUILD = '__BUILD_ID__';
+var BUILD = 'b1214-1450';
 var CACHE = 'eggquest-' + BUILD;
-var FILES = __PRECACHE__;
+var FILES = [
+"./",
+"./assets/AssetManifest.bin",
+"./assets/AssetManifest.bin.json",
+"./assets/FontManifest.json",
+"./assets/NOTICES",
+"./assets/assets/birds/anim/bird_1.webp",
+"./assets/assets/birds/anim/bird_1_still.webp",
+"./assets/assets/birds/anim/bird_2.webp",
+"./assets/assets/birds/anim/bird_2_still.webp",
+"./assets/assets/birds/anim/bird_3.webp",
+"./assets/assets/birds/anim/bird_3_still.webp",
+"./assets/assets/birds/anim/bird_4.webp",
+"./assets/assets/birds/anim/bird_4_still.webp",
+"./assets/assets/birds/anim/bird_5.webp",
+"./assets/assets/birds/anim/bird_5_still.webp",
+"./assets/assets/birds/anim/bird_6.webp",
+"./assets/assets/birds/anim/bird_6_still.webp",
+"./assets/assets/birds/anim/bird_7.webp",
+"./assets/assets/birds/anim/bird_7_still.webp",
+"./assets/assets/birds/anim/bird_8.webp",
+"./assets/assets/birds/anim/bird_8_still.webp",
+"./assets/assets/fonts/Fredoka.ttf",
+"./assets/assets/sounds/click.wav",
+"./assets/assets/sounds/egg.wav",
+"./assets/assets/sounds/flap.wav",
+"./assets/assets/sounds/hit.wav",
+"./assets/assets/sounds/lose.wav",
+"./assets/assets/sounds/point.wav",
+"./assets/assets/sounds/win.wav",
+"./assets/fonts/MaterialIcons-Regular.otf",
+"./assets/shaders/ink_sparkle.frag",
+"./assets/shaders/stretch_effect.frag",
+"./favicon.png",
+"./flutter.js",
+"./flutter_bootstrap.js",
+"./icons/Icon-192.png",
+"./icons/Icon-512.png",
+"./icons/Icon-maskable-192.png",
+"./icons/Icon-maskable-512.png",
+"./main.dart.js",
+"./manifest.json"
+];
 
 self.addEventListener('install', function (event) {
   // One file at a time, each failure contained. A host that will not serve a
