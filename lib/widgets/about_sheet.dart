@@ -92,10 +92,30 @@ class _AboutSheet extends StatelessWidget {
                 icon: Icons.auto_awesome_rounded,
                 onTap: () => _open(kLookersHubSiteUrl),
               ),
+              _CreditRow(
+                label: 'Bird sprites by Bevouliin',
+                detail: 'bevouliin.com',
+                icon: Icons.brush_rounded,
+                onTap: () => _open(kBevouliinUrl),
+              ),
+              _CreditRow(
+                label: 'Free bird packs on OpenGameArt',
+                detail: 'CC0 / OGA-BY 3.0',
+                icon: Icons.public_rounded,
+                onTap: () => _open(kBirdArtUrl),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
                 child: Text(
                   'Plays in the browser and on Android, built with Flutter.',
+                  style: TextStyle(fontSize: 11.5, color: kInk.withValues(alpha: 0.55)),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                child: Text(
+                  'The green and fat bird sprites are used under OGA-BY 3.0: '
+                  'credit Bevouliin and OpenGameArt as above.',
                   style: TextStyle(fontSize: 11.5, color: kInk.withValues(alpha: 0.55)),
                 ),
               ),

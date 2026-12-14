@@ -158,13 +158,7 @@ class _BirdFlapPainter extends CustomPainter {
     // One pass through the cycle the bird flies with in the game, so the card
     // shows the same bird the player is about to fly.
     final i = (t * n).floor().clamp(0, n - 1);
-    final side = math.min(size.width, size.height);
-    final dst = Rect.fromLTWH(
-      (size.width - side) / 2,
-      (size.height - side) / 2,
-      side,
-      side,
-    );
+    final dst = anim.fit(size);
     canvas.drawImageRect(
       anim.atlas,
       anim.rect(i),

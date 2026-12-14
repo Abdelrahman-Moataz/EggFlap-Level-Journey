@@ -5,45 +5,62 @@ import '../models.dart';
 
 /// One bird's flap cycle.
 ///
-/// Every bird the player can fly was drawn by the player as a row of poses, so
-/// it flies from frames instead of a rigged wing: the whole cycle lives in one
-/// atlas image, which means one decode, one texture and no per-frame load when
-/// the bird changes. All cells are the same square, so a frame is a rect.
+/// A bird flies from frames instead of a rigged wing: the whole cycle lives in
+/// one atlas image, which means one decode, one texture and no per-frame load
+/// when the bird changes. Every cell is cut to the bird's own shape, so a cell
+/// is as wide as the bird is and always the same height: the height is what
+/// the size ladder is drawn on, and the width follows the art.
 class BirdAnim {
   const BirdAnim({
     required this.atlas,
     required this.frames,
     required this.cols,
-    required this.cell,
+    required this.cellW,
+    required this.cellH,
   });
 
   final ui.Image atlas;
   final int frames;
   final int cols;
-  final double cell;
+  final double cellW;
+  final double cellH;
+
+  /// Width over height of one cell, so a frame keeps its shape when drawn.
+  double get aspect => cellW / cellH;
 
   /// The source rect of frame [i].
   ui.Rect rect(int i) => ui.Rect.fromLTWH(
-        (i % cols) * cell,
-        (i ~/ cols) * cell,
-        cell,
-        cell,
+        (i % cols) * cellW,
+        (i ~/ cols) * cellH,
+        cellW,
+        cellH,
       );
+
+  /// The largest rect of this bird's shape that fits inside [size], centred.
+  ui.Rect fit(ui.Size size) {
+    var w = size.width;
+    var h = w / aspect;
+    if (h > size.height) {
+      h = size.height;
+      w = h * aspect;
+    }
+    return ui.Rect.fromLTWH((size.width - w) / 2, (size.height - h) / 2, w, h);
+  }
 }
 
 /// The birds the player can fly, and the art they fly on.
 class BirdSprites {
-  /// frames, atlas columns, cell size in pixels - cut from the player's own
-  /// sheets by tools/birds (see the README).
+  /// frames, atlas columns, cell width and height in pixels - cut from each
+  /// bird's own pack by tool/birds/import_cc0.py (see ART_BRIEF.md).
   static const Map<String, List<int>> _cycles = {
-    'bird_1': [6, 3, 192],
-    'bird_2': [8, 3, 192],
-    'bird_3': [8, 3, 192],
-    'bird_4': [10, 4, 192],
-    'bird_5': [10, 4, 192],
-    'bird_6': [12, 4, 192],
-    'bird_7': [12, 4, 192],
-    'bird_8': [8, 3, 192],
+    'bird_1': [8, 3, 276, 192],
+    'bird_2': [8, 3, 191, 192],
+    'bird_3': [4, 2, 238, 192],
+    'bird_4': [2, 2, 210, 192],
+    'bird_5': [4, 2, 235, 192],
+    'bird_6': [2, 2, 202, 192],
+    'bird_7': [2, 2, 256, 192],
+    'bird_8': [8, 3, 228, 192],
   };
 
   static final Map<String, BirdAnim> _anims = {};
@@ -65,7 +82,8 @@ class BirdSprites {
       atlas: atlas,
       frames: spec[0],
       cols: spec[1],
-      cell: spec[2].toDouble(),
+      cellW: spec[2].toDouble(),
+      cellH: spec[3].toDouble(),
     );
   }
 

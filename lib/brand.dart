@@ -28,6 +28,12 @@ const String kLookersHubSiteUrl = 'https://lookershub.com';
 const String kLookersHubName = 'LookersHub';
 const String kLookersHubLabel = 'Made by LookersHub';
 
+// The bird sprites are Bevouliin's free flappy-bird packs, published on
+// OpenGameArt. Most are CC0; the green and fat birds are OGA-BY 3.0, which
+// asks for a visible credit and a link, so they are named in the about sheet.
+const String kBevouliinUrl = 'https://bevouliin.com';
+const String kBirdArtUrl = 'https://opengameart.org/users/bevouliincom';
+
 /// The game's own Supabase project (Abdelrahman-Moataz's Org, free plan).
 /// Both strings are public by design; row level security is the fence.
 const String kSupabaseUrl = 'https://jbzvfxdvbihevxtvnheb.supabase.co';

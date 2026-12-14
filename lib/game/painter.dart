@@ -2092,11 +2092,12 @@ class GamePainter extends CustomPainter {
       Paint()..color = Colors.black.withValues(alpha: 0.20 * (1 - lift)),
     );
 
-    // The frames are cut tight to the bird, so they draw a little smaller than
-    // the layered art they replace: same wingspan on screen, no empty margin.
-    // The character's own scale is the ladder's size step, small bird first.
+    // Every bird is drawn to the same height, so the character's own scale is
+    // the whole size ladder, small bird first. The width follows the art: a
+    // long bird reaches further without being stretched.
     final dh = r * 2.55 * game.character.scale;
-    final dst = Rect.fromLTWH(-dh / 2, -dh / 2, dh, dh);
+    final dw = dh * anim.aspect;
+    final dst = Rect.fromLTWH(-dw / 2, -dh / 2, dw, dh);
     final n = anim.frames;
     final frame = ((game.animPhase % 1.0) * n).floor().clamp(0, n - 1);
     final paint = Paint()..filterQuality = FilterQuality.medium;

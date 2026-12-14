@@ -9,6 +9,7 @@ import 'profile_screen.dart';
 import 'level_map_screen.dart';
 import 'shop_screen.dart';
 import 'game_screen.dart';
+import '../widgets/about_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.state});
@@ -155,7 +156,9 @@ class HomeScreen extends StatelessWidget {
                                 const PortfolioBadge(compact: true),
                                 const SizedBox(height: 10),
                                 const LookersHubBadge(compact: true, soft: true),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 4),
+                                const _BirdCredit(),
+                                const SizedBox(height: 10),
                                 _ProfilePill(state: state),
                                 const SizedBox(height: 14),
                                 Text(
@@ -615,6 +618,33 @@ class _ProfilePill extends StatelessWidget {
             const SizedBox(width: 3),
             Icon(Icons.chevron_right_rounded, size: 16, color: Colors.white.withValues(alpha: 0.7)),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The bird art credit, on home with the other credits. Tapping it opens the
+/// about sheet, which names the author, the licence and both links: the green
+/// and fat birds are OGA-BY 3.0 and need that credit to stay visible.
+class _BirdCredit extends StatelessWidget {
+  const _BirdCredit();
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showAboutSheet(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Text(
+          'Bird sprites: Bevouliin \u00b7 OpenGameArt',
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.62),
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.2,
+          ),
         ),
       ),
     );
