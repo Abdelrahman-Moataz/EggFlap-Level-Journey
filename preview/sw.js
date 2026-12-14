@@ -14,67 +14,9 @@
  * The build id and the file list are stamped in by tool/build_web.sh.
  */
 
-var BUILD = 'b1210-1425';
+var BUILD = '__BUILD_ID__';
 var CACHE = 'eggquest-' + BUILD;
-var FILES = [
-"./",
-"./assets/AssetManifest.bin",
-"./assets/AssetManifest.bin.json",
-"./assets/FontManifest.json",
-"./assets/NOTICES",
-"./assets/assets/birds/bird_1.webp",
-"./assets/assets/birds/bird_1_back.webp",
-"./assets/assets/birds/bird_1_front.webp",
-"./assets/assets/birds/bird_1_wing.webp",
-"./assets/assets/birds/bird_2.webp",
-"./assets/assets/birds/bird_2_back.webp",
-"./assets/assets/birds/bird_2_front.webp",
-"./assets/assets/birds/bird_2_wing.webp",
-"./assets/assets/birds/bird_3.webp",
-"./assets/assets/birds/bird_3_back.webp",
-"./assets/assets/birds/bird_3_front.webp",
-"./assets/assets/birds/bird_3_wing.webp",
-"./assets/assets/birds/bird_4.webp",
-"./assets/assets/birds/bird_4_back.webp",
-"./assets/assets/birds/bird_4_front.webp",
-"./assets/assets/birds/bird_4_wing.webp",
-"./assets/assets/birds/bird_5.webp",
-"./assets/assets/birds/bird_5_back.webp",
-"./assets/assets/birds/bird_5_front.webp",
-"./assets/assets/birds/bird_5_wing.webp",
-"./assets/assets/birds/bird_6.webp",
-"./assets/assets/birds/bird_6_back.webp",
-"./assets/assets/birds/bird_6_front.webp",
-"./assets/assets/birds/bird_6_wing.webp",
-"./assets/assets/birds/bird_7.webp",
-"./assets/assets/birds/bird_7_back.webp",
-"./assets/assets/birds/bird_7_front.webp",
-"./assets/assets/birds/bird_7_wing.webp",
-"./assets/assets/birds/bird_8.webp",
-"./assets/assets/birds/bird_8_back.webp",
-"./assets/assets/birds/bird_8_front.webp",
-"./assets/assets/birds/bird_8_wing.webp",
-"./assets/assets/fonts/Fredoka.ttf",
-"./assets/assets/sounds/click.wav",
-"./assets/assets/sounds/egg.wav",
-"./assets/assets/sounds/flap.wav",
-"./assets/assets/sounds/hit.wav",
-"./assets/assets/sounds/lose.wav",
-"./assets/assets/sounds/point.wav",
-"./assets/assets/sounds/win.wav",
-"./assets/fonts/MaterialIcons-Regular.otf",
-"./assets/shaders/ink_sparkle.frag",
-"./assets/shaders/stretch_effect.frag",
-"./favicon.png",
-"./flutter.js",
-"./flutter_bootstrap.js",
-"./icons/Icon-192.png",
-"./icons/Icon-512.png",
-"./icons/Icon-maskable-192.png",
-"./icons/Icon-maskable-512.png",
-"./main.dart.js",
-"./manifest.json"
-];
+var FILES = __PRECACHE__;
 
 self.addEventListener('install', function (event) {
   // One file at a time, each failure contained. A host that will not serve a
