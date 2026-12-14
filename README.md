@@ -87,6 +87,10 @@ flutter build apk --release
 
 The web build is published to the `gh-pages` branch, which is what GitHub Pages serves: the game at the site root and the same build under `/preview/`. The APK is attached to the `latest-apk` release, so the download link never changes. `.github/workflows/flutter.yml` can rebuild both from the Actions tab when you want it done on a runner instead of locally.
 
+## Credits
+
+The eight birds are Bevouliin's free flappy-bird sprite packs from [OpenGameArt](https://opengameart.org/users/bevouliincom), by [bevouliin.com](https://bevouliin.com): most are CC0, the green and fat birds are OGA-BY 3.0 and are credited in the game's about sheet.
+
 ## Branches
 
 - `main` - the Flutter game, this version.
