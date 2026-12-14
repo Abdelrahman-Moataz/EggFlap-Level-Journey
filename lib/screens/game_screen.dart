@@ -655,7 +655,7 @@ class _SkipButton extends StatelessWidget {
         height: 46,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: live ? 0.42 : 0.20),
+          color: Colors.black.withValues(alpha: live ? 0.62 : 0.34),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: Colors.white.withValues(alpha: live ? 0.55 : 0.20), width: 1.5),
         ),
