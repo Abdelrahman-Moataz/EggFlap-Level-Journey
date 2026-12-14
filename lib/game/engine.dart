@@ -100,7 +100,8 @@ class EggGame {
     this.endless = false,
     int? seed,
   })  : rand = math.Random(seed),
-        theme = level.theme;
+        theme = level.theme,
+        _shieldLeft = perk.shield ? 1 : 0;
 
   final LevelConfig level;
   final CharacterData character;
@@ -126,6 +127,9 @@ class EggGame {
   double get groundY => height - height * 0.055;
 
   GamePhase phase = GamePhase.ready;
+
+  /// Cinder's save: one crash per run is forgiven, then it is gone.
+  int _shieldLeft;
   double time = 0;
   double bgScroll = 0;
 
@@ -238,6 +242,7 @@ class EggGame {
     totalEggs = 0;
     combo = 0;
     comboTimer = 0;
+    _shieldLeft = perk.shield ? 1 : 0;
     shake = 0;
     flash = 0;
     hitstop = 0;
@@ -488,7 +493,7 @@ class EggGame {
       if (birdY + vy * 0.12 > target - height * 0.04 && vy > -0.35 * height) flap();
       if (birdY > height * 0.64) flap();
     }
-    final speed = level.speed * width;
+    final speed = level.speed * width * perk.pipeSpeed;
     final gravity = 2.0 * height * perk.gravity;
     final terminal = 1.05 * height;
 
@@ -553,6 +558,22 @@ class EggGame {
       final botY = pipe.top + pipe.gap;
       if (_circleHitsRect(birdX, birdY, hitR, pipe.x, -1000, pipeW, topH + 1000) ||
           _circleHitsRect(birdX, birdY, hitR, pipe.x, botY, pipeW, height)) {
+        if (_shieldLeft > 0) {
+          // Cinder's save: the bird is lifted into the gap it just hit and the
+          // run goes on. The pipe counts as passed but scores nothing, the same
+          // as a skip, so a save cannot buy a star.
+          _shieldLeft--;
+          birdY = (pipe.top + pipe.gap * 0.5).clamp(height * 0.12, height * 0.82);
+          vy = 0;
+          rot = 0;
+          pipe.passed = true;
+          flash = 0.6;
+          shake = 0.5;
+          _popup(birdX, birdY - height * 0.07, 'SAVED', const Color(0xFF7DD3FC));
+          _burst(birdX, birdY, 16, const Color(0xFF7DD3FC), 1.1);
+          _emit('flap');
+          continue;
+        }
         _die();
         return;
       }
@@ -568,11 +589,11 @@ class EggGame {
           }
         }
         final dist = math.sqrt(math.pow(ex - birdX, 2) + math.pow(ey - birdY, 2));
-        if (dist < birdR + height * 0.022) {
+        if (dist < (birdR + height * 0.022) * perk.eggReach) {
           pipe.eggTaken = true;
           combo++;
           comboTimer = 1.6;
-          final value = combo >= 6 ? 3 : (combo >= 3 ? 2 : 1);
+          final value = (combo >= 6 ? 3 : (combo >= 3 ? 2 : 1)) + perk.eggValue;
           eggs += value;
           _burst(ex, ey, 8 + value * 3, const Color(0xFFFDE047), 0.8);
           _popup(ex, ey, value > 1 ? '+$value x$combo' : '+1', const Color(0xFFFDE047));

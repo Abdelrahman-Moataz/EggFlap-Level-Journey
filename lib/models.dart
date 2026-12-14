@@ -266,25 +266,59 @@ class CharacterData {
 /// drawn from the player's own sprite sheets: assets/birds/anim/ holds one flap
 /// cycle per bird plus the still the shop card shows.
 const List<CharacterData> kCharacters = [
-  CharacterData(id: 'bird_1', name: 'Origami', color: Color(0xFF9AD7F5), asset: 'assets/birds/anim/bird_1_still.webp', scale: 0.78, price: 0, perk: 'Balanced flyer', perkKey: 'none'),
+  CharacterData(id: 'bird_1', name: 'Origami', color: Color(0xFF9AD7F5), asset: 'assets/birds/anim/bird_1_still.webp', scale: 0.78, price: 0, perk: 'Grabs eggs from further away', perkKey: 'reach'),
   CharacterData(id: 'bird_2', name: 'Paperwing', color: Color(0xFF8FE3B0), asset: 'assets/birds/anim/bird_2_still.webp', scale: 0.84, price: 50, perk: 'Falls 10% slower', perkKey: 'slowfall'),
-  CharacterData(id: 'bird_3', name: 'Nightfold', color: Color(0xFFFFD166), asset: 'assets/birds/anim/bird_3_still.webp', scale: 0.9, price: 120, perk: 'Stronger flap', perkKey: 'strongflap'),
-  CharacterData(id: 'bird_4', name: 'Owl', color: Color(0xFFFF9F43), asset: 'assets/birds/anim/bird_4_still.webp', scale: 0.96, price: 220, perk: 'Pulls nearby eggs', perkKey: 'magnet'),
+  CharacterData(id: 'bird_3', name: 'Nightfold', color: Color(0xFFFFD166), asset: 'assets/birds/anim/bird_3_still.webp', scale: 0.9, price: 120, perk: 'Flaps 9% harder', perkKey: 'strongflap'),
+  CharacterData(id: 'bird_4', name: 'Owl', color: Color(0xFFFF9F43), asset: 'assets/birds/anim/bird_4_still.webp', scale: 0.96, price: 220, perk: 'Pulls eggs toward it', perkKey: 'magnet'),
   CharacterData(id: 'bird_5', name: 'Crag', color: Color(0xFFFF7A5C), asset: 'assets/birds/anim/bird_5_still.webp', scale: 1.02, price: 350, perk: '15% smaller hitbox', perkKey: 'small'),
-  CharacterData(id: 'bird_6', name: 'Stormbeak', color: Color(0xFFE8556D), asset: 'assets/birds/anim/bird_6_still.webp', scale: 1.08, price: 550, perk: 'Falls 13% slower', perkKey: 'glide'),
-  CharacterData(id: 'bird_7', name: 'Cinder', color: Color(0xFFD63A2F), asset: 'assets/birds/anim/bird_7_still.webp', scale: 1.14, price: 800, perk: 'Stronger flap, +16%', perkKey: 'blaze'),
-  CharacterData(id: 'bird_8', name: 'Dragon', color: Color(0xFFB01818), asset: 'assets/birds/anim/bird_8_still.webp', scale: 1.22, price: 1200, perk: 'Pulls eggs, tiny hitbox', perkKey: 'apex'),
+  CharacterData(id: 'bird_6', name: 'Stormbeak', color: Color(0xFFE8556D), asset: 'assets/birds/anim/bird_6_still.webp', scale: 1.08, price: 550, perk: 'Pipes drift 8% slower', perkKey: 'drift'),
+  CharacterData(id: 'bird_7', name: 'Cinder', color: Color(0xFFD63A2F), asset: 'assets/birds/anim/bird_7_still.webp', scale: 1.14, price: 800, perk: 'Survives the first pipe it hits', perkKey: 'shield'),
+  CharacterData(id: 'bird_8', name: 'Dragon', color: Color(0xFFB01818), asset: 'assets/birds/anim/bird_8_still.webp', scale: 1.22, price: 1200, perk: 'Every egg is worth one more', perkKey: 'gold'),
 ];
 
 class Perk {
-  const Perk({this.gravity = 1, this.flap = 1, this.hitbox = 1, this.magnet = false});
+  const Perk({
+    this.gravity = 1,
+    this.flap = 1,
+    this.hitbox = 1,
+    this.magnet = false,
+    this.eggReach = 1,
+    this.pipeSpeed = 1,
+    this.shield = false,
+    this.eggValue = 0,
+  });
+
+  /// How hard the bird falls, against the base bird.
   final double gravity;
+
+  /// How hard a tap pushes it up, against the base bird.
   final double flap;
+
+  /// The crash radius, against the base bird.
   final double hitbox;
+
+  /// Eggs inside a quarter of the screen are dragged toward the bird.
   final bool magnet;
 
+  /// How close the bird has to be to an egg to take it, against the base bird.
+  final double eggReach;
+
+  /// How fast the pipes travel, against the level's own speed.
+  final double pipeSpeed;
+
+  /// One crash per run is forgiven: the bird is lifted into the gap.
+  final bool shield;
+
+  /// Eggs are worth this many more than they say.
+  final int eggValue;
+
+  /// Eight birds, eight different mechanisms: no two of these change the same
+  /// number, so the price ladder buys a different kind of help rather than a
+  /// bigger dose of the one below it.
   static Perk forKey(String key) {
     switch (key) {
+      case 'reach':
+        return const Perk(eggReach: 1.4);
       case 'slowfall':
         return const Perk(gravity: 0.9);
       case 'strongflap':
@@ -293,12 +327,12 @@ class Perk {
         return const Perk(magnet: true);
       case 'small':
         return const Perk(hitbox: 0.85);
-      case 'glide':
-        return const Perk(gravity: 0.87);
-      case 'blaze':
-        return const Perk(flap: 1.16);
-      case 'apex':
-        return const Perk(magnet: true, hitbox: 0.88, flap: 1.08);
+      case 'drift':
+        return const Perk(pipeSpeed: 0.92);
+      case 'shield':
+        return const Perk(shield: true);
+      case 'gold':
+        return const Perk(eggValue: 1);
       default:
         return const Perk();
     }

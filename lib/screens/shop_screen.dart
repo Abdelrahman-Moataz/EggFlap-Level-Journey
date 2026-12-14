@@ -454,8 +454,14 @@ IconData _perkIcon(String key) {
       return Icons.trending_down_rounded;
     case 'blaze':
       return Icons.local_fire_department_rounded;
-    case 'apex':
-      return Icons.auto_awesome_rounded;
+    case 'reach':
+      return Icons.ads_click_rounded;
+    case 'drift':
+      return Icons.slow_motion_video_rounded;
+    case 'shield':
+      return Icons.shield_rounded;
+    case 'gold':
+      return Icons.savings_rounded;
     default:
       return Icons.balance_rounded;
   }

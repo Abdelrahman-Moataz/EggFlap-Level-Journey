@@ -662,7 +662,7 @@ class _SkipButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.skip_next_rounded, color: ink, size: 22),
+            _PipeSkipIcon(color: ink, size: 22),
             const SizedBox(width: 5),
             Text(
               'SKIP',
@@ -687,6 +687,57 @@ class _SkipButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The skip's own icon: a pipe with a gap in it and an arrow going through the
+/// gap. A plain chevron said "next"; this says what the button does.
+class _PipeSkipIcon extends StatelessWidget {
+  const _PipeSkipIcon({required this.color, this.size = 22});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(painter: _PipeSkipPainter(color)),
+      );
+}
+
+class _PipeSkipPainter extends CustomPainter {
+  _PipeSkipPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final fill = Paint()..color = color;
+    final stubW = w * 0.30;
+    final stubH = h * 0.30;
+    // The pipe, cut in two: the gap is the thing the button gets you through.
+    canvas.drawRect(Rect.fromLTWH(0, 0, stubW, stubH), fill);
+    canvas.drawRect(Rect.fromLTWH(0, h - stubH, stubW, stubH), fill);
+    // The bird's path, straight through that gap.
+    final stroke = Paint()
+      ..color = color
+      ..strokeWidth = h * 0.12
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final y = h * 0.5;
+    canvas.drawLine(Offset(w * 0.30, y), Offset(w * 0.72, y), stroke);
+    final head = Path()
+      ..moveTo(w * 0.60, h * 0.26)
+      ..lineTo(w * 0.88, y)
+      ..lineTo(w * 0.60, h * 0.74);
+    canvas.drawPath(head, stroke);
+  }
+
+  @override
+  bool shouldRepaint(_PipeSkipPainter old) => old.color != color;
 }
 
 class _HudButton extends StatelessWidget {
