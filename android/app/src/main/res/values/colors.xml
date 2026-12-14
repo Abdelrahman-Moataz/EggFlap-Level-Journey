@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The badge's own navy, used behind the launcher icon and on the splash. -->
+    <color name="ic_launcher_background">#0A2E4A</color>
+    <color name="splash_background">#0A2E4A</color>
+</resources>
