@@ -136,6 +136,12 @@ class EggGame {
   double windT = 0;
   double wingT = 0;
 
+  /// How far through its flap cycle the bird is, 0..1. The cycle is advanced on
+  /// wall-clock time and runs faster right after a tap, so the wings beat with
+  /// the player's rhythm and the animation looks the same on a phone that
+  /// drops frames as on one that does not.
+  double animPhase = 0;
+
   double birdY = 0;
   double vy = 0;
 
@@ -238,6 +244,7 @@ class EggGame {
     deadTimer = 0;
     clearTimer = 0;
     wingT = 0;
+    animPhase = 0;
     bgScroll = 0;
     windT = 0;
     finishX = -1000;
@@ -504,6 +511,9 @@ class EggGame {
     rotVel += ((targetRot - rot) * 120.0 - rotVel * 15.0) * dt;
     rot += rotVel * dt;
     flapEnergy = math.max(0.0, flapEnergy - dt * 5.0);
+    // A resting bird still beats its wings; a tap pushes the beat to nearly
+    // double, which is what makes a flap read as a flap.
+    animPhase = (animPhase + dt * (1.9 + 2.0 * flapEnergy)) % 1.0;
 
     // Ceiling: a soft bounce, not instant death.
     if (birdY < birdR * 0.9) {

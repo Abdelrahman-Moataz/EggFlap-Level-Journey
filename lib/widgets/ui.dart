@@ -101,10 +101,10 @@ class BirdFlapAvatar extends StatefulWidget {
 }
 
 class BirdFlapAvatarState extends State<BirdFlapAvatar> with SingleTickerProviderStateMixin {
-  /// Two beats at roughly the in-game tempo, then the wings rest.
+  /// One full beat of the bird's own cycle, at roughly the in-game tempo.
   late final AnimationController _beat = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 520),
+    duration: const Duration(milliseconds: 640),
   );
 
   @override
@@ -113,7 +113,7 @@ class BirdFlapAvatarState extends State<BirdFlapAvatar> with SingleTickerProvide
     super.dispose();
   }
 
-  /// Plays one pair of beats. A tap mid-beat does not restart or stack them.
+  /// Plays one flap cycle. A tap mid-beat does not restart or stack them.
   void flap() {
     if (_beat.isAnimating) return;
     _beat.forward(from: 0);
@@ -147,48 +147,30 @@ class _BirdFlapPainter extends CustomPainter {
 
   final String id;
 
-  /// 0 at rest, sweeping to 1 across the two beats.
+  /// 0 at rest, sweeping to 1 across the whole flap cycle.
   final double t;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final body = BirdSprites.body(id);
-    if (body == null) return;
-
-    final paint = Paint()..filterQuality = FilterQuality.medium;
-    final scale = math.min(size.width / body.width, size.height / body.height);
-    final dw = body.width * scale;
-    final dh = body.height * scale;
-    final dst = Rect.fromLTWH((size.width - dw) / 2, (size.height - dh) / 2, dw, dh);
-    final src = Rect.fromLTWH(0, 0, body.width.toDouble(), body.height.toDouble());
-
-    // sin(4*pi*t) is zero at both ends, so the wings leave rest, sweep twice
-    // and land back on rest: two beats, no loop and no fade-out pop.
-    final ang = 0.55 * math.sin(4 * math.pi * t);
-
-    void wing(WingRig w, double a) {
-      final piv = Offset(dst.left + w.px / body.width * dw, dst.top + w.py / body.height * dh);
-      final wsrc = Rect.fromLTWH(0, 0, w.image.width.toDouble(), w.image.height.toDouble());
-      canvas.save();
-      canvas.translate(piv.dx, piv.dy);
-      canvas.rotate(a * w.dir);
-      canvas.translate(-piv.dx, -piv.dy);
-      canvas.drawImageRect(w.image, wsrc, dst, paint);
-      canvas.restore();
-    }
-
-    final rig = BirdSprites.rig(id);
-    if (rig == null || rig.isEmpty) {
-      canvas.drawImageRect(body, src, dst, paint);
-      return;
-    }
-    for (final w in rig.where((w) => !w.front)) {
-      wing(w, ang);
-    }
-    canvas.drawImageRect(body, src, dst, paint);
-    for (final w in rig.where((w) => w.front)) {
-      wing(w, ang);
-    }
+    final anim = BirdSprites.anim(id);
+    if (anim == null) return;
+    final n = anim.frames;
+    // One pass through the cycle the bird flies with in the game, so the card
+    // shows the same bird the player is about to fly.
+    final i = (t * n).floor().clamp(0, n - 1);
+    final side = math.min(size.width, size.height);
+    final dst = Rect.fromLTWH(
+      (size.width - side) / 2,
+      (size.height - side) / 2,
+      side,
+      side,
+    );
+    canvas.drawImageRect(
+      anim.atlas,
+      anim.rect(i),
+      dst,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
   }
 
   @override

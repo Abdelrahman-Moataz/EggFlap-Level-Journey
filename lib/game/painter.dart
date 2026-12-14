@@ -2072,13 +2072,13 @@ class GamePainter extends CustomPainter {
 
   /// The player bird, in the art of the bird the player actually selected.
   ///
-  /// Every bird is drawn in layers: a back, a wing that pivots on the shoulder,
-  /// then a front with the head and feet, so the wing beats while the body
-  /// holds still.
+  /// The player drew every bird as a flap cycle, so the bird flies from frames:
+  /// the engine advances [GameEngine.animPhase] on wall-clock time and the
+  /// painter picks the cell. The body still leans into the climb and bobs with
+  /// the beat, so a frame is never a still picture sliding about.
   void _birdSprite(Canvas canvas, double w, double h) {
-    final id = game.character.id;
-    final body = BirdSprites.body(id);
-    if (body == null) return;
+    final anim = BirdSprites.anim(game.character.id);
+    if (anim == null) return;
 
     final r = game.birdR;
     final groundY = game.groundY;
@@ -2092,10 +2092,13 @@ class GamePainter extends CustomPainter {
       Paint()..color = Colors.black.withValues(alpha: 0.20 * (1 - lift)),
     );
 
-    final dh = r * 3.1;
-    final dw = dh * body.width / body.height;
-    final dst = Rect.fromLTWH(-dw / 2, -dh / 2, dw, dh);
-    final src = Rect.fromLTWH(0, 0, body.width.toDouble(), body.height.toDouble());
+    // The frames are cut tight to the bird, so they draw a little smaller than
+    // the layered art they replace: same wingspan on screen, no empty margin.
+    // The character's own scale is the ladder's size step, small bird first.
+    final dh = r * 2.55 * game.character.scale;
+    final dst = Rect.fromLTWH(-dh / 2, -dh / 2, dh, dh);
+    final n = anim.frames;
+    final frame = ((game.animPhase % 1.0) * n).floor().clamp(0, n - 1);
     final paint = Paint()..filterQuality = FilterQuality.medium;
     // A hit flashes the bird red, so the crash reads as the bird getting hurt.
     if (game.hurt > 0.01) {
@@ -2105,79 +2108,27 @@ class GamePainter extends CustomPainter {
       );
     }
 
-    // wingT is 0.14 right after a tap and decays; t sweeps 0 -> 1 over it.
-    // One full flap is 30 degrees up, 30 down, back up, then it eases into the
-    // idle flutter so the changeover never pops.
-    final t = game.wingT > 0 ? (1 - (game.wingT / 0.14).clamp(0.0, 1.0)) : 1.0;
-    final idle = 0.26 * math.sin(game.time * 4.4);
-    final cycle = -0.64 * math.cos(2 * math.pi * t);
-    final ease = ((t - 0.70) / 0.30).clamp(0.0, 1.0);
-    final ang = game.wingT > 0 ? cycle * (1 - ease) + idle * ease : idle;
-
     canvas.save();
     canvas.translate(game.birdX, game.birdY);
     canvas.rotate(game.rot);
 
-    // The body itself travels: the flap throws it upward, it rocks from side
-    // to side while it flies, and it leans into the climb and drops behind the
-    // wings on the dive, so the sprite is not a still picture sliding about.
     final lead = (game.vy / 700).clamp(-1.0, 1.0);
-    final beat = math.sin(game.time * 4.4);
-    final energy0 = game.flapEnergy.clamp(0.0, 1.0);
-    canvas.translate(0, -r * (0.09 + 0.11 * energy0) * beat);
-    canvas.rotate(0.12 * lead);
-    canvas.transform(
-      (Matrix4.identity()..setEntry(0, 1, 0.09 * math.sin(game.time * 2.6))).storage,
-    );
-
-    // Squash on the flap, stretch on the dive, plus a small idle bob, so the
-    // body is never a rigid shape sliding up and down.
     final energy = game.flapEnergy.clamp(0.0, 1.0);
     final dive = (game.vy / (1.05 * h)).clamp(0.0, 1.0);
-    // A slow sideways sway and a body bob keep the bird off a perfectly
-    // straight vertical line, and the snap tilts the nose up on a flap.
-    canvas.translate(math.sin(game.time * 4.4) * r * 0.07,
-        math.sin(game.time * 4.4 + 0.9) * r * 0.10 * (1 - energy));
-    canvas.rotate(-0.07 * math.sin(energy * math.pi));
     final hurt = game.hurt.clamp(0.0, 1.0);
-    canvas.scale(1 + 0.13 * energy - 0.05 * dive + 0.12 * hurt,
-        1 - 0.15 * energy + 0.08 * dive - 0.10 * hurt);
-    // The tail end swings under the wings, so the body is never a still shape.
-    final wag = 0.07 * math.sin(game.time * 4.4 + 1.1) * (1 - energy * 0.5);
-    canvas.translate(0, dh * 0.22);
-    canvas.rotate(wag);
-    canvas.translate(0, -dh * 0.22);
-
-    final rig = BirdSprites.rig(id);
-    if (rig != null && rig.isNotEmpty) {
-      void wing(WingRig w, double a) {
-        final piv = Offset(dst.left + w.px / body.width * dw, dst.top + w.py / body.height * dh);
-        final wsrc = Rect.fromLTWH(0, 0, w.image.width.toDouble(), w.image.height.toDouble());
-        canvas.save();
-        canvas.translate(piv.dx, piv.dy);
-        canvas.rotate(a * w.dir);
-        canvas.translate(-piv.dx, -piv.dy);
-        canvas.drawImageRect(w.image, wsrc, dst, paint);
-        canvas.restore();
-      }
-
-      // Far wings behind the body, near wings in front of it: both have to
-      // sweep, or the near one looks pinned.
-      for (final w in rig.where((w) => !w.front)) {
-        wing(w, ang);
-      }
-      canvas.drawImageRect(body, src, dst, paint);
-      for (final w in rig.where((w) => w.front)) {
-        wing(w, ang);
-      }
-    } else {
-      // One image: the beat shows as a short lift and squash, which is what the
-      // wings baked into the art are doing anyway.
-      final beat = game.wingT > 0 ? math.cos(2 * math.pi * t) : idle * 4.0;
-      canvas.translate(0, -0.05 * dh * beat);
-      canvas.scale(1, 1 + 0.05 * beat);
-      canvas.drawImageRect(body, src, dst, paint);
-    }
+    // The nose comes up on a flap and the bird drops behind its wings on the
+    // dive, with a slow sway so it never sits on a straight vertical line.
+    canvas.rotate(0.10 * lead);
+    canvas.rotate(-0.05 * math.sin(energy * math.pi));
+    canvas.translate(
+      math.sin(game.time * 4.4) * r * 0.05,
+      math.sin(game.time * 4.4 + 0.9) * r * 0.06 * (1 - energy),
+    );
+    canvas.scale(
+      1 + 0.07 * energy - 0.03 * dive + 0.10 * hurt,
+      1 - 0.08 * energy + 0.05 * dive - 0.08 * hurt,
+    );
+    canvas.drawImageRect(anim.atlas, anim.rect(frame), dst, paint);
     canvas.restore();
   }
 

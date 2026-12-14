@@ -24,6 +24,7 @@ flutter:
   assets:
     - assets/sounds/
     - assets/birds/
+    - assets/birds/anim/
   fonts:
     - family: Fredoka
       fonts:
