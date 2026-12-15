@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/EggFlap-Level-Journey/:path*", "destination": "/:path*" }
+  ]
+}
