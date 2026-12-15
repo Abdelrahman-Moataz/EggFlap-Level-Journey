@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'brand.dart';
+
 import 'cloud.dart';
 
 /// Everything the player keeps between sessions.
@@ -22,6 +24,10 @@ class SaveGame {
     this.totalRuns = 0,
     this.freeSkips = 1,
     this.skipAwards = 0,
+    this.gameLevels = const {'racer': 1, 'puzzle': 1, 'sort': 1},
+    this.roundsSpent = 0,
+    this.bossesBeaten = const [],
+    this.bossesLost = const [],
   });
 
   String name;
@@ -43,6 +49,15 @@ class SaveGame {
   int freeSkips;
   int skipAwards;
 
+  /// Each side game's own level, and how many rounds have been spent on wins.
+  Map<String, int> gameLevels;
+  int roundsSpent;
+
+  /// Boss levels already beaten, so a boss is not re-fought for progress.
+  List<int> bossesBeaten;
+  /// Bosses he has actually lost at least once; a skip is only offered here.
+  List<int> bossesLost;
+
   static const _key = 'eggquest.save.v2';
 
   static SaveGame _fromJson(Map<String, dynamic> j) => SaveGame(
@@ -61,6 +76,11 @@ class SaveGame {
         totalRuns: j['totalRuns'] as int? ?? 0,
         freeSkips: j['freeSkips'] as int? ?? 1,
         skipAwards: j['skipAwards'] as int? ?? 0,
+        gameLevels: (j['gameLevels'] as Map?)?.map((k, v) => MapEntry('$k', v as int)) ??
+            const {'racer': 1, 'puzzle': 1, 'sort': 1},
+        roundsSpent: j['roundsSpent'] as int? ?? 0,
+        bossesBeaten: (j['bossesBeaten'] as List?)?.map((e) => e as int).toList() ?? const [],
+        bossesLost: (j['bossesLost'] as List?)?.map((e) => e as int).toList() ?? const [],
       );
 
   Map<String, dynamic> _toJson() => {
@@ -79,7 +99,19 @@ class SaveGame {
         'totalRuns': totalRuns,
         'freeSkips': freeSkips,
         'skipAwards': skipAwards,
+        'gameLevels': gameLevels,
+        'roundsSpent': roundsSpent,
+        'bossesBeaten': bossesBeaten,
+        'bossesLost': bossesLost,
       };
+
+  /// A test build opens the map up to its test level without touching the
+  /// stored save, so the same phone can go back to the real build afterwards.
+  static void applyTestUnlock(SaveGame save) {
+    if (kTestUnlockLevel > 0 && save.highestLevel < kTestUnlockLevel) {
+      save.highestLevel = kTestUnlockLevel;
+    }
+  }
 
   static Future<SaveGame> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -95,6 +127,7 @@ class SaveGame {
   /// Writes the save where the player is: always on this device, and to their
   /// account too when they are signed in.
   Future<void> save() async {
+    if (kTestNoSave) return; // a test build reads the save, never writes it
     await saveLocal();
     Cloud.instance.pushQuietly(_toJson());
   }
@@ -124,6 +157,10 @@ class SaveGame {
     totalRuns = other.totalRuns;
     freeSkips = other.freeSkips;
     skipAwards = other.skipAwards;
+    gameLevels = other.gameLevels;
+    roundsSpent = other.roundsSpent;
+    bossesBeaten = List<int>.from(other.bossesBeaten);
+    bossesLost = List<int>.from(other.bossesLost);
     await saveLocal();
   }
 

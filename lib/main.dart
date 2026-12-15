@@ -17,6 +17,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Perf.read();
   final save = await SaveGame.load();
+  SaveGame.applyTestUnlock(save);
   // Only the bird the player is flying has to be on screen at the start. The
   // rest of the set is about a megabyte of PNGs; loading all of it here held
   // the first frame back for seconds on a phone, which is what made the

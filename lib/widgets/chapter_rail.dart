@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../game/environments.dart';
 
-/// The 16-place rail: one dot per chapter, top to bottom in the order you fly
-/// them. The chapter you are looking at is a gold badge with its number,
+/// The rail: one dot per chapter, bottom to top in the order you climb them, so
+/// the first place sits at the bottom and the last at the top. The chapter you are looking at is a gold badge with its number,
 /// chapters you have reached are lit, chapters still ahead are dim, and tapping
 /// a lit dot jumps the map to that place.
 class ChapterRail extends StatelessWidget {
@@ -40,7 +40,7 @@ class ChapterRail extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < kChapters.length; i++)
+          for (final i in List<int>.generate(kChapters.length, (k) => kChapters.length - 1 - k))
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => onPick(i),

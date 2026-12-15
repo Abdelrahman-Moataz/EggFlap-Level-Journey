@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../brand.dart';
 import 'models.dart';
 import 'save_game.dart';
 
@@ -78,6 +79,53 @@ class AppState extends ChangeNotifier {
     return stars;
   }
 
+  bool bossBeaten(int levelId) => save.bossesBeaten.contains(levelId);
+
+  bool bossLost(int levelId) => save.bossesLost.contains(levelId);
+
+  /// He ran out of shots. Remembered so the skip is offered next time, and
+  /// only then.
+  Future<void> recordBossLoss(int levelId) async {
+    if (save.bossesLost.contains(levelId)) return;
+    save.bossesLost = [...save.bossesLost, levelId];
+    await save.save();
+    notifyListeners();
+  }
+
+  /// He paid to get past a boss he could not beat. No eggs come back, the boss
+  /// is marked beaten so it never asks again, and the next level opens.
+  Future<bool> skipBoss({required int levelId, required int cost}) async {
+    if (save.eggs < cost) return false;
+    save.eggs -= cost;
+    save.bossesBeaten = [...save.bossesBeaten, levelId];
+    final prevStars = save.stars[levelId] ?? 0;
+    if (prevStars < 3) save.stars = {...save.stars, levelId: 3};
+    if (levelId + 1 > save.highestLevel && levelId < LevelConfig.totalLevels) {
+      save.highestLevel = levelId + 1;
+    }
+    save.totalRuns++;
+    await save.save();
+    notifyListeners();
+    return true;
+  }
+
+  /// A boss went down. The reward is eggs, the level counts as cleared, and
+  /// the boss is remembered so it does not have to be fought again.
+  Future<void> recordBossWin({required int levelId, required int eggs}) async {
+    save.eggs += eggs;
+    if (!save.bossesBeaten.contains(levelId)) {
+      save.bossesBeaten = [...save.bossesBeaten, levelId];
+    }
+    final prevStars = save.stars[levelId] ?? 0;
+    if (prevStars < 3) save.stars = {...save.stars, levelId: 3};
+    if (levelId + 1 > save.highestLevel && levelId < LevelConfig.totalLevels) {
+      save.highestLevel = levelId + 1;
+    }
+    save.totalRuns++;
+    await save.save();
+    notifyListeners();
+  }
+
   /// Spends one of the free pipe skips he is holding.
   Future<void> useFreeSkip() async {
     if (save.freeSkips <= 0) return;
@@ -89,6 +137,23 @@ class AppState extends ChangeNotifier {
   /// Pays the egg price of a pipe skip.
   Future<void> spendEggs(int amount) async {
     save.eggs = save.eggs - amount < 0 ? 0 : save.eggs - amount;
+    await save.save();
+    notifyListeners();
+  }
+
+  /// One round is earned for every ten levels cleared.
+  int get roundsEarned =>
+      kFreeRounds > 0 ? kFreeRounds : (save.highestLevel - 1) ~/ 10;
+  int get roundsInHand => roundsEarned - save.roundsSpent;
+  int get nextRoundLevel => 10 * (roundsEarned + 1);
+
+  int gameLevel(String id) => save.gameLevels[id] ?? 1;
+
+  /// A round was won: spend one and move that game up a level. A loss never
+  /// comes through here, so losing costs nothing.
+  Future<void> winRound(String id) async {
+    save.roundsSpent += 1;
+    save.gameLevels = {...save.gameLevels, id: gameLevel(id) + 1};
     await save.save();
     notifyListeners();
   }

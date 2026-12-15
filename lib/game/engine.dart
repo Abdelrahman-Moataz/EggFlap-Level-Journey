@@ -165,6 +165,9 @@ class EggGame {
 
   int passed = 0;
   int eggs = 0;
+
+  /// Eggs taken this run, for a bird whose perk pays every fifth one.
+  int _eggsTaken = 0;
   int totalEggs = 0;
   int combo = 0;
 
@@ -239,6 +242,7 @@ class EggGame {
     popups.clear();
     passed = 0;
     eggs = 0;
+    _eggsTaken = 0;
     totalEggs = 0;
     combo = 0;
     comboTimer = 0;
@@ -494,8 +498,9 @@ class EggGame {
       if (birdY > height * 0.64) flap();
     }
     final speed = level.speed * width * perk.pipeSpeed;
-    final gravity = 2.0 * height * perk.gravity;
-    final terminal = 1.05 * height;
+    final softStart = perk.softStart > 0 && time < perk.softStart ? 0.55 : 1.0;
+    final gravity = 2.0 * height * perk.gravity * softStart;
+    final terminal = 1.05 * height * perk.terminal;
 
     // The night world pushes the bird up and down with the wind.
     final windAccel = level.wind == 0 ? 0.0 : math.sin(windT * 1.1) * 0.45 * level.wind * height;
@@ -539,7 +544,7 @@ class EggGame {
     pipes.removeWhere((p) => p.x + pipeW < -10);
 
     final last = pipes.isEmpty ? null : pipes.last;
-    if (!finishing && (last == null || last.x < width - speed * level.spacing)) {
+    if (!finishing && (last == null || last.x < width - speed * level.spacing * perk.spacing)) {
       _spawnPipe();
     }
 
@@ -592,8 +597,10 @@ class EggGame {
         if (dist < (birdR + height * 0.022) * perk.eggReach) {
           pipe.eggTaken = true;
           combo++;
-          comboTimer = 1.6;
-          final value = (combo >= 6 ? 3 : (combo >= 3 ? 2 : 1)) + perk.eggValue;
+          comboTimer = 1.6 * perk.comboHold;
+          _eggsTaken++;
+          var value = (combo >= 6 ? 3 : (combo >= 3 ? 2 : 1)) + perk.eggValue;
+          if (perk.streak > 0 && _eggsTaken % 5 == 0) value += perk.streak;
           eggs += value;
           _burst(ex, ey, 8 + value * 3, const Color(0xFFFDE047), 0.8);
           _popup(ex, ey, value > 1 ? '+$value x$combo' : '+1', const Color(0xFFFDE047));
@@ -624,12 +631,12 @@ class EggGame {
   }
 
   void _spawnPipe() {
-    final gap = level.gap * height;
+    final gap = level.gap * height * perk.gap;
     final minTop = height * 0.10;
     final maxTop = height - gap - height * 0.16;
     final base = minTop + rand.nextDouble() * (maxTop - minTop);
     final amp = level.moving == 0 ? 0.0 : height * (0.03 + 0.06 * level.moving);
-    final hasEgg = rand.nextDouble() < level.eggChance;
+    final hasEgg = rand.nextDouble() < (level.eggChance * perk.eggChance).clamp(0.0, 1.0);
     final side = rand.nextBool() ? -1 : 1;
     pipes.add(Pipe(
       x: width + pipeW,

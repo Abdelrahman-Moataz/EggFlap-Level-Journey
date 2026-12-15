@@ -93,8 +93,8 @@ class _AboutSheet extends StatelessWidget {
                 onTap: () => _open(kLookersHubSiteUrl),
               ),
               _CreditRow(
-                label: 'Bird sprites by Bevouliin',
-                detail: 'bevouliin.com',
+                label: 'Some characters by bevouliin.com',
+                detail: 'CC BY 4.0',
                 icon: Icons.brush_rounded,
                 onTap: () => _open(kBevouliinUrl),
               ),

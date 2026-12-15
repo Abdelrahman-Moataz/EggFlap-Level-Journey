@@ -11,6 +11,7 @@ import '../models.dart';
 import '../save_game.dart';
 import '../widgets/chapter_rail.dart';
 import '../widgets/ui.dart';
+import 'boss_screen.dart';
 import 'game_screen.dart';
 
 /// World Tour: one continuous path, thirty levels, level 1 at the bottom and
@@ -69,7 +70,9 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
   List<double> _starts = const [];
   bool _jumped = false;
 
-  int get _unlockedChapter => chapterIndexForLevel(widget.state.save.highestLevel);
+  int get _unlockedChapter => chapterIndexForLevel(kTestLandingLevel > 0
+      ? kTestLandingLevel
+      : widget.state.save.highestLevel);
 
   @override
   void initState() {
@@ -99,9 +102,15 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
   void _followScroll() {
     if (_starts.isEmpty || !_scroll.hasClients) return;
     final at = _scroll.offset + _scroll.position.viewportDimension * 0.5;
-    var found = 0;
+    // The places run up the scroll, so the one you are looking at is the one
+    // whose stretch starts highest above the middle of the screen.
+    var found = _page.value;
+    var best = -1.0;
     for (var i = 0; i < _starts.length; i++) {
-      if (at >= _starts[i]) found = i;
+      if (_starts[i] <= at && _starts[i] > best) {
+        best = _starts[i];
+        found = i;
+      }
     }
     if (found != _page.value) _page.value = found;
   }
@@ -125,7 +134,9 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
     // sitting in memory behind the game. The map rebuilds when we come back.
     Navigator.of(context).push(MaterialPageRoute(
       maintainState: false,
-      builder: (_) => GameScreen(state: widget.state, level: LevelConfig.forLevel(id), levelId: id),
+      builder: (_) => BossScreen.isBossLevel(id)
+          ? BossScreen(state: widget.state, levelId: id)
+          : GameScreen(state: widget.state, level: LevelConfig.forLevel(id), levelId: id),
     ));
   }
 
@@ -148,12 +159,18 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                       // gaps between them are the bridges.
                       Builder(
                         builder: (context) {
-                          final starts = <double>[];
+                          // One climb, end to end: the last place sits at the
+                          // top of the scroll and the first at the bottom, so
+                          // every step forward is a step up and a place's top
+                          // hands straight over to the next place's bottom.
+                          final order = List<int>.generate(
+                              kChapters.length, (k) => kChapters.length - 1 - k);
+                          final starts = List<double>.filled(kChapters.length, 0);
                           var y = 0.0;
-                          for (var i = 0; i < kChapters.length; i++) {
-                            starts.add(y);
-                            y += _chapterHeight(i);
-                            if (i < kChapters.length - 1) y += _bridgeHeight;
+                          for (var k = 0; k < order.length; k++) {
+                            starts[order[k]] = y;
+                            y += _chapterHeight(order[k]);
+                            if (k < order.length - 1) y += _bridgeHeight;
                           }
                           _starts = starts;
                           final current = _page.value;
@@ -170,25 +187,26 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                             controller: _scroll,
                             child: Column(
                               children: [
-                                for (var i = 0; i < kChapters.length; i++) ...[
-                                  if (i > 0)
+                                for (var k = 0; k < order.length; k++) ...[
+                                  if (k > 0)
                                     SizedBox(
                                       height: _bridgeHeight,
                                       width: double.infinity,
                                       child: _Bridge(
-                                        from: kEnvironments[kChapters[i - 1].env],
-                                        to: kEnvironments[kChapters[i].env],
-                                        index: i,
-                                        crossed: widget.state.save.highestLevel >= kChapters[i].firstLevel,
+                                        from: kEnvironments[kChapters[order[k - 1]].env],
+                                        to: kEnvironments[kChapters[order[k]].env],
+                                        index: order[k],
+                                        crossed: widget.state.save.highestLevel >=
+                                            kChapters[order[k]].firstLevel,
                                       ),
                                     ),
                                   SizedBox(
-                                    height: _chapterHeight(i),
+                                    height: _chapterHeight(order[k]),
                                     child: _ChapterPage(
-                                      key: ValueKey<int>(i),
+                                      key: ValueKey<int>(order[k]),
                                       state: widget.state,
-                                      chapter: i,
-                                      showBird: i == current,
+                                      chapter: order[k],
+                                      showBird: order[k] == current,
                                       onOpen: _openLevel,
                                     ),
                                   ),
@@ -305,7 +323,8 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
   void initState() {
     super.initState();
     final save = widget.state.save;
-    _birdLevel = save.highestLevel.clamp(_chapter.firstLevel, _chapter.lastLevel);
+    final here = kTestLandingLevel > 0 ? kTestLandingLevel : save.highestLevel;
+    _birdLevel = here.clamp(_chapter.firstLevel, _chapter.lastLevel);
     _idle = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
     _walk = AnimationController(vsync: this, duration: const Duration(milliseconds: 850));
   }

@@ -462,6 +462,20 @@ IconData _perkIcon(String key) {
       return Icons.shield_rounded;
     case 'gold':
       return Icons.savings_rounded;
+    case 'combo':
+      return Icons.timeline_rounded;
+    case 'eggchance':
+      return Icons.egg_alt_rounded;
+    case 'gap':
+      return Icons.open_in_full_rounded;
+    case 'terminal':
+      return Icons.vertical_align_bottom_rounded;
+    case 'softstart':
+      return Icons.ac_unit_rounded;
+    case 'spacing':
+      return Icons.space_bar_rounded;
+    case 'streak':
+      return Icons.looks_5_rounded;
     default:
       return Icons.balance_rounded;
   }

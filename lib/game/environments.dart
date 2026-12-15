@@ -330,6 +330,123 @@ const List<Environment> kEnvironments = [
     accentDark: Color(0xFF0B0820),
     night: true,
   ),
+  // 131-140
+  Environment(
+    name: 'Drowned Bell',
+    tagline: 'A bell under the water',
+    skyTop: Color(0xFF0F2B3D),
+    skyBottom: Color(0xFF123F52),
+    hill: Color(0xFF14505F),
+    hillDark: Color(0xFF06222C),
+    pipe: Color(0xFF0E4A4A),
+    pipeDark: Color(0xFF02100F),
+    pipeLight: Color(0xFF177E76),
+    ground: Color(0xFF0A2F35),
+    scenery: Scenery.reef,
+    accent: Color(0xFF7DD3C0),
+    accentDark: Color(0xFF05252B),
+    night: true,
+  ),
+  // 141-150
+  Environment(
+    name: 'Salt Flats',
+    tagline: 'White ground, hard light',
+    skyTop: Color(0xFFF4F7FB),
+    skyBottom: Color(0xFFCFE3F0),
+    hill: Color(0xFFE7EEF4),
+    hillDark: Color(0xFFB9CBD8),
+    pipe: Color(0xFF6C7C8C),
+    pipeDark: Color(0xFF2B3642),
+    pipeLight: Color(0xFF9FB2C0),
+    ground: Color(0xFFDFE8EF),
+    scenery: Scenery.dunes,
+    accent: Color(0xFF9CC6D8),
+    accentDark: Color(0xFF7E93A3),
+  ),
+  // 151-160
+  Environment(
+    name: 'Paper Mill',
+    tagline: 'Steam and cut paper',
+    skyTop: Color(0xFFFFF3DC),
+    skyBottom: Color(0xFFF0D3A8),
+    hill: Color(0xFFD9B98A),
+    hillDark: Color(0xFF8C6A42),
+    pipe: Color(0xFF7A5A34),
+    pipeDark: Color(0xFF2A1B0D),
+    pipeLight: Color(0xFFB08A55),
+    ground: Color(0xFFB99A6B),
+    scenery: Scenery.grove,
+    accent: Color(0xFFE8D7B5),
+    accentDark: Color(0xFF6B4E2E),
+  ),
+  // 161-170
+  Environment(
+    name: 'Night Train',
+    tagline: 'Lamps going past',
+    skyTop: Color(0xFF10162B),
+    skyBottom: Color(0xFF1E2A4A),
+    hill: Color(0xFF243354),
+    hillDark: Color(0xFF0B1224),
+    pipe: Color(0xFF2B3A5C),
+    pipeDark: Color(0xFF060A16),
+    pipeLight: Color(0xFF5C74A6),
+    ground: Color(0xFF16203A),
+    scenery: Scenery.town,
+    accent: Color(0xFFFFD166),
+    accentDark: Color(0xFF0A1020),
+    night: true,
+  ),
+  // 171-180
+  Environment(
+    name: 'Glass Storm',
+    tagline: 'Everything sharp',
+    skyTop: Color(0xFFB9E8F2),
+    skyBottom: Color(0xFF6FB7CE),
+    hill: Color(0xFF8FD3E0),
+    hillDark: Color(0xFF3F7E92),
+    pipe: Color(0xFF2F6E86),
+    pipeDark: Color(0xFF0B2733),
+    pipeLight: Color(0xFF7FD2E6),
+    ground: Color(0xFF4F93A6),
+    scenery: Scenery.storm,
+    accent: Color(0xFFE3FBFF),
+    accentDark: Color(0xFF2C6070),
+  ),
+  // 181-190
+  Environment(
+    name: 'The Long Night',
+    tagline: 'No sky at all',
+    skyTop: Color(0xFF070A14),
+    skyBottom: Color(0xFF111827),
+    hill: Color(0xFF161F33),
+    hillDark: Color(0xFF05070E),
+    pipe: Color(0xFF1B2337),
+    pipeDark: Color(0xFF02040A),
+    pipeLight: Color(0xFF3E4C6B),
+    ground: Color(0xFF0B1020),
+    scenery: Scenery.cave,
+    accent: Color(0xFF8B9BD6),
+    accentDark: Color(0xFF05070E),
+    night: true,
+  ),
+  // 191-200
+  Environment(
+    name: 'Eggstar Crown',
+    tagline: 'The top of the tour',
+    skyTop: Color(0xFF2A1240),
+    skyBottom: Color(0xFF7B2D6B),
+    hill: Color(0xFF9A3E77),
+    hillDark: Color(0xFF40143A),
+    pipe: Color(0xFF6B2A5C),
+    pipeDark: Color(0xFF1A0618),
+    pipeLight: Color(0xFFC66AA5),
+    ground: Color(0xFF4A1B45),
+    scenery: Scenery.star,
+    accent: Color(0xFFFFD166),
+    accentDark: Color(0xFF2A0E28),
+    night: true,
+  ),
+
 ];
 
 /// One chapter of the tour: one place, a run of levels, and the chapter gate
@@ -366,9 +483,16 @@ const List<Chapter> kChapters = [
   Chapter(firstLevel: 101, levels: 10, env: 13), // Crystal Deep
   Chapter(firstLevel: 111, levels: 10, env: 14), // Cloud Sea
   Chapter(firstLevel: 121, levels: 10, env: 15), // The Eggstar
+  Chapter(firstLevel: 131, levels: 10, env: 16), // Drowned Bell
+  Chapter(firstLevel: 141, levels: 10, env: 17), // Salt Flats
+  Chapter(firstLevel: 151, levels: 10, env: 18), // Paper Mill
+  Chapter(firstLevel: 161, levels: 10, env: 19), // Night Train
+  Chapter(firstLevel: 171, levels: 10, env: 20), // Glass Storm
+  Chapter(firstLevel: 181, levels: 10, env: 21), // The Long Night
+  Chapter(firstLevel: 191, levels: 10, env: 22), // Eggstar Crown
 ];
 
-const int kTotalLevels = 130;
+const int kTotalLevels = 200;
 
 int chapterIndexForLevel(int level) {
   final l = level.clamp(1, kTotalLevels);

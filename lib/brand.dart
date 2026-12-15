@@ -9,7 +9,30 @@ const String kGameSubtitle = 'EggFlap Level Journey';
 /// the running build can be named without opening dev tools. tool/build_web.sh
 /// writes the same label into version.json, index.html and the service worker,
 /// so the label on screen is the build the cache holds.
-const String kBuildLabel = 'b1214-1620';
+const String kBuildLabel = 'b1215-0340';
+
+/// Test builds hand out a fixed stack of mini-game rounds instead of one per
+/// ten levels cleared, so all three games can be tried without grinding.
+/// Zero in the real build: rounds are earned from progress.
+const int kFreeRounds = 0;
+
+/// Whether the last level, 200, is a boss fight instead of a normal level.
+/// Off until he says he wants a final boss there.
+const bool kBossOnFinalLevel = true;
+
+/// Test builds only: pretend the player has cleared up to this level, so the
+/// boss levels can be opened without playing to them, and land the map here.
+/// Zero in the real build.
+const int kTestUnlockLevel = 0;
+const int kTestLandingLevel = 0;
+
+/// Test builds only: nothing is written to the save, so a test run can never
+/// move the real player's progress. Off in the real build.
+const bool kTestNoSave = false;
+
+/// Test builds only: deals a board that is one move from finished, so the
+/// win and payout screens can be checked without playing a full round.
+const bool kTestQuickWin = false;
 
 /// The portfolio site root, which is where the About sheet points: the game
 /// belongs to the site, not to one page of it.

@@ -7,6 +7,7 @@ import '../save_game.dart';
 import '../widgets/ui.dart';
 import 'profile_screen.dart';
 import 'level_map_screen.dart';
+import 'games_screen.dart';
 import 'shop_screen.dart';
 import 'game_screen.dart';
 import '../widgets/about_sheet.dart';
@@ -148,13 +149,22 @@ class HomeScreen extends StatelessWidget {
                                   ),
                                 ],
                               ),
+                              const SizedBox(height: 10),
+                              _MiniTile(
+                                label: 'GAMES ROOM',
+                                icon: Icons.sports_esports_rounded,
+                                onTap: () {
+                                  Sfx.instance.play('click');
+                                  Navigator.of(context).push(MaterialPageRoute(
+                                    builder: (_) => GamesScreen(state: state),
+                                  ));
+                                },
+                              ),
                               const SizedBox(height: 12),
                               _StatsRow(save: save),
                               ]),
                               const SizedBox(height: 22),
                               Column(children: [
-                                const PortfolioBadge(compact: true),
-                                const SizedBox(height: 10),
                                 const LookersHubBadge(compact: true, soft: true),
                                 const SizedBox(height: 4),
                                 const _BirdCredit(),
@@ -305,6 +315,26 @@ class _Logo extends StatelessWidget {
             const Text('EGGQUEST', style: TextStyle(fontFamily: 'Fredoka', fontSize: 46, letterSpacing: -1, color: Colors.white)),
           ],
         ),
+        if (kTestNoSave) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0x33F59E0B),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: kYellow.withValues(alpha: 0.7)),
+            ),
+            child: const Text(
+              'TEST BUILD · nothing here is saved',
+              style: TextStyle(
+                  fontFamily: 'Fredoka',
+                  fontSize: 12,
+                  color: kYellow,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4),
+            ),
+          ),
+        ],
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -638,7 +668,7 @@ class _BirdCredit extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         child: Text(
-          'Bird sprites: Bevouliin \u00b7 OpenGameArt',
+          'Bird sprites: Bevouliin \u00b7 CC0 / CC BY 4.0',
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.62),
             fontSize: 10.5,
