@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../brand.dart';
+import '../models.dart';
 import 'kaser_avatar.dart';
 
 /// The end of a Daily Kaser Hwa run. Same sky, same type and the same
@@ -14,6 +15,7 @@ class KaserEndScreen extends StatelessWidget {
     required this.best,
     required this.cleared,
     required this.isRecord,
+    required this.dayDone,
     required this.onRetry,
     required this.onBack,
   });
@@ -23,12 +25,16 @@ class KaserEndScreen extends StatelessWidget {
   final int best;
   final bool cleared;
   final bool isRecord;
+  /// The day's target was met, now or earlier today.
+  final bool dayDone;
   final VoidCallback onRetry;
   final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
-    final verdict = cleared
+    final verdict = dayDone
+        ? 'The day is done. The target was met.'
+        : cleared
         ? 'The day is yours.'
         : isRecord && passed > 0
             ? "Today's best. He went further than this morning."
@@ -100,6 +106,23 @@ class KaserEndScreen extends StatelessWidget {
                 _Chip(label: 'BEST TODAY', value: '$best'),
               ],
             ),
+            if (dayDone) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF16A34A),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: kInk, width: 3),
+                ),
+                child: const Text('DAY DONE',
+                    style: TextStyle(
+                        fontFamily: 'Fredoka',
+                        fontSize: 14,
+                        letterSpacing: 2,
+                        color: Colors.white)),
+              ),
+            ],
             const SizedBox(height: 14),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 34),

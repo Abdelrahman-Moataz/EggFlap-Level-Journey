@@ -61,6 +61,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The day's Daily Kaser Hwa target was met. Recorded once per day.
+  Future<void> markKaserDone() async {
+    final key = SaveGame.todayKey();
+    if (save.kaserDone == key) return;
+    save.kaserDone = key;
+    await save.save();
+    notifyListeners();
+  }
+
   /// Called when a level is cleared: stars, eggs and the next level.
   Future<int> recordClear({required int levelId, required int eggs, required int totalEggs}) async {
     final stars = starsFor(eggs: eggs, totalEggs: totalEggs);

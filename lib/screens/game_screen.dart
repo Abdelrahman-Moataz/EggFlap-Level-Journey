@@ -61,6 +61,8 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   /// The day's best before this run, so beating it can be said once.
   int _dayBestBefore = 0;
   bool _recordSaid = false;
+  /// The day's 25-egg target was met in this run, and said once.
+  bool _dayDone = false;
 
   bool get _endless => widget.levelId == null && !widget.daily;
 
@@ -211,6 +213,11 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         break;
       case 'egg':
         Sfx.instance.play('egg');
+        if (widget.level.kaser && !_dayDone && game.eggs >= kKaserDailyTarget) {
+          _dayDone = true;
+          _say('kaser_14_daily_done');
+          widget.state.markKaserDone();
+        }
         break;
       case 'die':
         if (widget.level.kaser) _say('kaser_11_crash');
@@ -345,6 +352,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                         best: _best,
                         cleared: game.passed >= widget.level.pipes,
                         isRecord: _record,
+                        dayDone: _dayDone || widget.state.save.kaserDone == SaveGame.todayKey(),
                         onRetry: _restart,
                         onBack: () => Navigator.of(context).pop(),
                       )

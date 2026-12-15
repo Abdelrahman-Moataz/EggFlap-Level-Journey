@@ -324,6 +324,9 @@ const List<CharacterData> kCharacters = [
 /// Nasour is not a shop bird and never joins the picker: he belongs to Daily
 /// Kaser Hwa, and only that mode uses him. Kept out of [kCharacters] so no
 /// list, price or perk can leak him into the rest of the game.
+/// Eggs in one Daily Kaser Hwa run that count the day as done.
+const int kKaserDailyTarget = 25;
+
 const CharacterData kNasour = CharacterData(
   id: 'bird_16',
   name: 'Nasour',

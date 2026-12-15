@@ -106,7 +106,9 @@ class _KaserIntroScreenState extends State<KaserIntroScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 34),
                 child: Text(
-                  'The world keeps speeding up. Every egg is a brake, every third one is a shield.',
+                  state.save.kaserDone == today
+                      ? 'Today is done. The target was met, and the sky is still there.'
+                      : 'The world keeps speeding up. Every egg is a brake, every third one is a shield.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       fontSize: 13,

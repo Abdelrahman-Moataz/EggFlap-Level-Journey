@@ -19,6 +19,7 @@ class SaveGame {
     this.endlessBest = 0,
     this.dailyBest = const {},
     this.kaserBest = const {},
+    this.kaserDone,
     this.lastDaily,
     this.sound = true,
     this.seenTutorial = false,
@@ -41,6 +42,7 @@ class SaveGame {
   int endlessBest;
   Map<String, int> dailyBest; // date -> pipes
   Map<String, int> kaserBest; // date -> pipes, Daily Kaser Hwa
+  String? kaserDone; // the day the 25-egg target was met
   String? lastDaily;
   bool sound;
   bool seenTutorial;
@@ -73,6 +75,7 @@ class SaveGame {
         endlessBest: j['endlessBest'] as int? ?? 0,
         dailyBest: (j['dailyBest'] as Map?)?.map((k, v) => MapEntry('$k', v as int)) ?? {},
         kaserBest: (j['kaserBest'] as Map?)?.map((k, v) => MapEntry('$k', v as int)) ?? {},
+        kaserDone: j['kaserDone'] as String?,
         lastDaily: j['lastDaily'] as String?,
         sound: j['sound'] as bool? ?? true,
         seenTutorial: j['seenTutorial'] as bool? ?? false,
@@ -97,6 +100,7 @@ class SaveGame {
         'endlessBest': endlessBest,
         'dailyBest': dailyBest,
         'kaserBest': kaserBest,
+        'kaserDone': kaserDone,
         'lastDaily': lastDaily,
         'sound': sound,
         'seenTutorial': seenTutorial,
@@ -156,6 +160,7 @@ class SaveGame {
     endlessBest = other.endlessBest;
     dailyBest = other.dailyBest;
     kaserBest = other.kaserBest;
+    kaserDone = other.kaserDone;
     lastDaily = other.lastDaily;
     sound = other.sound;
     seenTutorial = other.seenTutorial;
