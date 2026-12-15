@@ -61,28 +61,34 @@ class _KaserAvatarState extends State<KaserAvatar> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     final atlas = _atlas;
-    if (atlas == null) {
-      return SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: _failed
-            ? Image.asset('assets/birds/anim/bird_16_still.webp',
-                fit: BoxFit.contain, filterQuality: FilterQuality.medium)
-            : null,
-      );
-    }
+    // The still frame is the floor of this tile. The animated atlas is drawn
+    // over it once it has decoded, so the box is never empty: not while the
+    // atlas is loading, and not if it never arrives. An empty box where the
+    // bird should be reads as a broken screen, which is worse than a still one.
     return SizedBox(
       width: widget.size,
       height: widget.size,
-      child: AnimatedBuilder(
-        animation: _beat,
-        builder: (context, _) {
-          final i = (_beat.value * _frames).floor().clamp(0, _frames - 1);
-          return CustomPaint(
-            painter: _AtlasPainter(atlas, i, _cols, _cellW, _cellH),
-            size: Size.square(widget.size),
-          );
-        },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            'assets/birds/anim/bird_16_still.webp',
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
+          ),
+          if (atlas != null)
+            AnimatedBuilder(
+              animation: _beat,
+              builder: (context, _) {
+                final i = (_beat.value * _frames).floor().clamp(0, _frames - 1);
+                return CustomPaint(
+                  painter: _AtlasPainter(atlas, i, _cols, _cellW, _cellH),
+                  size: Size.square(widget.size),
+                );
+              },
+            ),
+        ],
       ),
     );
   }
