@@ -40,10 +40,14 @@ class AppState extends ChangeNotifier {
   }
 
   /// Called when the bird crashes: eggs are kept, best scores are updated.
-  Future<void> recordDeath({required int eggs, required int passed, int? levelId, bool endless = false, bool daily = false}) async {
+  Future<void> recordDeath({required int eggs, required int passed, int? levelId, bool endless = false, bool daily = false, bool kaser = false}) async {
     save.eggs += eggs;
     save.totalRuns++;
-    if (endless) {
+    if (kaser) {
+      final key = SaveGame.todayKey();
+      final prev = save.kaserBest[key] ?? 0;
+      save.kaserBest = {...save.kaserBest, key: passed > prev ? passed : prev};
+    } else if (endless) {
       save.endlessBest = passed > save.endlessBest ? passed : save.endlessBest;
     } else if (daily) {
       final key = SaveGame.todayKey();

@@ -315,7 +315,7 @@ class _ShopCardState extends State<_ShopCard> {
       ),
       child: Row(
         children: [
-          _ArtBadge(birdKey: _bird, id: character.id, color: character.color, dim: !owned),
+          _ArtBadge(birdKey: _bird, id: character.id, color: character.color, dim: !owned, label: character.name),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -368,16 +368,20 @@ class _ShopCardState extends State<_ShopCard> {
 }
 
 class _ArtBadge extends StatelessWidget {
-  const _ArtBadge({required this.birdKey, required this.id, required this.color, required this.dim});
+  const _ArtBadge({required this.birdKey, required this.id, required this.color, required this.dim, required this.label});
 
   final GlobalKey<BirdFlapAvatarState> birdKey;
   final String id;
   final Color color;
   final bool dim;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Semantics(
+      label: label,
+      image: true,
+      child: Container(
       width: 64,
       height: 64,
       decoration: BoxDecoration(
@@ -389,7 +393,7 @@ class _ArtBadge extends StatelessWidget {
         ),
       ),
       child: Center(child: BirdFlapAvatar(key: birdKey, id: id, size: 60, dim: dim)),
-    );
+    ));
   }
 }
 
@@ -476,6 +480,8 @@ IconData _perkIcon(String key) {
       return Icons.space_bar_rounded;
     case 'streak':
       return Icons.looks_5_rounded;
+    case 'sprint':
+      return Icons.directions_run_rounded;
     default:
       return Icons.balance_rounded;
   }

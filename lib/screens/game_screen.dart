@@ -11,6 +11,7 @@ import '../models.dart';
 import '../perf.dart';
 import '../save_game.dart';
 import '../widgets/fps_overlay.dart';
+import '../widgets/kaser_end.dart';
 import '../widgets/ui.dart';
 
 /// The play screen: canvas + HUD + the ready/dead/clear/pause overlays.
@@ -56,6 +57,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   int _stars = 0;
   int _bonus = 0;
   int _best = 0;
+  bool _record = false;
 
   bool get _endless => widget.levelId == null && !widget.daily;
 
@@ -141,12 +143,29 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     }
   }
 
+  /// The mode's voice. One line at a time: nothing within 2.5 s of the last
+  /// one, and nothing in the first 1.5 s of the run except the start line.
+  DateTime? _lastVoice;
+  void _say(String name) {
+    if (!widget.level.kaser) return;
+    if (game.time < 1.5) return;
+    final now = DateTime.now();
+    final last = _lastVoice;
+    if (last != null && now.difference(last).inMilliseconds < 2500) return;
+    _lastVoice = now;
+    Sfx.instance.play(name);
+  }
+
   void _onEvent(String type, Map<String, dynamic> data) {
     switch (type) {
       case 'flap':
         Sfx.instance.play('flap');
         break;
       case 'start':
+        if (widget.level.kaser) {
+          _lastVoice = DateTime.now();
+          Sfx.instance.play('kaser_01_start');
+        }
         setState(() => _showReady = false);
         if (!widget.state.save.seenTutorial) {
           widget.state.save.seenTutorial = true;
@@ -155,20 +174,43 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         break;
       case 'point':
         Sfx.instance.play('point');
+        final passed = data['passed'] as int? ?? 0;
+        if (passed == 1) _say('kaser_02_first_pipe');
+        if (passed == 10) _say('kaser_03_ten');
+        if (passed > 10 && passed % 20 == 0) _say('kaser_04_twenty');
+        break;
+      case 'kaser_burst':
+        _say('kaser_05_burst');
+        break;
+      case 'kaser_shield':
+        _say('kaser_07_shield');
+        break;
+      case 'kaser_saved':
+        _say('kaser_08_saved');
+        break;
+      case 'kaser_fast':
+        _say('kaser_10_fast');
+        break;
+      case 'kaser_brake':
+        _say('kaser_06_egg');
         break;
       case 'egg':
         Sfx.instance.play('egg');
         break;
       case 'die':
+        if (widget.level.kaser) _say('kaser_11_crash');
         Sfx.instance.play('hit');
         Timer(const Duration(milliseconds: 200), () => Sfx.instance.play('lose'));
+        final prevBest = _bestValue();
         widget.state.recordDeath(
           eggs: data['eggs'] as int,
           passed: data['passed'] as int,
           levelId: widget.levelId,
           endless: _endless,
           daily: widget.daily,
+          kaser: widget.level.kaser,
         );
+        _record = game.passed > prevBest;
         _best = _bestValue();
         Timer(const Duration(milliseconds: 700), () {
           if (mounted) setState(() => _showDead = true);
@@ -182,6 +224,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
 
   int _bestValue() {
     final save = widget.state.save;
+    if (widget.level.kaser) return save.kaserBest[SaveGame.todayKey()] ?? 0;
     if (_endless) return save.endlessBest;
     if (widget.daily) return save.dailyBest[SaveGame.todayKey()] ?? 0;
     if (widget.levelId != null) return save.best[widget.levelId!] ?? 0;
@@ -279,7 +322,18 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                   ),
                 ),
               if (_showReady) _readyOverlay(),
-              if (_showDead) _deadOverlay(),
+              if (_showDead)
+                widget.level.kaser
+                    ? KaserEndScreen(
+                        passed: game.passed,
+                        eggs: game.eggs,
+                        best: _best,
+                        cleared: game.passed >= widget.level.pipes,
+                        isRecord: _record,
+                        onRetry: _restart,
+                        onBack: () => Navigator.of(context).pop(),
+                      )
+                    : _deadOverlay(),
               if (_showClear) _clearOverlay(),
               if (_paused) _pauseOverlay(),
               if (_fpsOn)
@@ -434,6 +488,24 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   }
 
   Widget _readyOverlay() {
+    if (widget.level.kaser) {
+      return _overlayCard([
+        const Text('DAILY KASER HWA',
+            style: TextStyle(fontSize: 10, letterSpacing: 2.5, fontWeight: FontWeight.w700, color: kSkyBottom)),
+        const SizedBox(height: 6),
+        const Text('Nasour', style: TextStyle(fontFamily: 'Fredoka', fontSize: 28, color: kInk)),
+        const SizedBox(height: 8),
+        Text(
+          widget.state.save.seenTutorial
+              ? 'Tap anywhere to fly.'
+              : 'Tap anywhere to fly. Every egg is a brake, every third one is a shield.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+        ),
+        const SizedBox(height: 14),
+        const Icon(Icons.touch_app_rounded, size: 34, color: kSkyBottom),
+      ]);
+    }
     final isDaily = widget.daily;
     final title = _endless
         ? 'How far can you fly?'

@@ -38,6 +38,7 @@ class LevelConfig {
     this.thermal = 0,
     this.lightning = 0,
     this.air = 1,
+    this.kaser = false,
   });
 
   final int id; // 1..30, or 0 for endless/daily
@@ -64,6 +65,10 @@ class LevelConfig {
   final double thermal; // 0..1 pulsing lift
   final double lightning; // 0..1 jolts
   final double air; // 1 normal, <1 thin, >1 heavy
+
+  /// Kaser Hawa (كسر هوا): the sprint mode. The world keeps accelerating on
+  /// its own, so speed is a moving target instead of a fixed setting.
+  final bool kaser;
 
   static const int totalLevels = kTotalLevels;
 
@@ -245,6 +250,25 @@ class LevelConfig {
     );
   }
 
+  /// Kaser Hawa: an endless sprint that never settles. Starts calm and every
+  /// pipe passed pushes it faster; the same date seed gives the same daily.
+  factory LevelConfig.kaser(int seed) {
+    final r = math.Random(seed);
+    return LevelConfig(
+      id: 0,
+      world: 1 + r.nextInt(3),
+      env: r.nextInt(6),
+      speed: 0.52,
+      gap: 0.30,
+      pipes: 999999,
+      spacing: 1.0,
+      eggChance: 0.85,
+      moving: 0.35,
+      wind: 0,
+      kaser: true,
+    );
+  }
+
   Environment get theme => kEnvironments[env.clamp(0, kEnvironments.length - 1)];
 }
 
@@ -296,6 +320,20 @@ const List<CharacterData> kCharacters = [
   CharacterData(id: 'bird_14', name: 'Gentleman', color: Color(0xFF7C3AED), asset: 'assets/birds/anim/bird_14_still.webp', scale: 1.70, price: 960, perk: 'Pipes come 8% less often', perkKey: 'spacing'),
   CharacterData(id: 'bird_15', name: 'Plum Bee', color: Color(0xFF8B5CF6), asset: 'assets/birds/anim/bird_15_still.webp', scale: 1.28, price: 1250, perk: 'Every fifth egg is worth two more', perkKey: 'streak'),
 ];
+
+/// Nasour is not a shop bird and never joins the picker: he belongs to Daily
+/// Kaser Hwa, and only that mode uses him. Kept out of [kCharacters] so no
+/// list, price or perk can leak him into the rest of the game.
+const CharacterData kNasour = CharacterData(
+  id: 'bird_16',
+  name: 'Nasour',
+  color: Color(0xFFA855F7),
+  asset: 'assets/birds/anim/bird_16_still.webp',
+  scale: 1.78,
+  price: 0,
+  perk: 'Kaser Hwa only',
+  perkKey: 'none',
+);
 
 class Perk {
   const Perk({
@@ -413,8 +451,10 @@ int dailySeedFor(String date) {
   return h;
 }
 
-CharacterData characterById(String id) =>
-    kCharacters.firstWhere((c) => c.id == id, orElse: () => kCharacters.first);
+CharacterData characterById(String id) {
+  if (id == kNasour.id) return kNasour;
+  return kCharacters.firstWhere((c) => c.id == id, orElse: () => kCharacters.first);
+}
 
 /// 1 star for finishing, 2 for half the eggs, 3 for all of them.
 int starsFor({required int eggs, required int totalEggs}) {

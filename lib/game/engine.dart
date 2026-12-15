@@ -130,6 +130,18 @@ class EggGame {
 
   /// Cinder's save: one crash per run is forgiven, then it is gone.
   int _shieldLeft;
+
+  /// Kaser Hawa: the run's own speed multiplier. It only climbs - every pipe
+  /// adds a step and every tenth pipe doubles it for two seconds - unless an
+  /// egg is taken, which is the only brake in the mode.
+  double kaserMul = 1;
+  double _kaserBurst = 0;
+  int kaserPips = 0;
+  bool _kaserFastSaid = false;
+
+  /// The multiplier actually applied to the world this frame.
+  double get kaserSpeed =>
+      !level.kaser ? 1.0 : kaserMul * (_kaserBurst > 0 ? 2.0 : 1.0);
   double time = 0;
   double bgScroll = 0;
 
@@ -243,6 +255,10 @@ class EggGame {
     passed = 0;
     eggs = 0;
     _eggsTaken = 0;
+    kaserMul = 1;
+    _kaserBurst = 0;
+    kaserPips = 0;
+    _kaserFastSaid = false;
     totalEggs = 0;
     combo = 0;
     comboTimer = 0;
@@ -315,7 +331,8 @@ class EggGame {
     time += dt;
     // The world scrolls at the pipe speed, a little slower while waiting on
     // the ready card so the scene stays calm before a run starts.
-    final scrollSpeed = level.speed * width * (phase == GamePhase.ready ? 0.55 : 1.0);
+    final scrollSpeed = level.speed * width * (phase == GamePhase.ready ? 0.55 : 1.0) * kaserSpeed;
+    if (_kaserBurst > 0) _kaserBurst = math.max(0, _kaserBurst - dt);
     scrollPx += scrollSpeed * dt;
     bgScroll = scrollPx / math.max(1.0, width);
     windT += dt;
@@ -497,7 +514,7 @@ class EggGame {
       if (birdY + vy * 0.12 > target - height * 0.04 && vy > -0.35 * height) flap();
       if (birdY > height * 0.64) flap();
     }
-    final speed = level.speed * width * perk.pipeSpeed;
+    final speed = level.speed * width * perk.pipeSpeed * kaserSpeed;
     final softStart = perk.softStart > 0 && time < perk.softStart ? 0.55 : 1.0;
     final gravity = 2.0 * height * perk.gravity * softStart;
     final terminal = 1.05 * height * perk.terminal;
@@ -568,6 +585,7 @@ class EggGame {
           // run goes on. The pipe counts as passed but scores nothing, the same
           // as a skip, so a save cannot buy a star.
           _shieldLeft--;
+          if (level.kaser) _emit('kaser_saved', {});
           birdY = (pipe.top + pipe.gap * 0.5).clamp(height * 0.12, height * 0.82);
           vy = 0;
           rot = 0;
@@ -604,6 +622,17 @@ class EggGame {
           eggs += value;
           _burst(ex, ey, 8 + value * 3, const Color(0xFFFDE047), 0.8);
           _popup(ex, ey, value > 1 ? '+$value x$combo' : '+1', const Color(0xFFFDE047));
+          if (level.kaser) {
+            // The only brake: an egg slows the world back down and fills a pip.
+            kaserMul = math.max(1.0, kaserMul - 0.05);
+            kaserPips++;
+            if (kaserPips >= 3) {
+              kaserPips = 0;
+              _shieldLeft++;
+              _emit('kaser_shield', {});
+            }
+            _emit('kaser_brake', {'mul': kaserMul});
+          }
           _emit('egg', {'combo': combo, 'value': value});
         }
       }
@@ -611,6 +640,17 @@ class EggGame {
       if (!pipe.passed && pipe.x + pipeW < birdX - birdR) {
         pipe.passed = true;
         passed++;
+        if (level.kaser) {
+          kaserMul += 0.02;
+          if (!_kaserFastSaid && kaserMul >= 1.5) {
+            _kaserFastSaid = true;
+            _emit('kaser_fast', {});
+          }
+          if (passed % 10 == 0) {
+            _kaserBurst = 2.0;
+            _emit('kaser_burst', {'passed': passed});
+          }
+        }
         _emit('point', {'passed': passed});
         _popup(birdX + birdR * 2, birdY - birdR, '+1', Colors.white);
         if (!endless && passed >= level.pipes && !finishing) {

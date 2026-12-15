@@ -9,7 +9,11 @@ import 'dart:js_interop_unsafe';
 /// context is created once, the sounds are decoded once, and a game event only
 /// creates a BufferSource, points it at an already-decoded buffer and starts
 /// it. Nothing is ever stopped, resumed or re-fetched after the first gesture.
-const _names = ['flap', 'point', 'egg', 'hit', 'win', 'lose', 'click'];
+const _names = ['flap', 'point', 'egg', 'hit', 'win', 'lose', 'click', 'kaser_01_start', 'kaser_02_first_pipe', 'kaser_03_ten', 'kaser_04_twenty', 'kaser_05_burst', 'kaser_06_egg', 'kaser_07_shield', 'kaser_08_saved', 'kaser_09_near', 'kaser_10_fast', 'kaser_11_crash', 'kaser_12_record', 'kaser_13_daily_start', 'kaser_14_daily_done'];
+
+/// The Kaser Hawa voice lines arrived as mp3; everything else is a wav.
+String _file(String name) =>
+    name.startsWith('kaser_') ? 'assets/sounds/$name.mp3' : 'assets/sounds/$name.wav';
 
 JSObject? _ctx;
 JSObject? _master;
@@ -36,7 +40,7 @@ Future<void> _load(String name) async {
   final ctx = _ctx;
   if (ctx == null) return;
   try {
-    final url = 'assets/sounds/$name.wav';
+    final url = _file(name);
     final fetch = globalContext.getProperty<JSFunction?>('fetch'.toJS);
     if (fetch == null) return;
     final respFuture = fetch.callAsFunction(globalContext, url.toJS) as JSPromise<JSAny?>;

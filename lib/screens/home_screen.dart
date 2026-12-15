@@ -8,6 +8,7 @@ import '../widgets/ui.dart';
 import 'profile_screen.dart';
 import 'level_map_screen.dart';
 import 'games_screen.dart';
+import 'kaser_screen.dart';
 import 'shop_screen.dart';
 import 'game_screen.dart';
 import '../widgets/about_sheet.dart';
@@ -148,6 +149,15 @@ class HomeScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ],
+                              ),
+                              const SizedBox(height: 10),
+                              _KaserTile(
+                                onTap: () {
+                                  Sfx.instance.play('click');
+                                  Navigator.of(context).push(MaterialPageRoute(
+                                    builder: (_) => KaserIntroScreen(state: state),
+                                  ));
+                                },
                               ),
                               const SizedBox(height: 10),
                               _MiniTile(
@@ -515,6 +525,54 @@ class _Tile extends StatelessWidget {
               label,
               style: const TextStyle(fontFamily: 'Fredoka', fontSize: 17, letterSpacing: 0.8, color: Color(0xFF0F172A)),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Daily Kaser Hwa sits on its own, full width, because it is a mode and not
+/// a side game: Nasour, his own opening, his own run.
+class _KaserTile extends StatelessWidget {
+  const _KaserTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 58,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFD24A), Color(0xFFF59E0B)],
+          ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: kInk, width: 3),
+          boxShadow: const [BoxShadow(color: kInk, offset: Offset(0, 4), blurRadius: 0)],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.speed_rounded, size: 20, color: kInk),
+            const SizedBox(width: 8),
+            const Text('DAILY KASER HWA',
+                style: TextStyle(
+                    fontFamily: 'Fredoka',
+                    fontSize: 16,
+                    letterSpacing: 1.2,
+                    color: kInk)),
+            const SizedBox(width: 8),
+            Text('كسر هوا',
+                textDirection: TextDirection.rtl,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: kInk.withValues(alpha: 0.75))),
           ],
         ),
       ),

@@ -143,9 +143,14 @@ class BirdFlapAvatarState extends State<BirdFlapAvatar> with SingleTickerProvide
 }
 
 class _BirdFlapPainter extends CustomPainter {
-  _BirdFlapPainter(this.id, this.t);
+  _BirdFlapPainter(this.id, this.t) : ready = BirdSprites.ready(id);
 
   final String id;
+
+  /// Whether the art existed when this painter was made. A bird whose cycle
+  /// finishes loading after the first paint must repaint, so the change in
+  /// this flag is what makes shouldRepaint say yes.
+  final bool ready;
 
   /// 0 at rest, sweeping to 1 across the whole flap cycle.
   final double t;
@@ -168,7 +173,7 @@ class _BirdFlapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BirdFlapPainter old) => old.t != t || old.id != id;
+  bool shouldRepaint(_BirdFlapPainter old) => old.t != t || old.id != id || old.ready != ready;
 }
 
 class EggIcon extends StatelessWidget {

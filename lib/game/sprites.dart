@@ -68,6 +68,7 @@ class BirdSprites {
     'bird_13': [9, 3, 226, 192],
     'bird_14': [9, 3, 288, 192],
     'bird_15': [2, 2, 256, 192],
+    'bird_16': [8, 3, 215, 192],
   };
 
   static final Map<String, BirdAnim> _anims = {};
@@ -102,6 +103,9 @@ class BirdSprites {
       if (_anims.containsKey(c.id)) continue;
       await loadCharacter(c.id);
     }
+    // Nasour is not in the shop, so he is not in kCharacters; his own mode
+    // still needs his cycle for the opening screen.
+    await loadCharacter('bird_16');
   }
 
   static Future<ui.Image> _load(String path) async {
