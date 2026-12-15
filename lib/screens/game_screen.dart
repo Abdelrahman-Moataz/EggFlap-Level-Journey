@@ -50,6 +50,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   final ValueNotifier<int> _frameN = ValueNotifier<int>(0);
   final ValueNotifier<int> _eggsN = ValueNotifier<int>(0);
   final ValueNotifier<int> _passedN = ValueNotifier<int>(0);
+  final ValueNotifier<int> _shieldsN = ValueNotifier<int>(0);
   final ValueNotifier<double> _progressN = ValueNotifier<double>(0);
   bool _showDead = false;
   bool _showClear = false;
@@ -115,6 +116,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     _frameN.dispose();
     _eggsN.dispose();
     _passedN.dispose();
+    _shieldsN.dispose();
     _progressN.dispose();
     _ticker.dispose();
     super.dispose();
@@ -145,6 +147,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       _frameN.value = _frameN.value + 1;
       _eggsN.value = game.eggs;
       _passedN.value = game.passed;
+      _shieldsN.value = game.shields;
       _progressN.value =
           _endless ? 0.0 : (game.passed / widget.level.pipes).clamp(0.0, 1.0);
     } else {
@@ -202,6 +205,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         _say('kaser_05_burst');
         break;
       case 'kaser_shield':
+        // Gaining a shield gets its own ping, so having one is a sound he can
+        // hear rather than a thing he has to remember.
+        Sfx.instance.play('shield_on');
         _say('kaser_07_shield');
         break;
       case 'kaser_saved':
@@ -219,7 +225,10 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         _say('kaser_06_egg');
         break;
       case 'egg':
-        Sfx.instance.play('egg');
+        // Three coin tones take turns, so a chain of eggs does not machine-gun
+        // one note.
+        final combo = data['combo'] as int? ?? 0;
+        Sfx.instance.play('egg${(combo % 3) + 1}');
         if (widget.level.kaser && !_dayDone && game.eggs >= kKaserDailyTarget) {
           _dayDone = true;
           _say('kaser_14_daily_done');
@@ -411,6 +420,30 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                   ),
                 ),
                 const SizedBox(width: 8),
+                ValueListenableBuilder<int>(
+                  valueListenable: _shieldsN,
+                  builder: (context, shields, _) => shields <= 0
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF7DD3FC).withValues(alpha: 0.30),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFF7DD3FC).withValues(alpha: 0.75), width: 1.2),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.shield_rounded, size: 14, color: Color(0xFFE0F2FE)),
+                                const SizedBox(width: 4),
+                                Text('$shields', style: const TextStyle(fontFamily: 'Fredoka', fontSize: 14, color: Colors.white)),
+                              ],
+                            ),
+                          ),
+                        ),
+                ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(12)),

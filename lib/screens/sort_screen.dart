@@ -212,7 +212,7 @@ class _SortScreenState extends State<SortScreen> with SingleTickerProviderStateM
           ]);
       }
     });
-    Sfx.instance.play('egg');
+    Sfx.instance.play('egg1');
     _fly.forward(from: 0).whenComplete(() {
       if (!mounted) return;
       setState(() {

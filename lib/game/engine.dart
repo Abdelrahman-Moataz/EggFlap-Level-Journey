@@ -133,6 +133,9 @@ class EggGame {
   /// Cinder's save: one crash per run is forgiven, then it is gone.
   int _shieldLeft;
 
+  /// Shields in hand. A save is only fair if the player can see it coming.
+  int get shields => _shieldLeft;
+
   /// Kaser Hawa: the run's own speed multiplier. It only climbs - every pipe
   /// adds a step and every tenth pipe doubles it for two seconds - unless an
   /// egg is taken, which is the only brake in the mode.
@@ -616,7 +619,6 @@ class EggGame {
           _emit('shield_break', {'left': _shieldLeft});
           _popup(birdX, birdY - height * 0.07, 'SAVED', const Color(0xFF7DD3FC));
           _burst(birdX, birdY, 16, const Color(0xFF7DD3FC), 1.1);
-          _emit('flap');
           continue;
         }
         _die();

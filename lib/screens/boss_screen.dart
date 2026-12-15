@@ -214,7 +214,7 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
         if ((n.dx - _monsterX).abs() < 0.12 && (n.dy - _monsterY).abs() < 0.13) {
           _eggs.remove(e);
           _hp = math.max(0, _hp - 1);
-          Sfx.instance.play('egg');
+          Sfx.instance.play('egg1');
           continue;
         }
         if (n.dx > 1.05) {

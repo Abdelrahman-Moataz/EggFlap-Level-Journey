@@ -20,7 +20,7 @@ import 'perf.dart';
 /// is played to unlock it, and only then are the sounds fetched and decoded.
 /// Nothing autoplays on load. If the context still will not run after that
 /// touch, sound is dropped for the session rather than left half-working.
-const _names = ['flap', 'point', 'egg', 'hit', 'win', 'lose', 'click', 'clear1', 'clear2', 'clear3', 'shield_break', 'kaser_01_start', 'kaser_02_first_pipe', 'kaser_03_ten', 'kaser_04_twenty', 'kaser_05_burst', 'kaser_06_egg', 'kaser_07_shield', 'kaser_08_saved', 'kaser_09_near', 'kaser_10_fast', 'kaser_11_crash', 'kaser_12_record', 'kaser_13_daily_start', 'kaser_14_daily_done'];
+const _names = ['flap', 'point', 'egg1', 'egg2', 'egg3', 'hit', 'shield_on', 'win', 'lose', 'click', 'clear1', 'clear2', 'clear3', 'shield_break', 'kaser_01_start', 'kaser_02_first_pipe', 'kaser_03_ten', 'kaser_04_twenty', 'kaser_05_burst', 'kaser_06_egg', 'kaser_07_shield', 'kaser_08_saved', 'kaser_09_near', 'kaser_10_fast', 'kaser_11_crash', 'kaser_12_record', 'kaser_13_daily_start', 'kaser_14_daily_done'];
 
 /// The Kaser Hawa voice lines arrived as mp3; everything else is a wav.
 ///

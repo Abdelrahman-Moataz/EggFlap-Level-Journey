@@ -122,7 +122,7 @@ class _RacerScreenState extends State<RacerScreen> {
         if (!p.taken && (p.y - carY).abs() < 0.06 && (laneCentre(p.lane) - _carX).abs() < 0.12) {
           p.taken = true;
           _fuel = math.min(1, _fuel + 0.34);
-          Sfx.instance.play('egg');
+          Sfx.instance.play('egg1');
         }
       }
       _pickups.removeWhere((p) => p.taken);
