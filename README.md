@@ -8,7 +8,7 @@ Two hundred levels across twenty-three places, fifteen birds that each change ho
 |---|---|
 | **Play in the browser** | https://abdelrahman-moataz.github.io/EggFlap-Level-Journey/ |
 | **Preview build** | https://abdelrahman-moataz.github.io/EggFlap-Level-Journey/preview/ |
-| **Download the Android APK** | [eggflap.apk, build b1215-0340](https://github.com/Abdelrahman-Moataz/EggFlap-Level-Journey/releases/download/latest-apk/eggflap.apk) |
+| **Download the Android APK** | [eggflap.apk, build b1215-1140](https://github.com/Abdelrahman-Moataz/EggFlap-Level-Journey/releases/download/latest-apk/eggflap.apk) |
 | **Part of my portfolio** | https://abdelrahman-moataz.github.io/Portofolio/flutter.html |
 
 ![Home](docs/screenshots/live-home.png)
@@ -91,7 +91,7 @@ flutter build web --release --base-href "/EggFlap-Level-Journey/"
 flutter build apk --release
 ```
 
-The web build is published to the `gh-pages` branch, which is what GitHub Pages serves: the game at the site root and the same build under `/preview/`. The APK is attached to the `latest-apk` release, so the download link never changes. The current file is build `b1215-0340`, signed with the debug key, 58.5 MB. `.github/workflows/flutter.yml` can rebuild both from the Actions tab when you want it done on a runner instead of locally.
+The web build is published to the `gh-pages` branch, which is what GitHub Pages serves: the game at the site root and the same build under `/preview/`. The APK is attached to the `latest-apk` release, so the download link never changes. The current file is build `b1215-1140`, signed with the debug key, 58.6 MB. `.github/workflows/flutter.yml` can rebuild both from the Actions tab when you want it done on a runner instead of locally.
 
 ## Credits
 
