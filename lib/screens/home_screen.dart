@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../audio.dart';
@@ -172,6 +173,8 @@ class HomeScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 12),
                               _StatsRow(save: save),
+                              const SizedBox(height: 10),
+                              const _BuildChip(),
                               ]),
                               const SizedBox(height: 22),
                               Column(children: [
@@ -723,6 +726,70 @@ class _BirdCredit extends StatelessWidget {
             fontSize: 10.5,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.2,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// The build the page is actually serving, in the flow of the page so it never
+/// sits on top of anything. The number comes from version.json, which the
+/// deploy stamps, not from a constant in the source that goes stale.
+class _BuildChip extends StatefulWidget {
+  const _BuildChip();
+
+  @override
+  State<_BuildChip> createState() => _BuildChipState();
+}
+
+class _BuildChipState extends State<_BuildChip> {
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    // The build id arrives from version.json a moment after the first frame,
+    // so the chip looks for it for a few seconds and then stops.
+    var ticks = 0;
+    _poll = Timer.periodic(const Duration(milliseconds: 300), (t) {
+      ticks++;
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (Sfx.instance.buildId.isNotEmpty || ticks > 20) {
+        t.cancel();
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final id = Sfx.instance.buildId;
+    final label = id.isEmpty ? kBuildLabel : id;
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          'build $label',
+          style: TextStyle(
+            fontFamily: 'Fredoka',
+            fontSize: 10.5,
+            letterSpacing: 0.4,
+            color: Colors.white.withValues(alpha: 0.85),
           ),
         ),
       ),
