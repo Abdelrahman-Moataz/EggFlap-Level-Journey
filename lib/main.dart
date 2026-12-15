@@ -11,6 +11,7 @@ import 'perf.dart';
 import 'save_game.dart';
 import 'screens/home_screen.dart';
 import 'screens/game_screen.dart';
+import 'widgets/audio_debug.dart';
 import 'game/sprites.dart';
 
 Future<void> main() async {
@@ -78,6 +79,12 @@ class EggQuestApp extends StatelessWidget {
         scaffoldBackgroundColor: kSkyBottom,
         colorScheme: ColorScheme.fromSeed(seedColor: kSkyBottom),
       ),
+      // ?audio=1 prints the audio state on the screen; a phone has no console.
+      builder: (context, child) {
+        final show = Uri.base.queryParameters['audio'] == '1';
+        if (!show || child == null) return child ?? const SizedBox.shrink();
+        return AudioDebugOverlay(child: child);
+      },
       home: const int.fromEnvironment('EGG_AUTO_LEVEL') > 0
           ? GameScreen(
               state: state,

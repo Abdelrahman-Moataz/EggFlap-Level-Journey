@@ -15,6 +15,10 @@ class Sfx {
   /// iOS, where the browser will not give the page reliable sound.
   bool get platformMuted => impl.sfxPlatformMuted();
 
+  /// What the audio layer is doing, for the ?audio=1 readout on a phone where
+  /// there is no console to read.
+  String get debug => impl.sfxDebug();
+
   Future<void> init() => impl.sfxInit();
 
   Future<void> play(String name) async {

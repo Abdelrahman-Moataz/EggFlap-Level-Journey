@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
+import 'audio.dart';
+import 'perf.dart';
+
 /// Sound on the web, through one AudioContext for the whole session.
 ///
 /// The audioplayers path this replaces stopped and resumed an AudioPlayer on
@@ -43,7 +46,63 @@ bool _armed = false;
 /// audio. This is the fallback, not the default.
 bool _muted = false;
 
+/// What the audio is actually doing, for the ?audio=1 readout. Safari gives no
+/// console on a phone, so the state has to be visible on the screen.
+int _decoded = 0;
+int _starts = 0;
+bool _createdInGesture = false;
+bool _activationAtCreate = false;
+String _ctorUsed = '-';
+String _lastError = '';
+int _resumes = 0;
+String _stateAfterUnlock = '-';
+
 bool sfxPlatformMuted() => _muted;
+
+String sfxDebug() {
+  final state = _ctx?.getProperty<JSString?>('state'.toJS)?.toDart ?? 'none';
+  final buf = StringBuffer()
+    ..writeln('audio ${_ios ? 'iOS' : 'other'} ctor=$_ctorUsed')
+    ..writeln('state=$state armed=$_armed muted=$_muted')
+    ..writeln('gesture=$_createdInGesture activation=$_activationAtCreate')
+    ..writeln('decoded=$_decoded/${_names.length} started=$_starts')
+    ..writeln('resumes=$_resumes after=$_stateAfterUnlock')
+    ..write('enabled=${Sfx.instance.enabled} perf=${Perf.sfx}');
+  if (_lastError.isNotEmpty) buf.write('\nerr=$_lastError');
+  return buf.toString();
+}
+
+bool _userActive() {
+  try {
+    final nav = globalContext.getProperty<JSObject?>('navigator'.toJS);
+    final ua = nav?.getProperty<JSObject?>('userActivation'.toJS);
+    return ua?.getProperty<JSBoolean?>('isActive'.toJS)?.toDart ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
+String _state() => _ctx?.getProperty<JSString?>('state'.toJS)?.toDart ?? 'none';
+
+/// WebKit only resumes from inside a real gesture, and only a promise tells you
+/// when it took. Called from the gesture handler and from every play.
+void _resumeInGesture() {
+  final ctx = _ctx;
+  if (ctx == null) return;
+  _resumes++;
+  try {
+    final r = ctx.callMethod<JSAny?>('resume'.toJS);
+    if (r != null && r.typeofEquals('object') && (r as JSObject).has('then')) {
+      (r as JSPromise<JSAny?>).toDart.then((_) {
+        _stateAfterUnlock = _state();
+      }, onError: (Object e) {
+        _lastError = 'resume: $e';
+      });
+    }
+  } catch (e) {
+    _lastError = 'resume: $e';
+  }
+}
 
 bool _isIOS() {
   try {
@@ -79,10 +138,17 @@ Future<void> sfxInit() async {
 
 bool _createContext() {
   try {
-    final ctor = globalContext.getProperty<JSFunction?>('AudioContext'.toJS) ??
-        globalContext.getProperty<JSFunction?>('webkitAudioContext'.toJS);
+    // Older iOS only has the prefixed name, and some builds have both.
+    var ctor = globalContext.getProperty<JSFunction?>('AudioContext'.toJS);
+    _ctorUsed = 'AudioContext';
+    if (ctor == null) {
+      ctor = globalContext.getProperty<JSFunction?>('webkitAudioContext'.toJS);
+      _ctorUsed = 'webkitAudioContext';
+    }
     if (ctor == null) {
       _muted = true;
+      _ctorUsed = 'none';
+      _lastError = 'no AudioContext constructor';
       return false;
     }
     final ctx = ctor.callAsConstructor<JSObject>();
@@ -92,8 +158,9 @@ bool _createContext() {
     master.callMethod<JSObject>('connect'.toJS, ctx.getProperty<JSObject>('destination'.toJS));
     _master = master;
     return true;
-  } catch (_) {
+  } catch (e) {
     _muted = true;
+    _lastError = 'ctor: $e';
     return false;
   }
 }
@@ -105,7 +172,7 @@ void _installGestureUnlock() {
   try {
     final doc = globalContext.getProperty<JSObject?>('document'.toJS);
     if (doc == null) return;
-    void handler(JSAny? _) => _unlock();
+    void handler(JSAny? _) => _onGesture();
     final fn = handler.toJS;
     for (final type in ['pointerdown', 'touchstart', 'click', 'keydown']) {
       doc.callMethod<JSAny?>('addEventListener'.toJS, type.toJS, fn, true.toJS);
@@ -115,36 +182,50 @@ void _installGestureUnlock() {
   }
 }
 
+/// Every real touch lands here. The first one builds and unlocks the context;
+/// later ones only matter when iOS has suspended it (backgrounding, a call),
+/// because a suspended context can only be resumed from a gesture.
+void _onGesture() {
+  if (_muted) return;
+  if (!_armed) {
+    _unlock();
+    return;
+  }
+  // iOS suspends the context when the page goes to the background, on a call
+  // or when the phone locks. Only a gesture can bring it back, so every touch
+  // checks and retries instead of trusting the first unlock.
+  if (_state() != 'running') _resumeInGesture();
+}
+
 /// Creates and unlocks the context inside a real gesture, then loads the
 /// sounds. Called from the gesture listener and again from the first play, so
 /// either path is enough on its own.
 void _unlock() {
   if (_armed || _muted) return;
   _armed = true;
+  _activationAtCreate = _userActive();
   if (!_createContext()) return;
+  _createdInGesture = _userActive();
   final ctx = _ctx;
   if (ctx == null) return;
+  // Resume first, then play the unlock sample, both still inside this gesture.
+  // A source started on a suspended context is queued by WebKit and dropped
+  // often enough that the order matters.
+  _resumeInGesture();
   try {
-    // The classic unlock: one sample of silence, started inside the gesture.
     final buf = ctx.callMethod<JSObject>('createBuffer'.toJS, 1.toJS, 1.toJS, 22050.toJS);
     final src = ctx.callMethod<JSObject>('createBufferSource'.toJS);
     src.setProperty('buffer'.toJS, buf);
     src.callMethod<JSObject>('connect'.toJS, _master!);
     src.callMethod<JSObject?>('start'.toJS);
-    ctx.callMethod<JSObject?>('resume'.toJS);
-  } catch (_) {}
+  } catch (e) {
+    _lastError = 'unlock: $e';
+  }
+  _stateAfterUnlock = _state();
+  // Nothing here ever tears the context down. A context that is not running
+  // yet is retried on the next touch; killing it was how one slow unlock
+  // silenced the whole session.
   unawaited(_loadAll());
-  // If it is still not running a moment after a real touch, iOS is not going
-  // to give this page audio: drop it for the session instead of pretending.
-  Future<void>.delayed(const Duration(milliseconds: 400), () {
-    final state = _ctx?.getProperty<JSString?>('state'.toJS)?.toDart;
-    if (state != 'running') {
-      _muted = true;
-      _ctx = null;
-      _master = null;
-      _buffers.clear();
-    }
-  });
 }
 
 /// Fetches and decodes every sound, a few at a time: the short effects first,
@@ -172,12 +253,35 @@ Future<void> _load(String name) async {
     final abFuture =
         (resp as JSObject).callMethod<JSPromise<JSAny?>>('arrayBuffer'.toJS);
     final ab = await abFuture.toDart;
-    final bufFuture = ctx.callMethod<JSPromise<JSAny?>>('decodeAudioData'.toJS, ab);
-    final buf = await bufFuture.toDart;
-    _buffers[name] = buf as JSObject;
-  } catch (_) {
-    // A missing sound is a silence, never a crash.
+    final buf = await _decode(ctx, ab as JSObject);
+    if (buf == null) return;
+    _buffers[name] = buf;
+    _decoded++;
+  } catch (e) {
+    // A missing sound is a silence, never a crash, but the readout keeps it.
+    _lastError = '$name: $e';
   }
+}
+
+/// iOS needs a real decode before a source will make a sound. Safari 14 and
+/// later return a promise; older WebKit returns nothing and wants callbacks,
+/// so both forms are here.
+Future<JSObject?> _decode(JSObject ctx, JSObject ab) {
+  final res = ctx.callMethod<JSAny?>('decodeAudioData'.toJS, ab);
+  if (res != null && res.typeofEquals('object') && (res as JSObject).has('then')) {
+    return (res as JSPromise<JSAny?>).toDart.then((v) => v as JSObject?);
+  }
+  final done = Completer<JSObject?>();
+  void ok(JSAny? b) {
+    if (!done.isCompleted) done.complete(b as JSObject?);
+  }
+
+  void bad(JSAny? e) {
+    if (!done.isCompleted) done.completeError(StateError('decodeAudioData failed'));
+  }
+
+  ctx.callMethod<JSAny?>('decodeAudioData'.toJS, ab, ok.toJS, bad.toJS);
+  return done.future;
 }
 
 void sfxPlay(String name) {
@@ -196,13 +300,14 @@ void sfxPlay(String name) {
   // A context is suspended until a gesture resumes it. This runs inside the
   // tap that caused the sound, so it is the gesture; once running the state
   // read is a JS property and nothing is resumed again.
-  if (ctx.getProperty<JSString?>('state'.toJS)?.toDart != 'running') {
-    ctx.callMethod<JSObject?>('resume'.toJS);
-  }
+  if (_state() != 'running') _resumeInGesture();
   try {
     final src = ctx.callMethod<JSObject>('createBufferSource'.toJS);
     src.setProperty('buffer'.toJS, buf);
     src.callMethod<JSObject>('connect'.toJS, master);
     src.callMethod<JSObject?>('start'.toJS);
-  } catch (_) {}
+    _starts++;
+  } catch (e) {
+    _lastError = 'start $name: $e';
+  }
 }

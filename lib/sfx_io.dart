@@ -1,3 +1,4 @@
+import 'audio.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 /// Sound on Android and the desktop builds, where the platform player is the
@@ -9,6 +10,9 @@ String _file(String name) =>
 
 /// The app build is Android and desktop, where sound plays normally.
 bool sfxPlatformMuted() => false;
+
+String sfxDebug() =>
+    'audio app build\nplayers=${_players.length} enabled=${Sfx.instance.enabled}';
 
 final Map<String, AudioPlayer> _players = {};
 bool _started = false;
