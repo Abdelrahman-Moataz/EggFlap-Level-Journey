@@ -14,7 +14,7 @@
  * The build id and the file list are stamped in by tool/build_web.sh.
  */
 
-var BUILD = 'b1215-1140';
+var BUILD = 'b1215-1806';
 var CACHE = 'eggquest-' + BUILD;
 var FILES = [
 "./",
@@ -35,6 +35,8 @@ var FILES = [
 "./assets/assets/birds/anim/bird_14_still.webp",
 "./assets/assets/birds/anim/bird_15.webp",
 "./assets/assets/birds/anim/bird_15_still.webp",
+"./assets/assets/birds/anim/bird_16.webp",
+"./assets/assets/birds/anim/bird_16_still.webp",
 "./assets/assets/birds/anim/bird_1_still.webp",
 "./assets/assets/birds/anim/bird_2.webp",
 "./assets/assets/birds/anim/bird_2_still.webp",
@@ -57,6 +59,20 @@ var FILES = [
 "./assets/assets/sounds/egg.wav",
 "./assets/assets/sounds/flap.wav",
 "./assets/assets/sounds/hit.wav",
+"./assets/assets/sounds/kaser_01_start.mp3",
+"./assets/assets/sounds/kaser_02_first_pipe.mp3",
+"./assets/assets/sounds/kaser_03_ten.mp3",
+"./assets/assets/sounds/kaser_04_twenty.mp3",
+"./assets/assets/sounds/kaser_05_burst.mp3",
+"./assets/assets/sounds/kaser_06_egg.mp3",
+"./assets/assets/sounds/kaser_07_shield.mp3",
+"./assets/assets/sounds/kaser_08_saved.mp3",
+"./assets/assets/sounds/kaser_09_near.mp3",
+"./assets/assets/sounds/kaser_10_fast.mp3",
+"./assets/assets/sounds/kaser_11_crash.mp3",
+"./assets/assets/sounds/kaser_12_record.mp3",
+"./assets/assets/sounds/kaser_13_daily_start.mp3",
+"./assets/assets/sounds/kaser_14_daily_done.mp3",
 "./assets/assets/sounds/lose.wav",
 "./assets/assets/sounds/point.wav",
 "./assets/assets/sounds/win.wav",
