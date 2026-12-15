@@ -38,6 +38,8 @@ class Pipe {
   final double eggBob;
   bool passed = false;
   bool eggTaken = false;
+  /// The approach line for a pipe has already been said.
+  bool nearSaid = false;
 }
 
 class Particle {
@@ -559,6 +561,19 @@ class EggGame {
       }
     }
     pipes.removeWhere((p) => p.x + pipeW < -10);
+
+    // Daily Kaser Hwa: one line as a pipe gets close, once per pipe.
+    if (level.kaser) {
+      for (final pipe in pipes) {
+        if (pipe.nearSaid || pipe.passed) continue;
+        final d = pipe.x - (birdX + birdR);
+        if (d > 0 && d < width * 0.26) {
+          pipe.nearSaid = true;
+          _emit('kaser_near', {});
+          break;
+        }
+      }
+    }
 
     final last = pipes.isEmpty ? null : pipes.last;
     if (!finishing && (last == null || last.x < width - speed * level.spacing * perk.spacing)) {

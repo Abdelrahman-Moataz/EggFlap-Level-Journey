@@ -58,13 +58,17 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   int _bonus = 0;
   int _best = 0;
   bool _record = false;
+  /// The day's best before this run, so beating it can be said once.
+  int _dayBestBefore = 0;
+  bool _recordSaid = false;
 
   bool get _endless => widget.levelId == null && !widget.daily;
 
   @override
   void initState() {
     super.initState();
-    final character = characterById(widget.state.save.selected);
+    // Nasour flies his own mode; the picker applies everywhere else.
+    final character = widget.level.kaser ? kNasour : characterById(widget.state.save.selected);
     game = EggGame(
       level: widget.level,
       character: character,
@@ -73,6 +77,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       seed: widget.daily ? dailySeedFor(SaveGame.todayKey()) : null,
     );
     game.onEvent = _onEvent;
+    if (widget.level.kaser) {
+      _dayBestBefore = widget.state.save.kaserBest[SaveGame.todayKey()] ?? 0;
+    }
     if (const bool.fromEnvironment('EGG_AUTO_CLEAR')) {
       Future.delayed(const Duration(milliseconds: 700), () {
         if (mounted) game.flap();
@@ -176,8 +183,16 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         Sfx.instance.play('point');
         final passed = data['passed'] as int? ?? 0;
         if (passed == 1) _say('kaser_02_first_pipe');
+        // Only a real previous best can be beaten; the first run of a day has none.
+        if (!_recordSaid && _dayBestBefore > 0 && passed > _dayBestBefore) {
+          _recordSaid = true;
+          _say('kaser_12_record');
+        }
         if (passed == 10) _say('kaser_03_ten');
         if (passed > 10 && passed % 20 == 0) _say('kaser_04_twenty');
+        break;
+      case 'kaser_near':
+        _say('kaser_09_near');
         break;
       case 'kaser_burst':
         _say('kaser_05_burst');
