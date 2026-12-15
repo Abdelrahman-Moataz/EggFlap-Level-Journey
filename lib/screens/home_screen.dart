@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../audio.dart';
@@ -83,7 +84,16 @@ class HomeScreen extends StatelessWidget {
                       Expanded(
                         child: LayoutBuilder(builder: (context, box) {
                           return SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                          // A phone browser draws its own toolbar over the
+                          // bottom of the page and Flutter never sees it, so
+                          // the last rows sit above a strip of empty space
+                          // rather than under Safari's buttons.
+                          padding: EdgeInsets.fromLTRB(
+                            20,
+                            4,
+                            20,
+                            16 + (kIsWeb ? 96 : 0) + MediaQuery.of(context).viewPadding.bottom,
+                          ),
                           child: ConstrainedBox(
                             constraints: BoxConstraints(minHeight: box.maxHeight - 20),
                             child: Column(

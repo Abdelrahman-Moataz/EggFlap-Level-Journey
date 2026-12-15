@@ -20,7 +20,7 @@ import 'perf.dart';
 /// is played to unlock it, and only then are the sounds fetched and decoded.
 /// Nothing autoplays on load. If the context still will not run after that
 /// touch, sound is dropped for the session rather than left half-working.
-const _names = ['flap1', 'flap2', 'flap3', 'click1', 'click2', 'click3', 'point1', 'point2', 'point3', 'hit1', 'hit2', 'hit3', 'lose1', 'lose2', 'lose3', 'win1', 'win2', 'win3', 'shield_on1', 'shield_on2', 'shield_on3', 'shield_break1', 'shield_break2', 'shield_break3', 'clear1', 'clear2', 'clear3', 'egg1', 'egg2', 'egg3', 'kaser_01_start', 'kaser_02_first_pipe', 'kaser_03_ten', 'kaser_04_twenty', 'kaser_05_burst', 'kaser_06_egg', 'kaser_07_shield', 'kaser_08_saved', 'kaser_09_near', 'kaser_10_fast', 'kaser_11_crash', 'kaser_12_record', 'kaser_13_daily_start', 'kaser_14_daily_done'];
+const _names = ['flap1', 'flap2', 'flap3', 'click1', 'click2', 'click3', 'point1', 'point2', 'point3', 'hit1', 'hit2', 'hit3', 'lose1', 'lose2', 'lose3', 'win1', 'win2', 'win3', 'shield_on1', 'shield_on2', 'shield_on3', 'shield_break1', 'shield_break2', 'shield_break3', 'clear1', 'clear2', 'clear3', 'egg1', 'egg2', 'egg3', 'kaser_01_start_1', 'kaser_01_start_2', 'kaser_01_start_3', 'kaser_02_first_pipe_1', 'kaser_02_first_pipe_2', 'kaser_02_first_pipe_3', 'kaser_03_ten_1', 'kaser_03_ten_2', 'kaser_03_ten_3', 'kaser_04_twenty_1', 'kaser_04_twenty_2', 'kaser_04_twenty_3', 'kaser_05_burst_1', 'kaser_05_burst_2', 'kaser_05_burst_3', 'kaser_06_egg_1', 'kaser_06_egg_2', 'kaser_06_egg_3', 'kaser_07_shield_1', 'kaser_07_shield_2', 'kaser_07_shield_3', 'kaser_08_saved_1', 'kaser_08_saved_2', 'kaser_08_saved_3', 'kaser_09_near_1', 'kaser_09_near_2', 'kaser_09_near_3', 'kaser_10_fast_1', 'kaser_10_fast_2', 'kaser_10_fast_3', 'kaser_11_crash_1', 'kaser_11_crash_2', 'kaser_11_crash_3', 'kaser_12_record_1', 'kaser_12_record_2', 'kaser_12_record_3', 'kaser_13_daily_start_1', 'kaser_13_daily_start_2', 'kaser_13_daily_start_3', 'kaser_14_daily_done_1', 'kaser_14_daily_done_2', 'kaser_14_daily_done_3'];
 
 /// The Kaser Hawa voice lines arrived as mp3; everything else is a wav.
 ///
@@ -319,7 +319,11 @@ void sfxPlay(String name) {
   }
   final ctx = _ctx;
   final master = _master;
-  final buf = _buffers[name];
+  // A take that failed to decode falls back to its siblings rather than going
+  // silent, so one bad file costs a variation, not a line.
+  final buf = _buffers[name] ??
+      _buffers[name.replaceFirst(RegExp(r'_[123]$'), '_1')] ??
+      _buffers[name.replaceFirst(RegExp(r'_[123]$'), '_2')];
   if (ctx == null || master == null || buf == null) return;
   // A context is suspended until a gesture resumes it. This runs inside the
   // tap that caused the sound, so it is the gesture; once running the state

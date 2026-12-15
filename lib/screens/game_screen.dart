@@ -166,7 +166,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     final last = _lastVoice;
     if (last != null && now.difference(last).inMilliseconds < 2500) return;
     _lastVoice = now;
-    Sfx.instance.play(name);
+    Sfx.instance.playTakes(name);
   }
 
   void _onEvent(String type, Map<String, dynamic> data) {
@@ -177,7 +177,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       case 'start':
         if (widget.level.kaser) {
           _lastVoice = DateTime.now();
-          Sfx.instance.play('kaser_01_start');
+          Sfx.instance.playTakes('kaser_01_start');
         }
         setState(() => _showReady = false);
         if (!widget.state.save.seenTutorial) {

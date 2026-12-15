@@ -33,6 +33,14 @@ class Sfx {
   /// back and a run does not sound like one note played forty times.
   final Map<String, int> _turn = {};
 
+  /// The spoken lines take three recordings each, named base_1 .. base_3.
+  Future<void> playTakes(String base) async {
+    if (!enabled || !Perf.sfx) return;
+    final n = (_turn[base] ?? 0) % 3;
+    _turn[base] = n + 1;
+    impl.sfxPlay('${base}_${n + 1}');
+  }
+
   Future<void> playCycle(String base) async {
     if (!enabled || !Perf.sfx) return;
     final n = (_turn[base] ?? 0) % 3;

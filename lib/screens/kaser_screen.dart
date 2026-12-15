@@ -29,7 +29,7 @@ class _KaserIntroScreenState extends State<KaserIntroScreen> {
     // The pack loads behind the first frame; this makes the opening screen
     // paint Nasour even if the player gets here before that finishes.
     // He asked for a line on entering the mode, not only on the first flap.
-    Sfx.instance.play('kaser_13_daily_start');
+    Sfx.instance.playTakes('kaser_13_daily_start');
     BirdSprites.loadCharacter('bird_16').then((_) {
       if (mounted) setState(() {});
     });
