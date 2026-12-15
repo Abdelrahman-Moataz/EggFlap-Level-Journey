@@ -99,13 +99,18 @@ class BirdSprites {
   /// starts without its art. Called after the first frame, never before it:
   /// the whole set is under a megabyte and it used to hold the boot screen up.
   static Future<void> loadAll() async {
-    for (final c in kCharacters) {
-      if (_anims.containsKey(c.id)) continue;
-      await loadCharacter(c.id);
-    }
+    final ids = [for (final c in kCharacters) c.id];
     // Nasour is not in the shop, so he is not in kCharacters; his own mode
     // still needs his cycle for the opening screen.
-    await loadCharacter('bird_16');
+    ids.add('bird_16');
+    for (var i = 0; i < ids.length; i++) {
+      if (_anims.containsKey(ids[i])) continue;
+      await loadCharacter(ids[i]);
+      // One decode per turn of the event loop, with a short breath between
+      // them: sixteen atlas decodes back to back used to land as one long task
+      // on the main thread, in the first seconds of the first run.
+      await Future<void>.delayed(const Duration(milliseconds: 45));
+    }
   }
 
   static Future<ui.Image> _load(String path) async {

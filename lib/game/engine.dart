@@ -589,7 +589,11 @@ class EggGame {
       }
     }
 
-    final hitR = birdR * perk.hitbox * 0.88;
+    // The bird is drawn at half size, so the hit circle sits on the smaller
+    // silhouette: it matches what the player sees and is a hair generous, and
+    // it is not scaled down the full half, which would let him clip through
+    // the edge of a pipe without a crash.
+    final hitR = birdR * perk.hitbox * 0.66;
     for (final pipe in pipes) {
       final topH = pipe.top;
       final botY = pipe.top + pipe.gap;

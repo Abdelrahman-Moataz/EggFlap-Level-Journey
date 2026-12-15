@@ -11,6 +11,10 @@ class Sfx {
 
   bool enabled = true;
 
+  /// True where the game is silent by platform rule rather than by choice:
+  /// iOS, where the browser will not give the page reliable sound.
+  bool get platformMuted => impl.sfxPlatformMuted();
+
   Future<void> init() => impl.sfxInit();
 
   Future<void> play(String name) async {

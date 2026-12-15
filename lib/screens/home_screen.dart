@@ -227,13 +227,18 @@ class _SoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final on = state.save.sound;
+    // On iPhone the game is silent by rule, so the button says so instead of
+    // offering a switch that could not do anything.
+    final silent = Sfx.instance.platformMuted;
+    final on = state.save.sound && !silent;
     return GestureDetector(
-      onTap: () {
-        Sfx.instance.enabled = !on;
-        state.toggleSound();
-        if (!on) Sfx.instance.play('click');
-      },
+      onTap: silent
+          ? null
+          : () {
+              Sfx.instance.enabled = !on;
+              state.toggleSound();
+              if (!on) Sfx.instance.play('click');
+            },
       child: Container(
         width: 44,
         height: 44,

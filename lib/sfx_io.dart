@@ -7,6 +7,9 @@ const _names = ['flap', 'point', 'egg', 'hit', 'win', 'lose', 'click', 'kaser_01
 String _file(String name) =>
     name.startsWith('kaser_') ? 'sounds/$name.mp3' : 'sounds/$name.wav';
 
+/// The app build is Android and desktop, where sound plays normally.
+bool sfxPlatformMuted() => false;
+
 final Map<String, AudioPlayer> _players = {};
 bool _started = false;
 

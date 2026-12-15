@@ -1928,6 +1928,12 @@ class GamePainter extends CustomPainter {
   /// pivots on the shoulder, driven by the flap curve.
   static const bool spriteBird = true;
 
+  /// The bird is drawn at half the size it used to be: the user asked for it,
+  /// and it cuts the pixels the sprite covers every frame to a quarter. The
+  /// hitbox follows it (see the hit radius in engine.dart), so a pipe still
+  /// only kills him where he is drawn.
+  static const double birdDrawScale = 0.5;
+
   void _tri(Canvas c, Offset a, Offset b, Offset d, Color col) {
     final p = Path()
       ..moveTo(a.dx, a.dy)
@@ -2086,8 +2092,8 @@ class GamePainter extends CustomPainter {
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(game.birdX, groundY + h * 0.004),
-        width: r * (2.0 - lift * 0.7),
-        height: r * 0.30,
+        width: r * (2.0 - lift * 0.7) * birdDrawScale,
+        height: r * 0.30 * birdDrawScale,
       ),
       Paint()..color = Colors.black.withValues(alpha: 0.20 * (1 - lift)),
     );
@@ -2095,12 +2101,15 @@ class GamePainter extends CustomPainter {
     // Every bird is drawn to the same height, so the character's own scale is
     // the whole size ladder, small bird first. The width follows the art: a
     // long bird reaches further without being stretched.
-    final dh = r * 2.55 * game.character.scale;
+    final dh = r * 2.55 * game.character.scale * birdDrawScale;
     final dw = dh * anim.aspect;
     final dst = Rect.fromLTWH(-dw / 2, -dh / 2, dw, dh);
     final n = anim.frames;
     final frame = ((game.animPhase % 1.0) * n).floor().clamp(0, n - 1);
-    final paint = Paint()..filterQuality = FilterQuality.medium;
+    // Half size means the atlas is drawn at about half its own pixels, where
+    // plain bilinear is enough. Medium asks for mipmaps on every draw, which
+    // is the one image cost that used to repeat every frame.
+    final paint = Paint()..filterQuality = FilterQuality.low;
     // A hit flashes the bird red, so the crash reads as the bird getting hurt.
     if (game.hurt > 0.01) {
       paint.colorFilter = ColorFilter.mode(
