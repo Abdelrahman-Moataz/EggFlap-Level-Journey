@@ -11,6 +11,13 @@ import 'game/environments.dart';
 const int kSkipEggCost = 20;
 const int kLevelsPerFreeSkip = 5;
 
+/// A boss he cannot beat can be bought past, but only after he has lost it
+/// once. The price climbs with the chapter so the late gates cost real eggs:
+/// 50, 90, 130, 170, 210, 250, 290 for bosses 30 through 200.
+const int kBossSkipBase = 50;
+const int kBossSkipStep = 40;
+int bossSkipCost(int index) => kBossSkipBase + kBossSkipStep * index;
+
 class LevelConfig {
   const LevelConfig({
     required this.id,
@@ -152,7 +159,7 @@ class LevelConfig {
   static LevelConfig _longRun(int level) {
     final chapter = chapterIndexForLevel(level);
     final step = level - kChapters[chapter].firstLevel; // 0..9
-    final c = (chapter - 6).toDouble(); // 0..9 across the ten new chapters
+    final c = (chapter - 6).toDouble().clamp(0.0, 13.0); // the ramp, held at its ceiling for the last chapters
     final u = step / 9.0;
     const dip = 0.016;
     const rise = 0.027;
@@ -175,11 +182,18 @@ class LevelConfig {
       12 => (0.0, 0.0, 0.0, 0.55, 1.0), // Storm Reach: lightning
       13 => (0.22, 0.0, 0.0, 0.0, 0.92), // Crystal Deep: thin air
       14 => (0.46, 0.0, 0.34, 0.0, 0.95), // Cloud Sea: thin air and lift
-      _ => (0.30, 0.30, 0.20, 0.40, 0.94), // The Eggstar: everything at once
+      15 => (0.30, 0.30, 0.20, 0.40, 0.94), // The Eggstar: everything at once
+      16 => (0.0, 0.44, 0.0, 0.0, 1.08), // Drowned Bell: heavy water air, sinking hard
+      17 => (0.52, 0.0, 0.30, 0.0, 0.94), // Salt Flats: hard lift off the white ground
+      18 => (0.36, 0.0, 0.0, 0.0, 1.02), // Paper Mill: steam columns, thick air
+      19 => (0.0, 0.36, 0.0, 0.62, 1.0), // Night Train: downwash and lamps that jolt
+      20 => (0.0, 0.30, 0.34, 0.30, 0.90), // Glass Storm: thin air, thermals, lightning
+      21 => (0.40, 0.40, 0.0, 0.30, 1.0), // The Long Night: both drafts, no light
+      _ => (0.46, 0.40, 0.36, 0.46, 0.92), // Eggstar Crown: everything at its worst
     };
     return LevelConfig(
       id: level,
-      world: level <= 80 ? 4 : 5,
+      world: level <= 80 ? 4 : (level <= 130 ? 5 : 6),
       env: chapter,
       speed: speed,
       gap: gap,
@@ -188,7 +202,7 @@ class LevelConfig {
       eggChance: 0.72,
       moving: (0.85 + 0.15 * u).clamp(0.0, 1.0),
       wind: (0.55 + 0.45 * ((level - 31) / 99.0)).clamp(0.0, 1.0),
-      label: level <= 80 ? 'EXPERT' : 'MASTER',
+      label: level <= 80 ? 'EXPERT' : (level <= 130 ? 'MASTER' : 'LEGEND'),
       idea: gate ? '${place.name} gate: the place at its worst' : place.tagline,
       updraft: forces.$1 * grow,
       downdraft: forces.$2 * grow,
@@ -267,13 +281,20 @@ class CharacterData {
 /// cycle per bird plus the still the shop card shows.
 const List<CharacterData> kCharacters = [
   CharacterData(id: 'bird_1', name: 'Origami', color: Color(0xFF9AD7F5), asset: 'assets/birds/anim/bird_1_still.webp', scale: 0.78, price: 0, perk: 'Grabs eggs from further away', perkKey: 'reach'),
-  CharacterData(id: 'bird_2', name: 'Paperwing', color: Color(0xFF8FE3B0), asset: 'assets/birds/anim/bird_2_still.webp', scale: 0.84, price: 50, perk: 'Falls 10% slower', perkKey: 'slowfall'),
-  CharacterData(id: 'bird_3', name: 'Nightfold', color: Color(0xFFFFD166), asset: 'assets/birds/anim/bird_3_still.webp', scale: 0.9, price: 120, perk: 'Flaps 9% harder', perkKey: 'strongflap'),
-  CharacterData(id: 'bird_4', name: 'Owl', color: Color(0xFFFF9F43), asset: 'assets/birds/anim/bird_4_still.webp', scale: 0.96, price: 220, perk: 'Pulls eggs toward it', perkKey: 'magnet'),
-  CharacterData(id: 'bird_5', name: 'Crag', color: Color(0xFFFF7A5C), asset: 'assets/birds/anim/bird_5_still.webp', scale: 1.02, price: 350, perk: '15% smaller hitbox', perkKey: 'small'),
-  CharacterData(id: 'bird_6', name: 'Stormbeak', color: Color(0xFFE8556D), asset: 'assets/birds/anim/bird_6_still.webp', scale: 1.08, price: 550, perk: 'Pipes drift 8% slower', perkKey: 'drift'),
-  CharacterData(id: 'bird_7', name: 'Cinder', color: Color(0xFFD63A2F), asset: 'assets/birds/anim/bird_7_still.webp', scale: 1.14, price: 800, perk: 'Survives the first pipe it hits', perkKey: 'shield'),
-  CharacterData(id: 'bird_8', name: 'Dragon', color: Color(0xFFB01818), asset: 'assets/birds/anim/bird_8_still.webp', scale: 1.22, price: 1200, perk: 'Every egg is worth one more', perkKey: 'gold'),
+  CharacterData(id: 'bird_2', name: 'Paperwing', color: Color(0xFF8FE3B0), asset: 'assets/birds/anim/bird_2_still.webp', scale: 0.84, price: 45, perk: 'Falls 10% slower', perkKey: 'slowfall'),
+  CharacterData(id: 'bird_3', name: 'Nightfold', color: Color(0xFFFFD166), asset: 'assets/birds/anim/bird_3_still.webp', scale: 0.9, price: 60, perk: 'Flaps 9% harder', perkKey: 'strongflap'),
+  CharacterData(id: 'bird_4', name: 'Owl', color: Color(0xFFFF9F43), asset: 'assets/birds/anim/bird_4_still.webp', scale: 0.96, price: 80, perk: 'Pulls eggs toward it', perkKey: 'magnet'),
+  CharacterData(id: 'bird_5', name: 'Crag', color: Color(0xFFFF7A5C), asset: 'assets/birds/anim/bird_5_still.webp', scale: 1.02, price: 105, perk: '15% smaller hitbox', perkKey: 'small'),
+  CharacterData(id: 'bird_6', name: 'Stormbeak', color: Color(0xFFE8556D), asset: 'assets/birds/anim/bird_6_still.webp', scale: 1.08, price: 135, perk: 'Pipes drift 8% slower', perkKey: 'drift'),
+  CharacterData(id: 'bird_7', name: 'Cinder', color: Color(0xFFD63A2F), asset: 'assets/birds/anim/bird_7_still.webp', scale: 1.14, price: 175, perk: 'Survives the first pipe it hits', perkKey: 'shield'),
+  CharacterData(id: 'bird_8', name: 'Jade', color: Color(0xFFB01818), asset: 'assets/birds/anim/bird_8_still.webp', scale: 1.22, price: 225, perk: 'Every egg is worth one more', perkKey: 'gold'),
+  CharacterData(id: 'bird_9', name: 'Grumpy', color: Color(0xFF94A3B8), asset: 'assets/birds/anim/bird_9_still.webp', scale: 1.30, price: 290, perk: 'The combo holds 45% longer', perkKey: 'combo'),
+  CharacterData(id: 'bird_10', name: 'Blue Bat', color: Color(0xFF38BDF8), asset: 'assets/birds/anim/bird_10_still.webp', scale: 1.38, price: 370, perk: 'Pipes carry 30% more eggs', perkKey: 'eggchance'),
+  CharacterData(id: 'bird_11', name: 'Dragon', color: Color(0xFF84CC16), asset: 'assets/birds/anim/bird_11_still.webp', scale: 1.46, price: 470, perk: 'Pipes leave a 7% wider gap', perkKey: 'gap'),
+  CharacterData(id: 'bird_12', name: 'Fluffy Bat', color: Color(0xFF334155), asset: 'assets/birds/anim/bird_12_still.webp', scale: 1.54, price: 600, perk: 'Never falls faster than a glide', perkKey: 'terminal'),
+  CharacterData(id: 'bird_13', name: 'Icy', color: Color(0xFFE0F2FE), asset: 'assets/birds/anim/bird_13_still.webp', scale: 1.62, price: 760, perk: 'Falls softly for the first 1.6 s', perkKey: 'softstart'),
+  CharacterData(id: 'bird_14', name: 'Gentleman', color: Color(0xFF7C3AED), asset: 'assets/birds/anim/bird_14_still.webp', scale: 1.70, price: 960, perk: 'Pipes come 8% less often', perkKey: 'spacing'),
+  CharacterData(id: 'bird_15', name: 'Plum Bee', color: Color(0xFF8B5CF6), asset: 'assets/birds/anim/bird_15_still.webp', scale: 1.28, price: 1250, perk: 'Every fifth egg is worth two more', perkKey: 'streak'),
 ];
 
 class Perk {
@@ -286,6 +307,13 @@ class Perk {
     this.pipeSpeed = 1,
     this.shield = false,
     this.eggValue = 0,
+    this.gap = 1,
+    this.eggChance = 1,
+    this.comboHold = 1,
+    this.softStart = 0,
+    this.spacing = 1,
+    this.terminal = 1,
+    this.streak = 0,
   });
 
   /// How hard the bird falls, against the base bird.
@@ -312,6 +340,27 @@ class Perk {
   /// Eggs are worth this many more than they say.
   final int eggValue;
 
+  /// The gap between pipes, against the level's own.
+  final double gap;
+
+  /// How often a pipe carries an egg, against the level's own.
+  final double eggChance;
+
+  /// How long the combo survives between eggs, against the base 1.6 s.
+  final double comboHold;
+
+  /// Seconds at the start of a run where the fall is soft, or 0 for none.
+  final double softStart;
+
+  /// Distance between pipes, against the level's own spacing.
+  final double spacing;
+
+  /// The fastest this bird can fall, against the normal terminal speed.
+  final double terminal;
+
+  /// Extra eggs every fifth egg taken, or 0 for none.
+  final int streak;
+
   /// Eight birds, eight different mechanisms: no two of these change the same
   /// number, so the price ladder buys a different kind of help rather than a
   /// bigger dose of the one below it.
@@ -333,6 +382,20 @@ class Perk {
         return const Perk(shield: true);
       case 'gold':
         return const Perk(eggValue: 1);
+      case 'combo':
+        return const Perk(comboHold: 1.45);
+      case 'eggchance':
+        return const Perk(eggChance: 1.3);
+      case 'gap':
+        return const Perk(gap: 1.07);
+      case 'terminal':
+        return const Perk(terminal: 0.82);
+      case 'softstart':
+        return const Perk(softStart: 1.6);
+      case 'spacing':
+        return const Perk(spacing: 1.08);
+      case 'streak':
+        return const Perk(streak: 2);
       default:
         return const Perk();
     }
