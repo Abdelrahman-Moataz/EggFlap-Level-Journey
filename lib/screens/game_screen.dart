@@ -172,7 +172,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   void _onEvent(String type, Map<String, dynamic> data) {
     switch (type) {
       case 'flap':
-        Sfx.instance.playCycle('flap');
+        Sfx.instance.play('flap');
         break;
       case 'start':
         if (widget.level.kaser) {

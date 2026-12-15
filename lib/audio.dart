@@ -1,4 +1,5 @@
 import 'perf.dart';
+import 'take_rotation.dart';
 import 'sfx_io.dart' if (dart.library.js_interop) 'sfx_web.dart' as impl;
 
 /// Tiny sound-effect player. Every sound is a small generated wav in
@@ -31,20 +32,16 @@ class Sfx {
 
   /// Every cue has three takes that take turns, so nothing repeats back to
   /// back and a run does not sound like one note played forty times.
-  final Map<String, int> _turn = {};
+  final TakeRotation _turn = TakeRotation();
 
   /// The spoken lines take three recordings each, named base_1 .. base_3.
   Future<void> playTakes(String base) async {
     if (!enabled || !Perf.sfx) return;
-    final n = (_turn[base] ?? 0) % 3;
-    _turn[base] = n + 1;
-    impl.sfxPlay('${base}_${n + 1}');
+    impl.sfxPlay('${base}_${_turn.next(base)}');
   }
 
   Future<void> playCycle(String base) async {
     if (!enabled || !Perf.sfx) return;
-    final n = (_turn[base] ?? 0) % 3;
-    _turn[base] = n + 1;
-    impl.sfxPlay('$base${n + 1}');
+    impl.sfxPlay('$base${_turn.next(base)}');
   }
 }

@@ -77,6 +77,9 @@ class HomeScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             _SoundButton(state: state),
+                            // The build sits at the top, in sight without a
+                            // scroll, because that is where he looks for it.
+                            const _BuildChip(),
                             EggPill(count: save.eggs),
                           ],
                         ),
@@ -183,8 +186,6 @@ class HomeScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 12),
                               _StatsRow(save: save),
-                              const SizedBox(height: 10),
-                              const _BuildChip(),
                               ]),
                               const SizedBox(height: 22),
                               Column(children: [
