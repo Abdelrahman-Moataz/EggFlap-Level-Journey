@@ -14,7 +14,7 @@
  * The build id and the file list are stamped in by tool/build_web.sh.
  */
 
-var BUILD = 'b1215-2180';
+var BUILD = 'b1215-2200';
 var CACHE = 'eggquest-' + BUILD;
 var FILES = [
 "./",
@@ -64,9 +64,7 @@ var FILES = [
 "./assets/assets/sounds/egg1.wav",
 "./assets/assets/sounds/egg2.wav",
 "./assets/assets/sounds/egg3.wav",
-"./assets/assets/sounds/flap1.wav",
-"./assets/assets/sounds/flap2.wav",
-"./assets/assets/sounds/flap3.wav",
+"./assets/assets/sounds/flap.wav",
 "./assets/assets/sounds/hit1.wav",
 "./assets/assets/sounds/hit2.wav",
 "./assets/assets/sounds/hit3.wav",

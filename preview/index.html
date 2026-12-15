@@ -10,7 +10,7 @@
   <!-- The build id stamped in by tool/deploy_web.sh. It is compared against
        version.json on load so a new deploy takes over on the first reload
        instead of the browser serving yesterday's bundle out of its cache. -->
-  <meta name="eggquest-build" content="b1215-2180">
+  <meta name="eggquest-build" content="b1215-2200">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -38,7 +38,9 @@
       margin: 0;
       padding: 0;
       height: 100%;
-      background: #0b1220;
+      /* The same blue the home screen ends on, so the strip a phone browser
+         draws its toolbar in is the page's own colour instead of a dark band. */
+      background: #0369A1;
       overflow: hidden;
       -webkit-tap-highlight-color: transparent;
     }
