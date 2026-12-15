@@ -11,6 +11,10 @@ String _file(String name) =>
 /// The app build is Android and desktop, where sound plays normally.
 bool sfxPlatformMuted() => false;
 
+String sfxBuildId() => '';
+
+Future<void> sfxLoadBuildId() async {}
+
 String sfxDebug() =>
     'audio app build\nplayers=${_players.length} enabled=${Sfx.instance.enabled}';
 

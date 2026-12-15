@@ -121,7 +121,7 @@ class _KaserIntroScreenState extends State<KaserIntroScreen> {
                 padding: const EdgeInsets.fromLTRB(22, 0, 22, 28),
                 child: GestureDetector(
                   onTap: () {
-                    Sfx.instance.play('click');
+                    Sfx.instance.playCycle('click');
                     Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => GameScreen(
                         state: state,

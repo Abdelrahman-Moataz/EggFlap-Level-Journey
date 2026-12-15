@@ -27,7 +27,7 @@ class _GamesScreenState extends State<GamesScreen> {
 
   Future<void> _play(String id, Widget Function(int level) build) async {
     final level = state.gameLevel(id);
-    Sfx.instance.play('click');
+    Sfx.instance.playCycle('click');
     final won = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => build(level)),
     );

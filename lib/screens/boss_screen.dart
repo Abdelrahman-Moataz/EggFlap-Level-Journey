@@ -139,7 +139,7 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
 
   void _fire() {
     if (_won || _lost || _ammo <= 0) return;
-    Sfx.instance.play('click');
+    Sfx.instance.playCycle('click');
     setState(() {
       _ammo -= 1;
       _eggs.add(Offset(0.16, _birdY));
@@ -214,7 +214,7 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
         if ((n.dx - _monsterX).abs() < 0.12 && (n.dy - _monsterY).abs() < 0.13) {
           _eggs.remove(e);
           _hp = math.max(0, _hp - 1);
-          Sfx.instance.play('egg1');
+          Sfx.instance.playCycle('egg');
           continue;
         }
         if (n.dx > 1.05) {

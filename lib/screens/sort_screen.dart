@@ -175,7 +175,7 @@ class _SortScreenState extends State<SortScreen> with SingleTickerProviderStateM
       if (_tubes[index].isEmpty) return;
       if (_sorted(_tubes[index])) return; // a finished tube stays put
       setState(() => _held = index);
-      Sfx.instance.play('click');
+      Sfx.instance.playCycle('click');
       return;
     }
     if (_held == index) {
@@ -212,7 +212,7 @@ class _SortScreenState extends State<SortScreen> with SingleTickerProviderStateM
           ]);
       }
     });
-    Sfx.instance.play('egg1');
+    Sfx.instance.playCycle('egg');
     _fly.forward(from: 0).whenComplete(() {
       if (!mounted) return;
       setState(() {

@@ -25,4 +25,18 @@ class Sfx {
     if (!enabled || !Perf.sfx) return;
     impl.sfxPlay(name);
   }
+
+  /// The build the page is serving, for the ?audio=1 readout.
+  String get buildId => impl.sfxBuildId();
+
+  /// Every cue has three takes that take turns, so nothing repeats back to
+  /// back and a run does not sound like one note played forty times.
+  final Map<String, int> _turn = {};
+
+  Future<void> playCycle(String base) async {
+    if (!enabled || !Perf.sfx) return;
+    final n = (_turn[base] ?? 0) % 3;
+    _turn[base] = n + 1;
+    impl.sfxPlay('$base${n + 1}');
+  }
 }

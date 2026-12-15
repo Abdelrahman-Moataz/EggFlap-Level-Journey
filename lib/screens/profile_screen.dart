@@ -21,7 +21,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _openAccountSheet() async {
-    Sfx.instance.play('click');
+    Sfx.instance.playCycle('click');
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -32,7 +32,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
-    Sfx.instance.play('click');
+    Sfx.instance.playCycle('click');
     try {
       await Cloud.instance.signOut();
     } catch (_) {
@@ -64,7 +64,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _RoundButton(
                       icon: Icons.arrow_back_rounded,
                       onTap: () {
-                        Sfx.instance.play('click');
+                        Sfx.instance.playCycle('click');
                         Navigator.of(context).pop();
                       },
                     ),
@@ -100,7 +100,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       title: 'About',
                       subtitle: 'Who makes EggQuest',
                       onTap: () {
-                        Sfx.instance.play('click');
+                        Sfx.instance.playCycle('click');
                         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutScreen()));
                       },
                     ),
@@ -110,7 +110,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       title: 'Privacy Agreement',
                       subtitle: 'What is saved, and where it stays',
                       onTap: () {
-                        Sfx.instance.play('click');
+                        Sfx.instance.playCycle('click');
                         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrivacyScreen()));
                       },
                     ),
@@ -598,7 +598,7 @@ class _Page extends StatelessWidget {
                     _RoundButton(
                       icon: Icons.arrow_back_rounded,
                       onTap: () {
-                        Sfx.instance.play('click');
+                        Sfx.instance.playCycle('click');
                         Navigator.of(context).pop();
                       },
                     ),
@@ -667,7 +667,7 @@ class _LinkRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        Sfx.instance.play('click');
+        Sfx.instance.playCycle('click');
         launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       },
       child: Container(

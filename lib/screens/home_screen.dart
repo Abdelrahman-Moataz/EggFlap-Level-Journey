@@ -21,12 +21,12 @@ class HomeScreen extends StatelessWidget {
   /// PLAY opens the level list (World Tour) rather than dropping straight into
   /// the next level. LEVELS opens the same screen, so there are two doors.
   void _play(BuildContext context) {
-    Sfx.instance.play('click');
+    Sfx.instance.playCycle('click');
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => LevelMapScreen(state: state)));
   }
 
   void _shop(BuildContext context) {
-    Sfx.instance.play('click');
+    Sfx.instance.playCycle('click');
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ShopScreen(state: state)));
   }
 
@@ -124,7 +124,7 @@ class HomeScreen extends StatelessWidget {
                                       label: 'ENDLESS',
                                       icon: Icons.all_inclusive_rounded,
                                       onTap: () {
-                                        Sfx.instance.play('click');
+                                        Sfx.instance.playCycle('click');
                                         Navigator.of(context).push(MaterialPageRoute(
                                           builder: (_) => GameScreen(state: state, level: LevelConfig.endless()),
                                         ));
@@ -137,7 +137,7 @@ class HomeScreen extends StatelessWidget {
                                       label: dailyDone ? 'DAILY · DONE' : 'DAILY · 25 EGGS',
                                       icon: dailyDone ? Icons.check_circle_rounded : Icons.calendar_month_rounded,
                                       onTap: () {
-                                        Sfx.instance.play('click');
+                                        Sfx.instance.playCycle('click');
                                         Navigator.of(context).push(MaterialPageRoute(
                                           builder: (_) => GameScreen(
                                             state: state,
@@ -153,7 +153,7 @@ class HomeScreen extends StatelessWidget {
                               const SizedBox(height: 10),
                               _KaserTile(
                                 onTap: () {
-                                  Sfx.instance.play('click');
+                                  Sfx.instance.playCycle('click');
                                   Navigator.of(context).push(MaterialPageRoute(
                                     builder: (_) => KaserIntroScreen(state: state),
                                   ));
@@ -164,7 +164,7 @@ class HomeScreen extends StatelessWidget {
                                 label: 'GAMES ROOM',
                                 icon: Icons.sports_esports_rounded,
                                 onTap: () {
-                                  Sfx.instance.play('click');
+                                  Sfx.instance.playCycle('click');
                                   Navigator.of(context).push(MaterialPageRoute(
                                     builder: (_) => GamesScreen(state: state),
                                   ));
@@ -200,20 +200,6 @@ class HomeScreen extends StatelessWidget {
                 },
               ),
             ),
-            Positioned(
-              right: 8,
-              bottom: 3,
-              child: IgnorePointer(
-                child: Text(
-                  'build $kBuildLabel',
-                  style: const TextStyle(
-                    fontFamily: 'Fredoka',
-                    fontSize: 11,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -237,7 +223,7 @@ class _SoundButton extends StatelessWidget {
           : () {
               Sfx.instance.enabled = !on;
               state.toggleSound();
-              if (!on) Sfx.instance.play('click');
+              if (!on) Sfx.instance.playCycle('click');
             },
       child: Container(
         width: 44,
@@ -687,7 +673,7 @@ class _ProfilePill extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        Sfx.instance.play('click');
+        Sfx.instance.playCycle('click');
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(state: state)));
       },
       child: Container(

@@ -162,7 +162,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           _piece = turned;
           _col += dc;
         });
-        Sfx.instance.play('click');
+        Sfx.instance.playCycle('click');
         return;
       }
     }
@@ -194,7 +194,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       }
     }
     _piece = null;
-    Sfx.instance.play('click');
+    Sfx.instance.playCycle('click');
     _clearRows();
     if (_over) return;
     if (spilled) {
@@ -216,7 +216,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     }
     if (cleared == 0) return;
     _lines += cleared;
-    Sfx.instance.play('point');
+    Sfx.instance.playCycle('point');
     if (_lines >= _target) {
       _won = true;
       _finish();
@@ -239,7 +239,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     if (_saved) return;
     _saved = true;
     _earned = math.min(40, _lines + (_lines >= 10 ? 15 : 0));
-    Sfx.instance.play('lose');
+    Sfx.instance.playCycle('lose');
     if (_earned > 0) {
       widget.state.save.eggs += _earned;
       widget.state.save.save().then((_) => widget.state.refresh());

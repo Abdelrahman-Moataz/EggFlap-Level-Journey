@@ -158,6 +158,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   /// The mode's voice. One line at a time: nothing within 2.5 s of the last
   /// one, and nothing in the first 1.5 s of the run except the start line.
   DateTime? _lastVoice;
+  DateTime? _lastBrakeLine;
   void _say(String name) {
     if (!widget.level.kaser) return;
     if (game.time < 1.5) return;
@@ -171,7 +172,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   void _onEvent(String type, Map<String, dynamic> data) {
     switch (type) {
       case 'flap':
-        Sfx.instance.play('flap');
+        Sfx.instance.playCycle('flap');
         break;
       case 'start':
         if (widget.level.kaser) {
@@ -188,7 +189,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         final passed = data['passed'] as int? ?? 0;
         // In the mode a cleared pipe is never silent: three short tones take
         // turns, so the sound of getting through changes as the run goes on.
-        Sfx.instance.play(widget.level.kaser ? 'clear${(passed % 3) + 1}' : 'point');
+        Sfx.instance.playCycle(widget.level.kaser ? 'clear' : 'point');
         if (passed == 1) _say('kaser_02_first_pipe');
         // Only a real previous best can be beaten; the first run of a day has none.
         if (!_recordSaid && _dayBestBefore > 0 && passed > _dayBestBefore) {
@@ -207,7 +208,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       case 'kaser_shield':
         // Gaining a shield gets its own ping, so having one is a sound he can
         // hear rather than a thing he has to remember.
-        Sfx.instance.play('shield_on');
+        Sfx.instance.playCycle('shield_on');
         _say('kaser_07_shield');
         break;
       case 'kaser_saved':
@@ -216,19 +217,24 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       case 'shield_break':
         // The shield eating a hit has to sound like something breaking, not
         // like a flap, or the save reads as a hit that did nothing.
-        Sfx.instance.play('shield_break');
+        Sfx.instance.playCycle('shield_break');
         break;
       case 'kaser_fast':
         _say('kaser_10_fast');
         break;
       case 'kaser_brake':
-        _say('kaser_06_egg');
+        // An egg can come every couple of seconds, and a line on every one is
+        // the kind of thing that grates. The coin tone already marks the egg;
+        // the line speaks once every few.
+        if (DateTime.now().difference(_lastBrakeLine ?? DateTime.fromMillisecondsSinceEpoch(0)).inMilliseconds > 6000) {
+          _lastBrakeLine = DateTime.now();
+          _say('kaser_06_egg');
+        }
         break;
       case 'egg':
         // Three coin tones take turns, so a chain of eggs does not machine-gun
         // one note.
-        final combo = data['combo'] as int? ?? 0;
-        Sfx.instance.play('egg${(combo % 3) + 1}');
+        Sfx.instance.playCycle('egg');
         if (widget.level.kaser && !_dayDone && game.eggs >= kKaserDailyTarget) {
           _dayDone = true;
           _say('kaser_14_daily_done');
@@ -237,8 +243,8 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         break;
       case 'die':
         if (widget.level.kaser) _say('kaser_11_crash');
-        Sfx.instance.play('hit');
-        Timer(const Duration(milliseconds: 200), () => Sfx.instance.play('lose'));
+        Sfx.instance.playCycle('hit');
+        Timer(const Duration(milliseconds: 200), () => Sfx.instance.playCycle('lose'));
         final prevBest = _bestValue();
         widget.state.recordDeath(
           eggs: data['eggs'] as int,
@@ -294,7 +300,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         _showClear = true;
       });
     }
-    Sfx.instance.play('win');
+    Sfx.instance.playCycle('win');
   }
 
   void _tap() {
@@ -314,7 +320,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       game.popText('NEED $kSkipEggCost EGGS');
       return;
     }
-    Sfx.instance.play('click');
+    Sfx.instance.playCycle('click');
     setState(() => game.skipNextPipe());
   }
 

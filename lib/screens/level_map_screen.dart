@@ -483,7 +483,7 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
-                  Sfx.instance.play('click');
+                  Sfx.instance.playCycle('click');
                   _walkToAndOpen((_birdLevel + 1).clamp(_chapter.firstLevel, _chapter.lastLevel));
                 },
                 child: SizedBox(
@@ -517,7 +517,7 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        Sfx.instance.play('click');
+        Sfx.instance.playCycle('click');
         if (!unlocked) return;
         _walkToAndOpen(id);
       },

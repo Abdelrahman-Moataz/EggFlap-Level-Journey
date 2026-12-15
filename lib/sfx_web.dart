@@ -20,7 +20,7 @@ import 'perf.dart';
 /// is played to unlock it, and only then are the sounds fetched and decoded.
 /// Nothing autoplays on load. If the context still will not run after that
 /// touch, sound is dropped for the session rather than left half-working.
-const _names = ['flap', 'point', 'egg1', 'egg2', 'egg3', 'hit', 'shield_on', 'win', 'lose', 'click', 'clear1', 'clear2', 'clear3', 'shield_break', 'kaser_01_start', 'kaser_02_first_pipe', 'kaser_03_ten', 'kaser_04_twenty', 'kaser_05_burst', 'kaser_06_egg', 'kaser_07_shield', 'kaser_08_saved', 'kaser_09_near', 'kaser_10_fast', 'kaser_11_crash', 'kaser_12_record', 'kaser_13_daily_start', 'kaser_14_daily_done'];
+const _names = ['flap1', 'flap2', 'flap3', 'click1', 'click2', 'click3', 'point1', 'point2', 'point3', 'hit1', 'hit2', 'hit3', 'lose1', 'lose2', 'lose3', 'win1', 'win2', 'win3', 'shield_on1', 'shield_on2', 'shield_on3', 'shield_break1', 'shield_break2', 'shield_break3', 'clear1', 'clear2', 'clear3', 'egg1', 'egg2', 'egg3', 'kaser_01_start', 'kaser_02_first_pipe', 'kaser_03_ten', 'kaser_04_twenty', 'kaser_05_burst', 'kaser_06_egg', 'kaser_07_shield', 'kaser_08_saved', 'kaser_09_near', 'kaser_10_fast', 'kaser_11_crash', 'kaser_12_record', 'kaser_13_daily_start', 'kaser_14_daily_done'];
 
 /// The Kaser Hawa voice lines arrived as mp3; everything else is a wav.
 ///
@@ -82,6 +82,29 @@ bool _userActive() {
   }
 }
 
+/// The build the page is actually serving, read from version.json. The label
+/// in brand.dart is a constant that has to be bumped by hand and went stale;
+/// this one cannot.
+String _buildId = '';
+String sfxBuildId() => _buildId;
+
+Future<void> sfxLoadBuildId() async {
+  try {
+    final fetch = globalContext.getProperty<JSFunction?>('fetch'.toJS);
+    if (fetch == null) return;
+    final resp = await (fetch.callAsFunction(globalContext, 'version.json?v=0'.toJS) as JSPromise<JSAny?>).toDart;
+    final txt = await ((resp as JSObject).callMethod<JSPromise<JSAny?>>('text'.toJS)).toDart;
+    final body = (txt as JSString).toDart;
+    final i = body.indexOf('"id"');
+    if (i < 0) return;
+    final start = body.indexOf('"', body.indexOf(':', i)) + 1;
+    final end = body.indexOf('"', start);
+    if (start > 0 && end > start) _buildId = body.substring(start, end);
+  } catch (_) {
+    // A missing version.json costs the readout its build id, nothing else.
+  }
+}
+
 String _state() => _ctx?.getProperty<JSString?>('state'.toJS)?.toDart ?? 'none';
 
 /// WebKit only resumes from inside a real gesture, and only a promise tells you
@@ -125,6 +148,7 @@ bool _isIOS() {
 Future<void> sfxInit() async {
   if (_started) return;
   _started = true;
+  unawaited(sfxLoadBuildId());
   _ios = _isIOS();
   if (_ios) {
     // Not one line of audio before a real tap: Safari would refuse it, and a

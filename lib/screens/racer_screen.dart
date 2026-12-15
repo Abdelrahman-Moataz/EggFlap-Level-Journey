@@ -122,7 +122,7 @@ class _RacerScreenState extends State<RacerScreen> {
         if (!p.taken && (p.y - carY).abs() < 0.06 && (laneCentre(p.lane) - _carX).abs() < 0.12) {
           p.taken = true;
           _fuel = math.min(1, _fuel + 0.34);
-          Sfx.instance.play('egg1');
+          Sfx.instance.playCycle('egg');
         }
       }
       _pickups.removeWhere((p) => p.taken);
@@ -145,7 +145,7 @@ class _RacerScreenState extends State<RacerScreen> {
     _over = true;
     _won = won;
     _earned = math.min(40, (_metres / 100).floor() + (_metres >= 1000 ? 20 : 0));
-    Sfx.instance.play('lose');
+    Sfx.instance.playCycle('lose');
     if (!_saved) {
       _saved = true;
       _payout();

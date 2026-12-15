@@ -27,10 +27,10 @@ class _AudioDebugOverlayState extends State<AudioDebugOverlay> {
   @override
   void initState() {
     super.initState();
-    _text = Sfx.instance.debug;
+    _text = 'build ${Sfx.instance.buildId}\n${Sfx.instance.debug}';
     _timer = Timer.periodic(const Duration(milliseconds: 500), (_) {
       if (!mounted) return;
-      final next = Sfx.instance.debug;
+      final next = 'build ${Sfx.instance.buildId}\n${Sfx.instance.debug}';
       if (next != _text) setState(() => _text = next);
     });
   }

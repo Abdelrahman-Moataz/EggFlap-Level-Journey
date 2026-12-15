@@ -41,7 +41,7 @@ class ShopScreen extends StatelessWidget {
                         _RoundButton(
                           icon: Icons.arrow_back_rounded,
                           onTap: () {
-                            Sfx.instance.play('click');
+                            Sfx.instance.playCycle('click');
                             Navigator.of(context).pop();
                           },
                         ),
@@ -73,7 +73,7 @@ class ShopScreen extends StatelessWidget {
                           eggs: save.eggs,
                           onTap: locked.isNotEmpty && save.eggs >= hero.price
                               ? () {
-                                  Sfx.instance.play('click');
+                                  Sfx.instance.playCycle('click');
                                   state.buy(hero);
                                 }
                               : null,
@@ -278,7 +278,7 @@ class _ShopCardState extends State<_ShopCard> {
         textColor: const Color(0xFF0369A1),
         border: const Color(0xFF7DD3FC),
         onTap: () {
-          Sfx.instance.play('click');
+          Sfx.instance.playCycle('click');
           state.select(character);
         },
       );
@@ -290,7 +290,7 @@ class _ShopCardState extends State<_ShopCard> {
         egg: true,
         locked: !canBuy,
         onTap: () {
-          Sfx.instance.play('click');
+          Sfx.instance.playCycle('click');
           if (canBuy) state.buy(character);
         },
       );
