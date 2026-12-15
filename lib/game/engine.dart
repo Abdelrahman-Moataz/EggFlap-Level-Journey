@@ -171,6 +171,15 @@ class EggGame {
   /// 1 on the frame the bird is hit and fading out: the hurt flash and squash.
   double hurt = 0;
 
+  /// A shield eating a hit is not a death, so it gets its own flash and its
+  /// own moment: a blue light and a ring that breaks around the bird. The red
+  /// flash belongs to dying alone, which is what made a save read as a bug.
+  double shieldFlash = 0;
+  double shieldBreak = 0;
+
+  /// The last time the near line was said, so a run cannot repeat it.
+  double _nearSaidAt = -100;
+
   final List<Pipe> pipes = [];
   final List<Particle> particles = [];
   final List<Popup> popups = [];
@@ -251,6 +260,9 @@ class EggGame {
     rot = 0;
     rotVel = 0;
     hurt = 0;
+    shieldFlash = 0;
+    shieldBreak = 0;
+    _nearSaidAt = -100;
     pipes.clear();
     particles.clear();
     popups.clear();
@@ -341,6 +353,8 @@ class EggGame {
     wingT = math.max(0, wingT - dt);
     if (shake > 0) shake = math.max(0, shake - dt * 3.2);
     if (flash > 0) flash = math.max(0, flash - dt * 3.5);
+    if (shieldFlash > 0) shieldFlash = math.max(0, shieldFlash - dt * 2.2);
+    if (shieldBreak > 0) shieldBreak = math.max(0, shieldBreak - dt * 1.6);
     if (comboTimer > 0) {
       comboTimer -= dt;
       if (comboTimer <= 0) combo = 0;
@@ -562,19 +576,6 @@ class EggGame {
     }
     pipes.removeWhere((p) => p.x + pipeW < -10);
 
-    // Daily Kaser Hwa: one line as a pipe gets close, once per pipe.
-    if (level.kaser) {
-      for (final pipe in pipes) {
-        if (pipe.nearSaid || pipe.passed) continue;
-        final d = pipe.x - (birdX + birdR);
-        if (d > 0 && d < width * 0.26) {
-          pipe.nearSaid = true;
-          _emit('kaser_near', {});
-          break;
-        }
-      }
-    }
-
     final last = pipes.isEmpty ? null : pipes.last;
     if (!finishing && (last == null || last.x < width - speed * level.spacing * perk.spacing)) {
       _spawnPipe();
@@ -609,8 +610,10 @@ class EggGame {
           vy = 0;
           rot = 0;
           pipe.passed = true;
-          flash = 0.6;
+          shieldFlash = 0.7;
+          shieldBreak = 1.0;
           shake = 0.5;
+          _emit('shield_break', {'left': _shieldLeft});
           _popup(birdX, birdY - height * 0.07, 'SAVED', const Color(0xFF7DD3FC));
           _burst(birdX, birdY, 16, const Color(0xFF7DD3FC), 1.1);
           _emit('flap');
@@ -671,6 +674,18 @@ class EggGame {
           }
         }
         _emit('point', {'passed': passed});
+        if (level.kaser) {
+          // The near line is for a real squeeze past the edge of a gap, not
+          // for every pipe that goes by, and never twice in a quarter minute.
+          final gapTop = pipe.top;
+          final gapBottom = pipe.top + pipe.gap;
+          final clearance = math.min(birdY - gapTop, gapBottom - birdY);
+          final tight = hitR + pipe.gap * 0.06;
+          if (clearance >= 0 && clearance < tight && time - _nearSaidAt > 15) {
+            _nearSaidAt = time;
+            _emit('kaser_near', {});
+          }
+        }
         _popup(birdX + birdR * 2, birdY - birdR, '+1', Colors.white);
         if (!endless && passed >= level.pipes && !finishing) {
           // No more pipes: a finish gate comes in and the run ends by flying

@@ -182,8 +182,10 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         }
         break;
       case 'point':
-        Sfx.instance.play('point');
         final passed = data['passed'] as int? ?? 0;
+        // In the mode a cleared pipe is never silent: three short tones take
+        // turns, so the sound of getting through changes as the run goes on.
+        Sfx.instance.play(widget.level.kaser ? 'clear${(passed % 3) + 1}' : 'point');
         if (passed == 1) _say('kaser_02_first_pipe');
         // Only a real previous best can be beaten; the first run of a day has none.
         if (!_recordSaid && _dayBestBefore > 0 && passed > _dayBestBefore) {
@@ -204,6 +206,11 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         break;
       case 'kaser_saved':
         _say('kaser_08_saved');
+        break;
+      case 'shield_break':
+        // The shield eating a hit has to sound like something breaking, not
+        // like a flap, or the save reads as a hit that did nothing.
+        Sfx.instance.play('shield_break');
         break;
       case 'kaser_fast':
         _say('kaser_10_fast');

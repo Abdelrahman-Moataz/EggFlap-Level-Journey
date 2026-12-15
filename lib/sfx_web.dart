@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
@@ -9,7 +10,14 @@ import 'dart:js_interop_unsafe';
 /// context is created once, the sounds are decoded once, and a game event only
 /// creates a BufferSource, points it at an already-decoded buffer and starts
 /// it. Nothing is ever stopped, resumed or re-fetched after the first gesture.
-const _names = ['flap', 'point', 'egg', 'hit', 'win', 'lose', 'click', 'kaser_01_start', 'kaser_02_first_pipe', 'kaser_03_ten', 'kaser_04_twenty', 'kaser_05_burst', 'kaser_06_egg', 'kaser_07_shield', 'kaser_08_saved', 'kaser_09_near', 'kaser_10_fast', 'kaser_11_crash', 'kaser_12_record', 'kaser_13_daily_start', 'kaser_14_daily_done'];
+///
+/// iOS is the reason this file has a gesture step at all. Safari will not run
+/// an AudioContext that was made outside a real tap, so on iPhone and iPad the
+/// context is created inside the first real touch, a silent one-sample buffer
+/// is played to unlock it, and only then are the sounds fetched and decoded.
+/// Nothing autoplays on load. If the context still will not run after that
+/// touch, sound is dropped for the session rather than left half-working.
+const _names = ['flap', 'point', 'egg', 'hit', 'win', 'lose', 'click', 'clear1', 'clear2', 'clear3', 'shield_break', 'kaser_01_start', 'kaser_02_first_pipe', 'kaser_03_ten', 'kaser_04_twenty', 'kaser_05_burst', 'kaser_06_egg', 'kaser_07_shield', 'kaser_08_saved', 'kaser_09_near', 'kaser_10_fast', 'kaser_11_crash', 'kaser_12_record', 'kaser_13_daily_start', 'kaser_14_daily_done'];
 
 /// The Kaser Hawa voice lines arrived as mp3; everything else is a wav.
 ///
@@ -27,13 +35,12 @@ JSObject? _master;
 final Map<String, JSObject> _buffers = {};
 bool _started = false;
 
-/// True on iPhone and iPad, where the game makes no sound at all.
-///
-/// Safari will not start an AudioContext outside a real tap, suspends it when
-/// the tab is backgrounded, and on iOS the phone's own silent switch mutes the
-/// page with nothing in the app able to see it. Half-working sound reads as a
-/// bug, so on iOS nothing is created, nothing is fetched and nothing is
-/// decoded: the game is silent on purpose.
+/// iOS: the context is waiting for a real touch.
+bool _ios = false;
+bool _armed = false;
+
+/// Sound is off for the session because a real touch still did not start the
+/// audio. This is the fallback, not the default.
 bool _muted = false;
 
 bool sfxPlatformMuted() => _muted;
@@ -59,21 +66,90 @@ bool _isIOS() {
 Future<void> sfxInit() async {
   if (_started) return;
   _started = true;
-  if (_isIOS()) {
-    _muted = true;
+  _ios = _isIOS();
+  if (_ios) {
+    // Not one line of audio before a real tap: Safari would refuse it, and a
+    // context made here would sit suspended and never play.
+    _installGestureUnlock();
     return;
   }
-  final ctor = globalContext.getProperty<JSFunction?>('AudioContext'.toJS) ??
-      globalContext.getProperty<JSFunction?>('webkitAudioContext'.toJS);
-  if (ctor == null) return;
-  final ctx = ctor.callAsConstructor<JSObject>();
-  _ctx = ctx;
-  // One gain node for the whole game, so volume lives in one place.
-  _master = ctx.callMethod<JSObject>('createGain'.toJS);
-  _master!.callMethod<JSObject>('connect'.toJS, ctx.getProperty<JSObject>('destination'.toJS));
-  // Decoded a few at a time, the short effects before the voice lines: firing
-  // all twenty-one fetches and decodes at once was one long task on the main
-  // thread right when the first screen was trying to draw.
+  if (!_createContext()) return;
+  unawaited(_loadAll());
+}
+
+bool _createContext() {
+  try {
+    final ctor = globalContext.getProperty<JSFunction?>('AudioContext'.toJS) ??
+        globalContext.getProperty<JSFunction?>('webkitAudioContext'.toJS);
+    if (ctor == null) {
+      _muted = true;
+      return false;
+    }
+    final ctx = ctor.callAsConstructor<JSObject>();
+    _ctx = ctx;
+    // One gain node for the whole game, so volume lives in one place.
+    final master = ctx.callMethod<JSObject>('createGain'.toJS);
+    master.callMethod<JSObject>('connect'.toJS, ctx.getProperty<JSObject>('destination'.toJS));
+    _master = master;
+    return true;
+  } catch (_) {
+    _muted = true;
+    return false;
+  }
+}
+
+/// Listens for the first real touch, in the capture phase so it runs before
+/// Flutter's own handler and the context exists by the time the game asks for
+/// its first sound.
+void _installGestureUnlock() {
+  try {
+    final doc = globalContext.getProperty<JSObject?>('document'.toJS);
+    if (doc == null) return;
+    void handler(JSAny? _) => _unlock();
+    final fn = handler.toJS;
+    for (final type in ['pointerdown', 'touchstart', 'click', 'keydown']) {
+      doc.callMethod<JSAny?>('addEventListener'.toJS, type.toJS, fn, true.toJS);
+    }
+  } catch (_) {
+    _muted = true;
+  }
+}
+
+/// Creates and unlocks the context inside a real gesture, then loads the
+/// sounds. Called from the gesture listener and again from the first play, so
+/// either path is enough on its own.
+void _unlock() {
+  if (_armed || _muted) return;
+  _armed = true;
+  if (!_createContext()) return;
+  final ctx = _ctx;
+  if (ctx == null) return;
+  try {
+    // The classic unlock: one sample of silence, started inside the gesture.
+    final buf = ctx.callMethod<JSObject>('createBuffer'.toJS, 1.toJS, 1.toJS, 22050.toJS);
+    final src = ctx.callMethod<JSObject>('createBufferSource'.toJS);
+    src.setProperty('buffer'.toJS, buf);
+    src.callMethod<JSObject>('connect'.toJS, _master!);
+    src.callMethod<JSObject?>('start'.toJS);
+    ctx.callMethod<JSObject?>('resume'.toJS);
+  } catch (_) {}
+  unawaited(_loadAll());
+  // If it is still not running a moment after a real touch, iOS is not going
+  // to give this page audio: drop it for the session instead of pretending.
+  Future<void>.delayed(const Duration(milliseconds: 400), () {
+    final state = _ctx?.getProperty<JSString?>('state'.toJS)?.toDart;
+    if (state != 'running') {
+      _muted = true;
+      _ctx = null;
+      _master = null;
+      _buffers.clear();
+    }
+  });
+}
+
+/// Fetches and decodes every sound, a few at a time: the short effects first,
+/// then the voice lines, so one long task never lands on the first frame.
+Future<void> _loadAll() async {
   final wavs = _names.where((n) => !n.startsWith('kaser_')).toList();
   final voices = _names.where((n) => n.startsWith('kaser_')).toList();
   for (final group in [wavs, voices]) {
@@ -106,6 +182,13 @@ Future<void> _load(String name) async {
 
 void sfxPlay(String name) {
   if (_muted) return;
+  if (_ctx == null) {
+    // iOS before the first touch: this call is inside a gesture, so make the
+    // context here. The buffer will not be ready for this sound, but the next
+    // one plays.
+    if (_ios && !_armed) _unlock();
+    if (_ctx == null) return;
+  }
   final ctx = _ctx;
   final master = _master;
   final buf = _buffers[name];

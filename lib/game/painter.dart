@@ -74,6 +74,7 @@ class GamePainter extends CustomPainter {
       _particles(canvas);
     }
     if (!game.miniBurst) _bird(canvas, w, h);
+    if (game.shieldBreak > 0) _shieldBreak(canvas, w, h);
     if (Perf.fx) _popups(canvas);
 
     // Night world gets a soft vignette so the neon pipes pop.
@@ -99,6 +100,13 @@ class GamePainter extends CustomPainter {
                       ? const Color(0xFFFDE047)
                       : const Color(0xFFFF5050))
               .withValues(alpha: game.flash * (game.finale ? 0.42 : 0.35)),
+      );
+    }
+    // A shield taking the hit is blue, never the red of dying.
+    if (game.shieldFlash > 0) {
+      canvas.drawRect(
+        Rect.fromLTWH(-20, -20, w + 40, h + 40),
+        Paint()..color = const Color(0xFF7DD3FC).withValues(alpha: game.shieldFlash * 0.30),
       );
     }
 
@@ -2140,6 +2148,43 @@ class GamePainter extends CustomPainter {
     );
     canvas.drawImageRect(anim.atlas, anim.rect(frame), dst, paint);
     canvas.restore();
+  }
+
+  /// The shield breaking: a ring thrown off the bird, opening fast and gone in
+  /// half a second, drawn in four arcs so it reads as broken rather than as a
+  /// circle that grew. This is the moment that says the hit was taken, not
+  /// missed.
+  void _shieldBreak(Canvas canvas, double w, double h) {
+    final t = 1.0 - game.shieldBreak.clamp(0.0, 1.0);
+    final r = game.birdR * (1.1 + 2.4 * t);
+    final a = (1.0 - t) * 0.85;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.5, game.birdR * 0.16 * (1 - t))
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF7DD3FC).withValues(alpha: a);
+    final c = Offset(game.birdX, game.birdY);
+    for (var i = 0; i < 4; i++) {
+      final start = i * math.pi / 2 + 0.30 + t * 0.5;
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r),
+        start,
+        math.pi / 2 - 0.55,
+        false,
+        paint,
+      );
+    }
+    // The pieces fly out from the rim.
+    final shard = Paint()..color = const Color(0xFFE0F2FE).withValues(alpha: a);
+    for (var i = 0; i < 6; i++) {
+      final ang = i * math.pi / 3 + 0.4;
+      final d = r * (1.0 + 0.10 * t);
+      canvas.drawCircle(
+        Offset(c.dx + math.cos(ang) * d, c.dy + math.sin(ang) * d),
+        math.max(1.0, game.birdR * 0.09 * (1 - t)),
+        shard,
+      );
+    }
   }
 
   void _bird(Canvas canvas, double w, double h) {
