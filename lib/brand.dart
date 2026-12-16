@@ -9,7 +9,7 @@ const String kGameSubtitle = 'EggFlap Level Journey';
 /// the running build can be named without opening dev tools. tool/build_web.sh
 /// writes the same label into version.json, index.html and the service worker,
 /// so the label on screen is the build the cache holds.
-const String kBuildLabel = 'b1215-2200';
+const String kBuildLabel = 'b1215-2220';
 
 /// Test builds hand out a fixed stack of mini-game rounds instead of one per
 /// ten levels cleared, so all three games can be tried without grinding.
