@@ -1,12 +1,12 @@
 import 'audio.dart';
+import 'sound_names.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 /// Sound on Android and the desktop builds, where the platform player is the
 /// right tool and there is no per-event pipeline restart to pay for.
-const _names = ['flap', 'point', 'egg', 'hit', 'win', 'lose', 'click', 'clear1', 'clear2', 'clear3', 'shield_break', 'kaser_01_start', 'kaser_02_first_pipe', 'kaser_03_ten', 'kaser_04_twenty', 'kaser_05_burst', 'kaser_06_egg', 'kaser_07_shield', 'kaser_08_saved', 'kaser_09_near', 'kaser_10_fast', 'kaser_11_crash', 'kaser_12_record', 'kaser_13_daily_start', 'kaser_14_daily_done'];
+const _names = kSoundNames;
 
-String _file(String name) =>
-    name.startsWith('kaser_') ? 'sounds/$name.mp3' : 'sounds/$name.wav';
+String _file(String name) => soundFile(name);
 
 /// The app build is Android and desktop, where sound plays normally.
 bool sfxPlatformMuted() => false;
@@ -25,9 +25,13 @@ Future<void> sfxInit() async {
   if (_started) return;
   _started = true;
   for (final name in _names) {
-    final p = AudioPlayer()..setReleaseMode(ReleaseMode.stop);
-    await p.setSource(AssetSource(_file(name)));
-    _players[name] = p;
+    // One missing or unreadable file costs that cue, never the whole set: the
+    // first failure used to break the loop and silence everything after it.
+    try {
+      final p = AudioPlayer()..setReleaseMode(ReleaseMode.stop);
+      await p.setSource(AssetSource(_file(name)));
+      _players[name] = p;
+    } catch (_) {}
   }
 }
 
