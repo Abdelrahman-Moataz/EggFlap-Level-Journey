@@ -41,6 +41,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Deleting the account is a two-step thing on purpose: it is the one button
+  /// here that cannot be undone, and the dialog says exactly what goes and what
+  /// stays before anything happens.
+  Future<void> _deleteAccount() async {
+    Sfx.instance.playCycle('click');
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: const Text(
+          'Delete your account?',
+          style: TextStyle(fontFamily: 'Fredoka', fontSize: 20, color: Color(0xFF0F172A)),
+        ),
+        content: const Text(
+          'This deletes your EggQuest account: the email address and the save stored with it. '
+          'The save on this phone stays, and you keep playing as a guest with the same progress. '
+          'It cannot be undone.',
+          style: TextStyle(fontSize: 13, color: Color(0xFF475569), height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep my account'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text(
+              'Delete account',
+              style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    try {
+      await Cloud.instance.deleteAccount();
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Account deleted. Your progress stays on this device.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not delete the account. Check your connection and try again.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final signedIn = Cloud.instance.signedIn;
@@ -114,6 +164,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrivacyScreen()));
                       },
                     ),
+                    if (signedIn) ...[
+                      const SizedBox(height: 12),
+                      _Tile(
+                        icon: Icons.delete_outline_rounded,
+                        title: 'Delete account',
+                        subtitle: 'Remove your account and the save stored with it',
+                        onTap: _deleteAccount,
+                      ),
+                    ],
                   ],
                 ),
               ),

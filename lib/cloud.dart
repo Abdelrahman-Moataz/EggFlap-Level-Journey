@@ -75,6 +75,18 @@ class Cloud {
     await _db.auth.signOut();
   }
 
+  /// Deletes the account itself: the auth user, its email, and the cloud save
+  /// that hangs off it (the saves row cascades with the user). The save on this
+  /// device is left alone, so the player carries on as a guest with everything
+  /// they had. The anon key cannot touch auth.users, so the deleting happens in
+  /// a database function that runs as its owner and only ever deletes the
+  /// caller's own row.
+  Future<void> deleteAccount() async {
+    await _requireReady();
+    await _db.rpc('delete_own_account');
+    await _db.auth.signOut();
+  }
+
   /// The player's cloud row, or null when they have never saved from an account.
   Future<Map<String, dynamic>?> pull() async {
     final id = userId;
