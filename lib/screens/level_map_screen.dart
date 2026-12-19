@@ -14,23 +14,41 @@ import '../widgets/ui.dart';
 import 'boss_screen.dart';
 import 'game_screen.dart';
 
-/// World Tour: one continuous path, thirty levels, level 1 at the bottom and
-/// level 30 at the top, so the only way to go is up. Each node carries a small
-/// scene disc from its environment, and the map's backdrop changes place as
-/// the path climbs: spring, summer coast, autumn, snow, dunes, and finally the
-/// reef.
+/// World Tour: one continuous path, level 1 at the bottom and the last level at
+/// the top, so the only way to go is up. The road is a switchback: it runs
+/// across a place, turns at the edge and comes back, so each place is a shape
+/// on the ground rather than a ladder up the middle of it. Each node carries a
+/// small scene disc from its environment, and the backdrop changes place as the
+/// path climbs, which is what makes the tour read as zones rather than as a
+/// list of levels.
 const double _nodeBox = 58;
-const double _stepY = 96;
 const double _topPad = 64;
 const double _bottomPad = 104;
+
+/// The road is a switchback, the way a climbing route looks drawn on a hill:
+/// it runs across the place, turns at the edge and comes back, so a place has
+/// a shape on the ground instead of being a ladder up the middle of it. A band
+/// is one crossing of the place, and this is how many levels it carries before
+/// the road turns.
+const int _perBand = 4;
+
+/// Height between one crossing and the next. Deep enough that the U-turn at
+/// the edge rounds out with a road's width of air inside it.
+const double _bandPitch = 134;
+
+/// How far the outermost node sits from the edge of the screen, leaving room
+/// for the turn to swing out past it.
+const double _roadMargin = 34;
 
 /// The gap the tour crosses when one place ends and the next begins. It is a
 /// bridge, not a page turn: the road runs on, and the player walks over it.
 const double _bridgeHeight = 148;
 
 /// Height of one place's stretch of road.
+int _bandsFor(int levels) => (levels + _perBand - 1) ~/ _perBand;
+
 double _chapterHeight(int chapter) =>
-    _topPad + _bottomPad + _stepY * (kChapters[chapter].levels - 1) + _nodeBox;
+    _topPad + _bottomPad + _bandPitch * (_bandsFor(kChapters[chapter].levels) - 1) + _nodeBox;
 
 /// One smooth road through the nodes, Catmull-Rom so it passes through every
 /// node and never bulges past the ones either side of it.
@@ -202,12 +220,20 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                                     ),
                                   SizedBox(
                                     height: _chapterHeight(order[k]),
-                                    child: _ChapterPage(
-                                      key: ValueKey<int>(order[k]),
-                                      state: widget.state,
-                                      chapter: order[k],
-                                      showBird: order[k] == current,
-                                      onOpen: _openLevel,
+                                    // The place you are in is the map; the ones
+                                    // either side of it are the world going on,
+                                    // held back so the eye stays on your own
+                                    // ground instead of reading three places at
+                                    // once.
+                                    child: Opacity(
+                                      opacity: order[k] == current ? 1 : 0.42,
+                                      child: _ChapterPage(
+                                        key: ValueKey<int>(order[k]),
+                                        state: widget.state,
+                                        chapter: order[k],
+                                        showBird: order[k] == current,
+                                        onOpen: _openLevel,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -337,12 +363,24 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
     super.dispose();
   }
 
-  /// Node centres for this place, first level lowest and last level highest.
+  /// Node centres for this place, first level lowest and last level highest,
+  /// laid out as a switchback: bands run across the place, alternating
+  /// direction, so the road doubles back on itself the way the reference he
+  /// sent does. A band that is not full is centred rather than left hanging at
+  /// one edge.
   List<Offset> _layout(double width, double contentHeight) {
     final out = <Offset>[];
+    final left = _roadMargin + _nodeBox / 2;
+    final right = width - _roadMargin - _nodeBox / 2;
+    final spacing = (right - left) / (_perBand - 1);
     for (var i = 0; i < _chapter.levels; i++) {
-      final y = contentHeight - _bottomPad - i * _stepY - _nodeBox / 2;
-      final x = width * 0.5 + math.sin(i * 1.15 + widget.chapter * 0.9) * (width * 0.30);
+      final band = i ~/ _perBand;
+      final along = i % _perBand;
+      // A band that is not full keeps the side the road arrived on, so the
+      // turn at the edge stays a turn and the last nodes are not stranded in
+      // the middle of the place.
+      final x = band.isEven ? left + spacing * along : right - spacing * along;
+      final y = contentHeight - _bottomPad - band * _bandPitch - _nodeBox / 2;
       out.add(Offset(
         x.clamp(_nodeBox / 2 + 6, width - _nodeBox / 2 - 6),
         y,
@@ -379,7 +417,7 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
         final width = cons.maxWidth;
         final contentHeight = math.max(
           cons.maxHeight,
-          _topPad + _bottomPad + _stepY * (_chapter.levels - 1) + _nodeBox,
+          _chapterHeight(widget.chapter),
         );
         final nodes = _layout(width, contentHeight);
         final walkedTo = save.highestLevel >= _chapter.firstLevel
@@ -862,24 +900,24 @@ class _RoadPainter extends CustomPainter {
       base,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 18
+        ..strokeWidth = 30
         ..strokeCap = StrokeCap.round
-        ..color = Colors.black.withValues(alpha: 0.12),
+        ..color = Colors.black.withValues(alpha: 0.14),
     );
     canvas.drawPath(
       base,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 13
+        ..strokeWidth = 24
         ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: 0.55),
+        ..color = Colors.white.withValues(alpha: 0.62),
     );
     if (walkedTo > 0) {
       canvas.drawPath(
         _roadPath(nodes, 0, walkedTo.clamp(0, nodes.length - 1)),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 13
+          ..strokeWidth = 24
           ..strokeCap = StrokeCap.round
           ..color = kYellow,
       );
