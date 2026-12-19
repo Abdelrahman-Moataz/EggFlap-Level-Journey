@@ -11,14 +11,21 @@ import 'package:eggquest/save_game.dart';
 import 'package:eggquest/screens/level_map_screen.dart';
 
 void main() {
+  // Run with `flutter test tool/capture/<file>.dart`; kept out of test/ so a
+  // hanging shutdown in the harness cannot fail the suite.
   testWidgets('whole tour as one sheet', (tester) async {
-    // 'Quicksand' is not shipped as an asset, so the app falls back to the
-    // platform font for it. In a test the fallback is the box-drawing test
-    // font, which would put white blocks where the tagline text goes; load
-    // Fredoka's glyphs under that family so the sheet reads like the game.
-    final bytes = File('assets/fonts/Fredoka.ttf').readAsBytesSync();
-    for (final family in const ['Fredoka', 'Quicksand']) {
-      await (FontLoader(family)..addFont(Future.value(ByteData.view(bytes.buffer)))).load();
+    final fonts = <String, String>{
+      'Fredoka': 'assets/fonts/Fredoka.ttf',
+      // 'Quicksand' ships no asset, so the app falls back to the platform
+      // font for it; in a test that fallback draws boxes, so give it a real
+      // face. Same for the default family and the icon font.
+      'Quicksand': 'assets/fonts/Fredoka.ttf',
+      'Roboto': '/tmp/flutter/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
+      'MaterialIcons': '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    };
+    for (final e in fonts.entries) {
+      final bytes = File(e.value).readAsBytesSync();
+      await (FontLoader(e.key)..addFont(Future.value(ByteData.view(bytes.buffer)))).load();
     }
     const width = 390.0;
     final height = tourSheetHeight();
@@ -27,6 +34,7 @@ void main() {
     final key = GlobalKey();
     await tester.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
+      theme: ThemeData(fontFamily: 'Roboto'),
       home: RepaintBoundary(
         key: key,
         child: SizedBox(

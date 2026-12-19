@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -40,9 +39,11 @@ const double _bandPitch = 134;
 /// for the turn to swing out past it.
 const double _roadMargin = 34;
 
-/// The gap the tour crosses when one place ends and the next begins. It is a
-/// bridge, not a page turn: the road runs on, and the player walks over it.
-const double _bridgeHeight = 148;
+/// Where one place hands over to the next. There is nothing to cross on it any
+/// more: no water, no deck, no ladder. The ground of the place above comes up
+/// into the sky of the place below and the road runs straight through, so the
+/// tour is one picture from the top of the map to the bottom of it.
+const double _seamHeight = 148;
 
 /// Height of one place's stretch of road.
 int _bandsFor(int levels) => (levels + _perBand - 1) ~/ _perBand;
@@ -52,6 +53,29 @@ Color _floorOf(Environment e) => e.scenery == Scenery.coast ? e.ground : e.hill;
 
 double _chapterHeight(int chapter) =>
     _topPad + _bottomPad + _bandPitch * (_bandsFor(kChapters[chapter].levels) - 1) + _nodeBox;
+
+/// Node centres for one place: first level lowest and last level highest, laid
+/// out as a switchback so a place has a shape on the ground instead of being a
+/// ladder up the middle of it. A band that is not full keeps the side the road
+/// arrived on, so the turn at the edge stays a turn and the last nodes are not
+/// stranded in the middle of the place.
+List<Offset> _nodeLayout(Chapter chapter, double width, double contentHeight) {
+  final out = <Offset>[];
+  final left = _roadMargin + _nodeBox / 2;
+  final right = width - _roadMargin - _nodeBox / 2;
+  final spacing = (right - left) / (_perBand - 1);
+  for (var i = 0; i < chapter.levels; i++) {
+    final band = i ~/ _perBand;
+    final along = i % _perBand;
+    final x = band.isEven ? left + spacing * along : right - spacing * along;
+    final y = contentHeight - _bottomPad - band * _bandPitch - _nodeBox / 2;
+    out.add(Offset(
+      x.clamp(_nodeBox / 2 + 6, width - _nodeBox / 2 - 6),
+      y,
+    ));
+  }
+  return out;
+}
 
 /// One smooth road through the nodes, Catmull-Rom so it passes through every
 /// node and never bulges past the ones either side of it.
@@ -100,14 +124,6 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
     super.initState();
     _page.value = _unlockedChapter;
     _scroll.addListener(_followScroll);
-    if (kBridgeDemo) {
-      kBridgeBuildMs = int.tryParse(Uri.base.queryParameters['bms'] ?? '') ?? kBridgeBuildMs;
-      Timer(const Duration(milliseconds: 2500), () {
-        if (!mounted) return;
-        widget.state.save.highestLevel += 1;
-        widget.state.refresh();
-      });
-    }
   }
 
   @override
@@ -191,7 +207,7 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                           for (var k = 0; k < order.length; k++) {
                             starts[order[k]] = y;
                             y += _chapterHeight(order[k]);
-                            if (k < order.length - 1) y += _bridgeHeight;
+                            if (k < order.length - 1) y += _seamHeight;
                           }
                           _starts = starts;
                           final current = _page.value;
@@ -211,12 +227,11 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                                 for (var k = 0; k < order.length; k++) ...[
                                   if (k > 0)
                                     SizedBox(
-                                      height: _bridgeHeight,
+                                      height: _seamHeight,
                                       width: double.infinity,
-                                      child: _Bridge(
-                                        from: kEnvironments[kChapters[order[k - 1]].env],
-                                        to: kEnvironments[kChapters[order[k]].env],
-                                        index: order[k],
+                                      child: _Seam(
+                                        above: order[k - 1],
+                                        below: order[k],
                                         crossed: widget.state.save.highestLevel >=
                                             kChapters[order[k]].firstLevel,
                                       ),
@@ -369,26 +384,8 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
   /// direction, so the road doubles back on itself the way the reference he
   /// sent does. A band that is not full is centred rather than left hanging at
   /// one edge.
-  List<Offset> _layout(double width, double contentHeight) {
-    final out = <Offset>[];
-    final left = _roadMargin + _nodeBox / 2;
-    final right = width - _roadMargin - _nodeBox / 2;
-    final spacing = (right - left) / (_perBand - 1);
-    for (var i = 0; i < _chapter.levels; i++) {
-      final band = i ~/ _perBand;
-      final along = i % _perBand;
-      // A band that is not full keeps the side the road arrived on, so the
-      // turn at the edge stays a turn and the last nodes are not stranded in
-      // the middle of the place.
-      final x = band.isEven ? left + spacing * along : right - spacing * along;
-      final y = contentHeight - _bottomPad - band * _bandPitch - _nodeBox / 2;
-      out.add(Offset(
-        x.clamp(_nodeBox / 2 + 6, width - _nodeBox / 2 - 6),
-        y,
-      ));
-    }
-    return out;
-  }
+  List<Offset> _layout(double width, double contentHeight) =>
+      _nodeLayout(_chapter, width, contentHeight);
 
   /// Walk the bird along this place's road to [level], then open that level.
   void _walkToAndOpen(int level) {
@@ -453,7 +450,17 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
                     children: [
                       Positioned.fill(
                         child: RepaintBoundary(
-                          child: CustomPaint(painter: _RoadPainter(nodes: nodes, walkedTo: walkedTo)),
+                          child: CustomPaint(
+                            painter: _RoadPainter(
+                              nodes: nodes,
+                              walkedTo: walkedTo,
+                              // The place above and the place below are the
+                              // same road: it runs on past the last node and
+                              // past the first one to the edge of the page.
+                              stubUp: widget.chapter < kChapters.length - 1,
+                              stubDown: widget.chapter > 0,
+                            ),
+                          ),
                         ),
                       ),
                       for (var i = 0; i < _chapter.levels; i++)
@@ -579,318 +586,176 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
   }
 }
 
-/// The bridge between two places: the end of one season's road, a gap, and the
-/// start of the next. Two ways to read it, and only one ships:
-///
-///   [kBridgeBuildsItself] true  - the planks drop in and the rails draw
-///     across as the player walks onto it, so crossing it is something he
-///     does once, at the end of a place.
-///   [kBridgeBuildsItself] false - the bridge is simply there, complete, and
-///     he scrolls across it on the way up.
-bool kBridgeBuildsItself = true;
+/// Where one place hands over to the next. He does not want a crossing in the
+/// middle of the map: no water, no deck, no ladder. So there is nothing here
+/// but the two places meeting. The ground of the one above comes up into the
+/// sky of the one below over the height of the seam, and the road runs through
+/// it from the first node of the place above to the last node of the place
+/// below, which is where each page's own road stops.
+class _Seam extends StatelessWidget {
+  const _Seam({required this.above, required this.below, required this.crossed});
 
-/// How long the deck takes to build itself. Ships at 0.9 s; a debug build can
-/// stretch it with --dart-define=EGG_BRIDGE_MS=8000, or with ?bms=8000 in the
-/// demo build, so the frames can be photographed.
-int kBridgeBuildMs = int.fromEnvironment('EGG_BRIDGE_MS', defaultValue: 900);
+  /// Chapter index of the place above this seam, and of the place below it.
+  final int above;
+  final int below;
 
-/// Debug only (--dart-define=EGG_BRIDGE_DEMO=true): clears one level a couple of
-/// seconds after the map opens, so the real build animation can be photographed
-/// in the real game instead of through the harness.
-const bool kBridgeDemo = bool.fromEnvironment('EGG_BRIDGE_DEMO');
-
-class _Bridge extends StatefulWidget {
-  const _Bridge({
-    required this.from,
-    required this.to,
-    required this.index,
-    required this.crossed,
-    this.progressOverride,
-  });
-
-  final Environment from;
-  final Environment to;
-  final int index;
+  /// Whether the player has already walked this stretch of road.
   final bool crossed;
 
-  /// Only the render harness uses this, to photograph a half-built bridge.
-  final double? progressOverride;
-
   @override
-  State<_Bridge> createState() => _BridgeState();
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, cons) {
+          final w = cons.maxWidth;
+          final h = cons.maxHeight;
+          // The two ends of the road through the seam are the two points the
+          // pages either side draw to, so the road is one road.
+          final fromX = _nodeLayout(kChapters[above], w, _chapterHeight(above)).first.dx;
+          final toX = _nodeLayout(kChapters[below], w, _chapterHeight(below)).last.dx;
+          return CustomPaint(
+            size: Size(w, h),
+            painter: _SeamPainter(
+              from: kEnvironments[kChapters[above].env],
+              to: kEnvironments[kChapters[below].env],
+              fromX: fromX,
+              toX: toX,
+              crossed: crossed,
+            ),
+          );
+        },
+      );
 }
 
-class _BridgeState extends State<_Bridge> with SingleTickerProviderStateMixin {
-  late final AnimationController _build = AnimationController(
-    vsync: this,
-    duration: Duration(milliseconds: kBridgeBuildMs),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.progressOverride != null) {
-      _build.value = widget.progressOverride!.clamp(0.0, 1.0);
-    } else if (!kBridgeBuildsItself || widget.crossed) {
-      _build.value = 1;
-    } else {
-      _build.value = 0;
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant _Bridge old) {
-    super.didUpdateWidget(old);
-    if (kBridgeBuildsItself && widget.crossed && !old.crossed && widget.progressOverride == null) {
-      _build.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _build.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _build,
-      builder: (context, _) => CustomPaint(
-        size: Size.infinite,
-        painter: _BridgePainter(
-          from: widget.from,
-          to: widget.to,
-          index: widget.index,
-          progress: Curves.easeOutCubic.transform(_build.value),
-        ),
-      ),
-    );
-  }
-}
-
-class _BridgePainter extends CustomPainter {
-  _BridgePainter({
+class _SeamPainter extends CustomPainter {
+  _SeamPainter({
     required this.from,
     required this.to,
-    required this.index,
-    required this.progress,
+    required this.fromX,
+    required this.toX,
+    required this.crossed,
   });
 
   final Environment from;
   final Environment to;
-  final int index;
-  final double progress;
+  final double fromX;
+  final double toX;
+  final bool crossed;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    final rect = Offset.zero & size;
 
-    // The map scrolls up the screen, so the river runs across the page and the
-    // deck runs up it: he walks the planks over the water to the far bank.
-    final nearBank = h * 0.30;
-    final farBank = h * 0.52;
-    final handOver = h * 0.66;
-
-    // A place does not always end in its hill colour: a coast ends in sand
-    // under its water. The bank has to start in whatever the page above ended
-    // in, or the join is a line again.
-    //
-    // The whole crossing is one rect with one gradient, so there is no seam
-    // anywhere in it: ground, water, far bank and the next place's sky are
-    // stops on the same shader rather than four rectangles stacked up.
-    final fromFloor = _floorOf(from);
-    final farGround = Color.lerp(_floorOf(to), const Color(0xFF5E5340), 0.45)!;
-    const riverTop = Color(0xFF2E7FA8);
-    const riverDeep = Color(0xFF123A57);
-    final skyRect = Rect.fromLTRB(-1, 0, w + 1, h);
+    // One colour change and no band across it: the place above ends in its own
+    // ground, the place below starts in its own sky, and the seam is the
+    // stretch where one becomes the other.
     canvas.drawRect(
-      skyRect,
+      rect,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            fromFloor,
-            fromFloor,
-            riverTop,
-            riverDeep,
-            farGround,
-            farGround,
+            _floorOf(from),
+            Color.lerp(_floorOf(from), to.skyTop, 0.45)!,
+            Color.lerp(_floorOf(from), to.skyTop, 0.78)!,
             to.skyTop,
           ],
-          stops: const [0.0, 0.26, 0.34, 0.50, 0.60, 0.66, 1.0],
-        ).createShader(skyRect),
+          stops: const [0.0, 0.35, 0.72, 1.0],
+        ).createShader(rect),
     );
 
-    final ripple = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round
-      ..color = Colors.white.withValues(alpha: 0.24);
-    for (final r in const [0.38, 0.44, 0.49]) {
-      final y = h * r;
-      final inset = w * (0.06 + (r - 0.34) * 0.35);
-      canvas.drawLine(Offset(inset, y), Offset(w - inset, y + 1.5), ripple);
-    }
-
-    // The deck: a narrow walkway up the path, planks across it, rails up each
-    // side, a post at each end.
-    final deckW = 58.0;
-    final cx = w * 0.5;
-    final deckTop = h * 0.10;
-    final deckBottom = h * 0.80;
-    final deckH = deckBottom - deckTop;
-
-    final built = deckH * progress;
-
-    // The dotted line is the plan: where the deck will go. It stays ahead of
-    // the built end for the whole build and only goes when the deck reaches the
-    // far bank, so a half-built crossing still reads as a bridge being finished
-    // rather than as a crate on the bank.
-    if (progress < 0.999) {
-      final dot = Paint()..color = Colors.white.withValues(alpha: 0.40);
-      for (var y = deckBottom - built; y >= deckTop; y -= 14) {
-        canvas.drawCircle(Offset(cx, y), 2.0, dot);
-      }
-      if (progress <= 0.001) return;
-    }
-
-    // Shadow the deck throws, only under the part of it that exists.
-    canvas.drawRect(
-      Rect.fromLTRB(
-        cx - deckW / 2 + 6,
-        deckBottom - built + 6,
-        cx + deckW / 2 + 6,
-        deckBottom + 6,
-      ),
-      Paint()..color = Colors.black.withValues(alpha: 0.22),
+    // The road runs straight on through it: it leaves the place above heading
+    // down and arrives at the place below heading down, so each page's own
+    // road meets it without a corner at the edge of the page.
+    final road = Path()
+      ..moveTo(fromX, 0)
+      ..cubicTo(fromX, h * 0.46, toX, h * 0.54, toX, h);
+    canvas.drawPath(
+      road,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 30
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.black.withValues(alpha: 0.14),
+    );
+    canvas.drawPath(
+      road,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 24
+        ..strokeCap = StrokeCap.round
+        ..color = crossed ? kYellow : Colors.white.withValues(alpha: 0.62),
     );
 
-    // Planks, stacked from the bottom end up as the bridge is built. The
-    // spacing wanders and the boards differ a little in thickness, so the deck
-    // reads as laid by hand rather than as a ladder.
-    const plankStep = 9.0;
-    var plankIndex = 0;
-    for (var d = 0.0; d < built; d += plankStep) {
-      final jitter = (((plankIndex * 37) % 7) / 6.0 - 0.5) * 1.8;
-      final boardH = 6.0 + ((plankIndex * 53) % 5) / 4.0 * 1.4;
-      // A board falls the last few pixels into place as the deck reaches it.
-      final settled = ((built - d) / 15.0).clamp(0.0, 1.0);
-      final drop = (1 - settled) * -9.0;
-      final y = deckBottom - d - jitter + drop;
-      final r = Rect.fromCenter(center: Offset(cx, y), width: deckW, height: boardH);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(r.shift(const Offset(0, 2)), const Radius.circular(1.6)),
-        Paint()..color = Colors.black.withValues(alpha: 0.30),
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(r, const Radius.circular(1.6)),
-        Paint()..color = const Color(0xFF8A6238),
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(r.left + 1, r.top + 1, r.width - 2, 2.2),
-          const Radius.circular(1.0),
-        ),
-        Paint()..color = const Color(0xFFD8A971),
-      );
-      plankIndex++;
-    }
-
-    // Rails up each side, drawn from the bottom end up.
-    final rope = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.6
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF5A3A22);
-    final ropeLit = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFB98A5C).withValues(alpha: 0.75);
-    for (final side in const [-1.0, 1.0]) {
-      final x = cx + side * (deckW / 2 - 2);
-      canvas.drawLine(
-        Offset(x, deckBottom),
-        Offset(x, deckBottom - built),
-        rope,
-      );
-      canvas.drawLine(
-        Offset(x - 1, deckBottom - 1),
-        Offset(x - 1, deckBottom - built),
-        ropeLit,
-      );
-    }
-
-    // Posts: the near one is set when the deck starts, the far one rides the
-    // top of the deck as it grows, so nothing is ever floating on its own.
-    final post = Paint()..color = const Color(0xFF6E4A2C);
-    for (final py in [deckBottom - built, deckBottom + 2]) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(cx, py), width: deckW + 10, height: 5),
-          const Radius.circular(2),
-        ),
-        post,
-      );
-    }
-
-    // The sign at the far end: the whole name, shrunk to fit, never cut.
-    if (progress > 0.80) {
-      final a = ((progress - 0.80) / 0.12).clamp(0.0, 1.0);
-      final label = to.name.toUpperCase();
-      const maxTextW = 104.0;
-      var fs = 9.0;
-      TextPainter build() => TextPainter(
-            text: TextSpan(
-              text: label,
-              style: TextStyle(
-                fontFamily: 'Fredoka',
-                fontSize: fs,
-                letterSpacing: 0.3,
-                color: Colors.white.withValues(alpha: a),
-              ),
+    // The name of the place you are walking into, on the side of the seam the
+    // road is not using.
+    final label = to.name.toUpperCase();
+    const maxTextW = 104.0;
+    var fs = 9.0;
+    TextPainter build() => TextPainter(
+          text: TextSpan(
+            text: label,
+            style: TextStyle(
+              fontFamily: 'Fredoka',
+              fontSize: fs,
+              letterSpacing: 0.3,
+              color: Colors.white,
             ),
-            textDirection: TextDirection.ltr,
-            maxLines: 1,
-          )..layout();
-      var tp = build();
-      if (tp.width > maxTextW) {
-        fs = fs * maxTextW / tp.width;
-        tp = build();
-      }
-      final boxW = tp.width + 14;
-      final signX = (cx + deckW / 2 + 8).clamp(8.0, w - boxW - 8);
-      final signY = deckBottom + 8;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(signX, signY, boxW, 20), const Radius.circular(4)),
-        Paint()..color = const Color(0xFF6E4A2C).withValues(alpha: a),
-      );
-      tp.paint(canvas, Offset(signX + 7, signY + (20 - tp.height) / 2));
+          ),
+          textDirection: TextDirection.ltr,
+          maxLines: 1,
+        )..layout();
+    var tp = build();
+    if (tp.width > maxTextW) {
+      fs = fs * maxTextW / tp.width;
+      tp = build();
     }
+    final boxW = tp.width + 14;
+    final signX = toX < w * 0.6 ? w - boxW - 12 : 12.0;
+    final signY = h - 30.0;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(signX, signY, boxW, 20), const Radius.circular(4)),
+      Paint()..color = const Color(0xFF6E4A2C),
+    );
+    tp.paint(canvas, Offset(signX + 7, signY + (20 - tp.height) / 2));
   }
 
   @override
-  bool shouldRepaint(covariant _BridgePainter old) =>
-      old.progress != progress || old.index != index;
+  bool shouldRepaint(covariant _SeamPainter old) =>
+      old.crossed != crossed ||
+      old.fromX != fromX ||
+      old.toX != toX ||
+      old.from != from ||
+      old.to != to;
 }
 
 /// The road: one smooth line through all thirty nodes, the climbed part warm,
 /// the road ahead pale, with a soft dark edge so it reads on a bright sky.
 class _RoadPainter extends CustomPainter {
-  _RoadPainter({required this.nodes, required this.walkedTo});
+  _RoadPainter({
+    required this.nodes,
+    required this.walkedTo,
+    this.stubUp = false,
+    this.stubDown = false,
+  });
 
   final List<Offset> nodes;
 
   /// Local index of the last node the player has reached, or -1 for none.
   final int walkedTo;
 
+  /// Whether the road runs on past the last node to the top edge of the page,
+  /// and past the first node to the bottom edge. It does at every place except
+  /// the two ends of the tour, because the place above and the place below are
+  /// the same road and the seam between them carries it on.
+  final bool stubUp;
+  final bool stubDown;
+
   @override
   void paint(Canvas canvas, Size size) {
     if (nodes.length < 2) return;
-    final base = _roadPath(nodes, 0, nodes.length - 1);
+    final base = _path(size, nodes.length - 1, stubUp);
     canvas.drawPath(
       base,
       Paint()
@@ -908,8 +773,9 @@ class _RoadPainter extends CustomPainter {
         ..color = Colors.white.withValues(alpha: 0.62),
     );
     if (walkedTo > 0) {
+      final at = walkedTo.clamp(0, nodes.length - 1);
       canvas.drawPath(
-        _roadPath(nodes, 0, walkedTo.clamp(0, nodes.length - 1)),
+        _path(size, at, stubUp && at == nodes.length - 1),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 24
@@ -919,8 +785,37 @@ class _RoadPainter extends CustomPainter {
     }
   }
 
+  /// The road through the nodes, Catmull-Rom so it passes through every node
+  /// and never bulges past the ones either side of it, with a straight run-out
+  /// to the edge of the page at either end where the seam takes over.
+  Path _path(Size size, int upTo, bool runOut) {
+    final path = Path();
+    final first = nodes.first;
+    if (stubDown) {
+      path.moveTo(first.dx, size.height);
+      path.lineTo(first.dx, first.dy);
+    } else {
+      path.moveTo(first.dx, first.dy);
+    }
+    for (var i = 0; i < upTo; i++) {
+      final p0 = nodes[i > 0 ? i - 1 : i];
+      final p1 = nodes[i];
+      final p2 = nodes[i + 1];
+      final p3 = nodes[i + 2 <= upTo ? i + 2 : upTo];
+      final c1 = Offset(p1.dx + (p2.dx - p0.dx) / 6, p1.dy + (p2.dy - p0.dy) / 6);
+      final c2 = Offset(p2.dx - (p3.dx - p1.dx) / 6, p2.dy - (p3.dy - p1.dy) / 6);
+      path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
+    }
+    if (runOut) path.lineTo(nodes[upTo].dx, 0);
+    return path;
+  }
+
   @override
-  bool shouldRepaint(_RoadPainter old) => old.walkedTo != walkedTo || old.nodes != nodes;
+  bool shouldRepaint(_RoadPainter old) =>
+      old.walkedTo != walkedTo ||
+      old.nodes != nodes ||
+      old.stubUp != stubUp ||
+      old.stubDown != stubDown;
 }
 
 /// The backdrop of one place: its own sky from top to bottom, its own horizon
@@ -1219,9 +1114,25 @@ class _PlaceBackdrop extends CustomPainter {
           );
         }
       case Scenery.storm:
+        // The storm hangs over the place instead of being a panel laid on it:
+        // it comes in from the top of the page and goes out above the horizon,
+        // so neither of its edges is a line across the screen.
+        final cloudBottom = horizon - span * 0.18;
+        final cloudRect = Rect.fromLTRB(0, 0, w, cloudBottom);
         canvas.drawRect(
-          Rect.fromLTRB(0, 0, w, horizon - span * 0.18),
-          Paint()..color = env.hillDark.withValues(alpha: 0.35),
+          cloudRect,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                env.hillDark.withValues(alpha: 0.0),
+                env.hillDark.withValues(alpha: 0.35),
+                env.hillDark.withValues(alpha: 0.35),
+                env.hillDark.withValues(alpha: 0.0),
+              ],
+              stops: const [0.0, 0.22, 0.70, 1.0],
+            ).createShader(cloudRect),
         );
         for (var i = 0; i < 26; i++) {
           final x = w * ((i * 0.137) % 1.0);
@@ -1782,35 +1693,6 @@ class _MapBirdPainter extends CustomPainter {
       old.beat != beat || old.walking != walking || old.facing != facing || old.color != color;
 }
 
-/// Design review only: the season bridge on its own, frozen at [progress], so
-/// both readings of it (scrolled past complete, and built while he walks) can
-/// be photographed side by side before anything is deployed.
-class SeasonBridgePreview extends StatelessWidget {
-  const SeasonBridgePreview({
-    super.key,
-    required this.from,
-    required this.to,
-    this.progress = 1,
-  });
-
-  final Environment from;
-  final Environment to;
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        height: _bridgeHeight,
-        width: double.infinity,
-        child: _Bridge(
-          from: from,
-          to: to,
-          index: 1,
-          crossed: true,
-          progressOverride: progress,
-        ),
-      );
-}
-
 /// Design review only: one row of level icons, so the marks can be looked at
 /// on their own before the whole road is judged.
 class LevelIconPreview extends StatelessWidget {
@@ -1842,7 +1724,7 @@ double tourSheetHeight() {
   var y = 0.0;
   for (var k = 0; k < kChapters.length; k++) {
     y += _chapterHeight(k);
-    if (k < kChapters.length - 1) y += _bridgeHeight;
+    if (k < kChapters.length - 1) y += _seamHeight;
   }
   return y;
 }
@@ -1868,15 +1750,9 @@ class TourSheet extends StatelessWidget {
           for (var k = 0; k < order.length; k++) ...[
             if (k > 0)
               SizedBox(
-                height: _bridgeHeight,
+                height: _seamHeight,
                 width: double.infinity,
-                child: _Bridge(
-                  from: kEnvironments[kChapters[order[k - 1]].env],
-                  to: kEnvironments[kChapters[order[k]].env],
-                  index: order[k],
-                  crossed: true,
-                  progressOverride: 1,
-                ),
+                child: _Seam(above: order[k - 1], below: order[k], crossed: true),
               ),
             SizedBox(
               height: _chapterHeight(order[k]),
