@@ -49528,21 +49528,23 @@ s=e.w
 r=s*0.029
 q=s-s*0.055
 p=B.e.aG((q-e.dx)/(a0*0.55),0,1)
-s=A.bX(new A.e(e.r*0.27+e.x,q+a0*0.004),r*0.3*0.75,r*(2-p*0.7)*0.75)
+s=A.bX(new A.e(e.r*0.27+e.x,q+a0*0.004),r*0.3,r*(2-p*0.7))
 $.L()
 o=A.O()
 o.r=B.n.v(0.2*(1-p)).gm()
 a.dn(s,o)
-n=r*2.55*d.w*0.75
+d=d.w
+d=d<=1?d:1+(d-1)*0.5
+n=r*2.55*d
 m=n*(c.d/c.e)
 d=-m/2
-o=-n/2
+s=-n/2
 l=c.b
 k=B.i.aG(B.e.dT(B.e.ad(e.db,1)*l),0,l-1)
 j=A.O()
 j.z=B.lN
-s=e.go
-if(s>0.01)j.Q=new A.lo(B.It.v(B.e.aG(s,0,1)*0.8),B.DO,null,B.oA)
+o=e.go
+if(o>0.01)j.Q=new A.lo(B.It.v(B.e.aG(o,0,1)*0.8),B.DO,null,B.oA)
 a.bK()
 a.dd(e.r*0.27+e.x,e.dx)
 a.iV(e.fx)
@@ -49554,7 +49556,7 @@ a.iV(0.1*i)
 a.iV(-0.05*Math.sin(h*3.141592653589793))
 a.dd(Math.sin(e.ay*4.4)*r*0.05,Math.sin(e.ay*4.4+0.9)*r*0.06*(1-h))
 a.iq(1+0.07*h-0.03*g+0.1*f,1-0.08*h+0.05*g-0.08*f)
-a.jj(c.a,c.Mk(k),new A.l(d,o,d+m,o+n),j)
+a.jj(c.a,c.Mk(k),new A.l(d,s,d+m,s+n),j)
 a.dc()},
 anp(a,b,c){var s,r,q,p,o,n,m,l,k=this.b,j=1-B.e.aG(k.k1,0,1),i=k.w*0.029,h=i*(1.1+2.4*j),g=1-j,f=g*0.85
 $.L()
