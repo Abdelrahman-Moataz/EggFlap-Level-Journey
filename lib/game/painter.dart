@@ -1938,14 +1938,27 @@ class GamePainter extends CustomPainter {
 
   /// How big the player's bird is drawn in a run, as a fraction of the size
   /// the art was cut at. It was halved on his ask of Dec 15 (the run was
-  /// dropping frames on iPhone); on Dec 19 he said the bird had got too small,
-  /// so it sits at three quarters: a bird that reads as a bird at arm's length
-  /// on a phone, at nine sixteenths of the pixels the full size cost.
+  /// dropping frames on iPhone); on Dec 19 he said it had got too small, and
+  /// then that three quarters was still too small, so it is back to the size
+  /// the art was cut at, full.
   ///
   /// The hitbox does not follow this (see the hit radius in engine.dart). The
   /// collision circle is the size it has always been, so a bigger drawing is
   /// easier to see and not a harder game.
-  static const double birdDrawScale = 0.75;
+  static const double birdDrawScale = 1.0;
+
+  /// The size ladder, compressed at the top.
+  ///
+  /// Every bird is drawn to the same height and the character's own scale is
+  /// what separates them, small bird first. At full size the biggest of them
+  /// (Gentleman, 1.70) would stand 109 px tall inside the tightest gap in the
+  /// game, which is 125 px on a phone: four fifths of the gap covered by a
+  /// drawing whose hit circle is a quarter of it. He wants the bird big, not
+  /// the game unreadable, so above 1.0 the ladder is squeezed into half its
+  /// spread: the order survives, the top of it stops filling the gap. The
+  /// default bird (0.78) is below the knee and is drawn at exactly full size.
+  static double drawScaleFor(double characterScale) =>
+      characterScale <= 1.0 ? characterScale : 1.0 + (characterScale - 1.0) * 0.5;
 
   void _tri(Canvas c, Offset a, Offset b, Offset d, Color col) {
     final p = Path()
@@ -2112,9 +2125,11 @@ class GamePainter extends CustomPainter {
     );
 
     // Every bird is drawn to the same height, so the character's own scale is
-    // the whole size ladder, small bird first. The width follows the art: a
-    // long bird reaches further without being stretched.
-    final dh = r * 2.55 * game.character.scale * birdDrawScale;
+    // the whole size ladder, small bird first, squeezed at the top so the
+    // biggest birds do not fill the tightest gap (see [drawScaleFor]). The
+    // width follows the art: a long bird reaches further without being
+    // stretched.
+    final dh = r * 2.55 * drawScaleFor(game.character.scale) * birdDrawScale;
     final dw = dh * anim.aspect;
     final dst = Rect.fromLTWH(-dw / 2, -dh / 2, dw, dh);
     final n = anim.frames;
