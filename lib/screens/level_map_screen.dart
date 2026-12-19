@@ -1835,3 +1835,62 @@ class LevelIconPreview extends StatelessWidget {
         ],
       );
 }
+
+/// Height of the whole tour as one sheet: every place stacked with a bridge
+/// between each pair. Same sum the map itself lays out.
+double tourSheetHeight() {
+  var y = 0.0;
+  for (var k = 0; k < kChapters.length; k++) {
+    y += _chapterHeight(k);
+    if (k < kChapters.length - 1) y += _bridgeHeight;
+  }
+  return y;
+}
+
+/// The whole tour in one frame, for looking at the map end to end: every place
+/// with its road and its nodes, every bridge complete, no header and no rail.
+/// The game never shows this; it is the map without the things you scroll.
+class TourSheet extends StatelessWidget {
+  const TourSheet({super.key, required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    // The last place sits at the top and the first at the bottom, the way the
+    // map climbs.
+    final order = List<int>.generate(kChapters.length, (k) => kChapters.length - 1 - k);
+    return ColoredBox(
+      color: const Color(0xFF100B2E),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var k = 0; k < order.length; k++) ...[
+            if (k > 0)
+              SizedBox(
+                height: _bridgeHeight,
+                width: double.infinity,
+                child: _Bridge(
+                  from: kEnvironments[kChapters[order[k - 1]].env],
+                  to: kEnvironments[kChapters[order[k]].env],
+                  index: order[k],
+                  crossed: true,
+                  progressOverride: 1,
+                ),
+              ),
+            SizedBox(
+              height: _chapterHeight(order[k]),
+              child: _ChapterPage(
+                key: ValueKey<int>(order[k]),
+                state: state,
+                chapter: order[k],
+                showBird: false,
+                onOpen: (_) {},
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
