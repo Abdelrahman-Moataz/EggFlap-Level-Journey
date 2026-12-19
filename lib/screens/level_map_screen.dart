@@ -646,6 +646,11 @@ class _SeamPainter extends CustomPainter {
     final h = size.height;
     final rect = Offset.zero & size;
 
+    // The road is cut off at the edge of the seam rather than capped: a round
+    // cap would reach past the edge and the place either side would paint its
+    // own shadow over it, which shows as a darker collar across the road.
+    canvas.clipRect(rect);
+
     // One colour change and no band across it: the place above ends in its own
     // ground, the place below starts in its own sky, and the seam is the
     // stretch where one becomes the other.
@@ -755,6 +760,10 @@ class _RoadPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (nodes.length < 2) return;
+    // The run-out to the edge of the page is cut off there instead of being
+    // capped, so the seam above and below can carry the same stroke on without
+    // either of them laying its shadow across the other's road.
+    canvas.clipRect(Offset.zero & size);
     final base = _path(size, nodes.length - 1, stubUp);
     canvas.drawPath(
       base,
