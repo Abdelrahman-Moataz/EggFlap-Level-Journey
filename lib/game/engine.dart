@@ -593,10 +593,10 @@ class EggGame {
       }
     }
 
-    // The bird is drawn at half size, so the hit circle sits on the smaller
-    // silhouette: it matches what the player sees and is a hair generous, and
-    // it is not scaled down the full half, which would let him clip through
-    // the edge of a pipe without a crash.
+    // The drawing scale never touches the hit circle: it is a third of the
+    // bird's own radius, the size it has been since the day he asked for a
+    // smaller hitbox. A bigger drawing only means the player sees more of the
+    // bird than a pipe can kill, which is the forgiving side to be wrong on.
     final hitR = birdR * perk.hitbox * 0.66;
     for (final pipe in pipes) {
       final topH = pipe.top;

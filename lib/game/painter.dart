@@ -1936,11 +1936,16 @@ class GamePainter extends CustomPainter {
   /// pivots on the shoulder, driven by the flap curve.
   static const bool spriteBird = true;
 
-  /// The bird is drawn at half the size it used to be: the user asked for it,
-  /// and it cuts the pixels the sprite covers every frame to a quarter. The
-  /// hitbox follows it (see the hit radius in engine.dart), so a pipe still
-  /// only kills him where he is drawn.
-  static const double birdDrawScale = 0.5;
+  /// How big the player's bird is drawn in a run, as a fraction of the size
+  /// the art was cut at. It was halved on his ask of Dec 15 (the run was
+  /// dropping frames on iPhone); on Dec 19 he said the bird had got too small,
+  /// so it sits at three quarters: a bird that reads as a bird at arm's length
+  /// on a phone, at nine sixteenths of the pixels the full size cost.
+  ///
+  /// The hitbox does not follow this (see the hit radius in engine.dart). The
+  /// collision circle is the size it has always been, so a bigger drawing is
+  /// easier to see and not a harder game.
+  static const double birdDrawScale = 0.75;
 
   void _tri(Canvas c, Offset a, Offset b, Offset d, Color col) {
     final p = Path()
@@ -2114,7 +2119,7 @@ class GamePainter extends CustomPainter {
     final dst = Rect.fromLTWH(-dw / 2, -dh / 2, dw, dh);
     final n = anim.frames;
     final frame = ((game.animPhase % 1.0) * n).floor().clamp(0, n - 1);
-    // Half size means the atlas is drawn at about half its own pixels, where
+    // The atlas is drawn well under its own pixel size at this scale, where
     // plain bilinear is enough. Medium asks for mipmaps on every draw, which
     // is the one image cost that used to repeat every frame.
     final paint = Paint()..filterQuality = FilterQuality.low;
