@@ -47,6 +47,9 @@ const double _bridgeHeight = 148;
 /// Height of one place's stretch of road.
 int _bandsFor(int levels) => (levels + _perBand - 1) ~/ _perBand;
 
+/// The colour a place's ground actually ends in at the bottom of its page.
+Color _floorOf(Environment e) => e.scenery == Scenery.coast ? e.ground : e.hill;
+
 double _chapterHeight(int chapter) =>
     _topPad + _bottomPad + _bandPitch * (_bandsFor(kChapters[chapter].levels) - 1) + _nodeBox;
 
@@ -220,20 +223,18 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                                     ),
                                   SizedBox(
                                     height: _chapterHeight(order[k]),
-                                    // The place you are in is the map; the ones
-                                    // either side of it are the world going on,
-                                    // held back so the eye stays on your own
-                                    // ground instead of reading three places at
-                                    // once.
-                                    child: Opacity(
-                                      opacity: order[k] == current ? 1 : 0.42,
-                                      child: _ChapterPage(
-                                        key: ValueKey<int>(order[k]),
-                                        state: widget.state,
-                                        chapter: order[k],
-                                        showBird: order[k] == current,
-                                        onOpen: _openLevel,
-                                      ),
+                                    // Every place is drawn at full strength:
+                                    // the map is one picture that runs on, and
+                                    // dimming the neighbours put a tone change
+                                    // across the screen at every boundary. What
+                                    // says where you are is the bird, the ring
+                                    // on the current node and the rail.
+                                    child: _ChapterPage(
+                                      key: ValueKey<int>(order[k]),
+                                      state: widget.state,
+                                      chapter: order[k],
+                                      showBird: order[k] == current,
+                                      onOpen: _openLevel,
                                     ),
                                   ),
                                 ],
@@ -688,57 +689,51 @@ class _BridgePainter extends CustomPainter {
 
     // The map scrolls up the screen, so the river runs across the page and the
     // deck runs up it: he walks the planks over the water to the far bank.
-    final nearBank = h * 0.24;
-    final farBank = h * 0.66;
-    final handOver = h * 0.84;
+    final nearBank = h * 0.30;
+    final farBank = h * 0.52;
+    final handOver = h * 0.66;
 
-    // Near bank: the ground he is leaving, carried straight into the strip.
-    canvas.drawRect(Rect.fromLTWH(-1, 0, w + 2, nearBank), Paint()..color = from.hill);
-
-    // The river, full width, with the near bank's lip above it.
+    // A place does not always end in its hill colour: a coast ends in sand
+    // under its water. The bank has to start in whatever the page above ended
+    // in, or the join is a line again.
+    //
+    // The whole crossing is one rect with one gradient, so there is no seam
+    // anywhere in it: ground, water, far bank and the next place's sky are
+    // stops on the same shader rather than four rectangles stacked up.
+    final fromFloor = _floorOf(from);
+    final farGround = Color.lerp(_floorOf(to), const Color(0xFF5E5340), 0.45)!;
+    const riverTop = Color(0xFF2E7FA8);
+    const riverDeep = Color(0xFF123A57);
+    final skyRect = Rect.fromLTRB(-1, 0, w + 1, h);
     canvas.drawRect(
-      Rect.fromLTRB(-1, nearBank, w + 1, farBank),
+      skyRect,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            const Color(0xFF2E7FA8),
-            const Color(0xFF1B5375),
-            const Color(0xFF123A57),
+            fromFloor,
+            fromFloor,
+            riverTop,
+            riverDeep,
+            farGround,
+            farGround,
+            to.skyTop,
           ],
-        ).createShader(Rect.fromLTRB(0, nearBank, w, farBank)),
+          stops: const [0.0, 0.26, 0.34, 0.50, 0.60, 0.66, 1.0],
+        ).createShader(skyRect),
     );
+
     final ripple = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
       ..strokeCap = StrokeCap.round
       ..color = Colors.white.withValues(alpha: 0.24);
-    for (final r in const [0.12, 0.42, 0.72]) {
-      final y = nearBank + (farBank - nearBank) * r;
-      final inset = w * (0.06 + r * 0.05);
+    for (final r in const [0.38, 0.44, 0.49]) {
+      final y = h * r;
+      final inset = w * (0.06 + (r - 0.34) * 0.35);
       canvas.drawLine(Offset(inset, y), Offset(w - inset, y + 1.5), ripple);
     }
-
-    // Far bank: the ground he is walking onto, with a lit lip so its edge stays
-    // readable against the water, then the next place's air below it.
-    final farGround = Color.lerp(to.hill, const Color(0xFF5E5340), 0.45)!;
-    canvas.drawRect(Rect.fromLTWH(-1, farBank, w + 2, handOver - farBank), Paint()..color = farGround);
-    canvas.drawRect(
-      Rect.fromLTRB(-1, handOver, w + 1, h),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [farGround, to.skyTop],
-        ).createShader(Rect.fromLTRB(0, handOver, w, h)),
-    );
-    final lip = Paint()..color = Color.lerp(farGround, Colors.white, 0.42)!;
-    canvas.drawRect(Rect.fromLTWH(-1, farBank - 2, w + 2, 3), lip);
-    canvas.drawRect(
-      Rect.fromLTWH(-1, nearBank, w + 2, 4),
-      Paint()..color = Colors.black.withValues(alpha: 0.22),
-    );
 
     // The deck: a narrow walkway up the path, planks across it, rails up each
     // side, a post at each end.
@@ -951,17 +946,45 @@ class _PlaceBackdrop extends CustomPainter {
     _motif(canvas, size, env, index, 0, size.height);
   }
 
+  /// A band whose top edge wanders instead of running straight across the
+  /// screen: the shape of ground seen from above, not a rule.
+  Path _wavyBand(double w, double top, double bottom, double amp, double phase) {
+    final path = Path()..moveTo(0, top + math.sin(phase) * amp);
+    const steps = 6;
+    for (var i = 1; i <= steps; i++) {
+      final x0 = w * (i - 1) / steps;
+      final x1 = w * i / steps;
+      final y0 = top + math.sin(phase + (i - 1) * 1.15) * amp;
+      final y1 = top + math.sin(phase + i * 1.15) * amp;
+      path.quadraticBezierTo((x0 + x1) / 2, math.min(y0, y1) - amp * 1.2, x1, y1);
+    }
+    path
+      ..lineTo(w, bottom)
+      ..lineTo(0, bottom)
+      ..close();
+    return path;
+  }
+
   void _motif(Canvas canvas, Size size, Environment env, int c, double top, double bottom) {
     final span = bottom - top;
     final w = size.width;
     final horizon = bottom - span * 0.32;
 
-    // Ground under a real horizon line, so each chapter reads as a place with
-    // a sky above it instead of a flat colour band.
-    canvas.drawRect(Rect.fromLTRB(0, horizon, w, bottom), Paint()..color = env.hill);
-    canvas.drawRect(
-      Rect.fromLTRB(0, horizon, w, horizon + math.max(2.0, span * 0.014)),
-      Paint()..color = env.hillDark.withValues(alpha: 0.55),
+    // Ground that comes up out of the sky instead of being laid on top of it,
+    // and an edge that wanders instead of running dead straight across the
+    // screen. A straight edge at full width is the thing that made the map read
+    // as stacked pages; a wavy one that fades in reads as land.
+    final groundTop = horizon - span * 0.06;
+    final groundPath = _wavyBand(w, groundTop, bottom, span * 0.035, index * 1.7);
+    canvas.drawPath(
+      groundPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [env.skyBottom, env.hill, env.hill],
+          stops: const [0.0, 0.18, 1.0],
+        ).createShader(Rect.fromLTRB(0, groundTop, w, bottom)),
     );
 
     switch (env.scenery) {
@@ -972,9 +995,20 @@ class _PlaceBackdrop extends CustomPainter {
         }
       case Scenery.coast:
         // Water above the sand, with glints, and palms on the sand.
-        canvas.drawRect(
-          Rect.fromLTRB(0, horizon, w, horizon + span * 0.16),
-          Paint()..color = env.hill.withValues(alpha: 0.85),
+        final waterRect = Rect.fromLTRB(0, horizon, w, horizon + span * 0.16);
+        canvas.drawPath(
+          _wavyBand(w, horizon + span * 0.01, horizon + span * 0.16, span * 0.02, index * 2.3),
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                env.hill.withValues(alpha: 0.0),
+                env.hill.withValues(alpha: 0.85),
+                env.hill.withValues(alpha: 0.85),
+              ],
+              stops: const [0.0, 0.35, 1.0],
+            ).createShader(waterRect),
         );
         for (var i = 0; i < 9; i++) {
           final x = w * (0.03 + (i * 0.113) % 0.94);
@@ -983,9 +1017,17 @@ class _PlaceBackdrop extends CustomPainter {
             Paint()..color = Colors.white.withValues(alpha: 0.35),
           );
         }
-        canvas.drawRect(
-          Rect.fromLTRB(0, horizon + span * 0.16, w, bottom),
-          Paint()..color = env.ground,
+        final sandTop = horizon + span * 0.16;
+        final sandPath = _wavyBand(w, sandTop, bottom, span * 0.025, index * 1.3 + 0.7);
+        canvas.drawPath(
+          sandPath,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [env.ground.withValues(alpha: 0.0), env.ground, env.ground],
+              stops: const [0.0, 0.18, 1.0],
+            ).createShader(Rect.fromLTRB(0, sandTop - span * 0.03, w, bottom)),
         );
         for (var i = 0; i < 3; i++) {
           _palm(canvas, w * (0.16 + i * 0.32), bottom - span * 0.06, env, 1.0);
