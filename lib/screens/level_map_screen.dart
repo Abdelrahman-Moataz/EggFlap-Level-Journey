@@ -232,8 +232,16 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                                       child: _Seam(
                                         above: order[k - 1],
                                         below: order[k],
+                                        // The crossing is walked once the player
+                                        // has reached the first level of the
+                                        // place above it, which is the place it
+                                        // leads to. Asking the place below made
+                                        // the seam yellow while the place it
+                                        // leads into was still pale, so the road
+                                        // changed colour with no node at the
+                                        // change.
                                         crossed: widget.state.save.highestLevel >=
-                                            kChapters[order[k]].firstLevel,
+                                            kChapters[order[k - 1]].firstLevel,
                                       ),
                                     ),
                                   SizedBox(
@@ -781,7 +789,11 @@ class _RoadPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..color = Colors.white.withValues(alpha: 0.62),
     );
-    if (walkedTo > 0) {
+    // From the first node, not after it: standing on a place's first level
+    // means the road in from the seam below is walked, and that seam is drawn
+    // in the walked colour. Starting this at node 1 left a colour cut in the
+    // middle of a stretch, at the page edge where the seam meets the place.
+    if (walkedTo >= 0) {
       final at = walkedTo.clamp(0, nodes.length - 1);
       canvas.drawPath(
         _path(size, at, stubUp && at == nodes.length - 1),
