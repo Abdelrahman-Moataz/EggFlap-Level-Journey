@@ -2,7 +2,7 @@ name: Build web and APK
 
 # Builds the two versions he asked for:
 #  - the web build, published to the gh-pages branch (GitHub Pages)
-#  - the Android APK, attached to the "latest-apk" release so the link never changes
+#  - the Android APK, uploaded as a workflow artifact (never published as a release)
 
 on:
   push:
@@ -10,12 +10,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   web:
     name: Web build
     runs-on: ubuntu-latest
+    # Only this job may write to the repo (it publishes gh-pages).
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -62,16 +65,13 @@ jobs:
       - name: Build the APK
         run: flutter build apk --release
 
-      - name: Rename the APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk eggflap.apk
-
-      - name: Publish the APK to the latest-apk release
-        uses: softprops/action-gh-release@v2
+      # This job must never touch the "latest-apk" release. Without a
+      # key.properties the APK above is debug-signed, and publishing it over
+      # the signed build is a silent downgrade. It is uploaded as a workflow
+      # artifact instead, where only someone reading this run can find it.
+      - name: Upload the APK as a workflow artifact
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: latest-apk
-          name: EggQuest APK (latest)
-          body: Latest Android build of EggQuest (EggFlap Level Journey).
-          files: eggflap.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
+          name: eggquest-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
