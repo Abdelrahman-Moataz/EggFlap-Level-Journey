@@ -164,19 +164,31 @@ class LevelConfig {
   static LevelConfig _longRun(int level) {
     final chapter = chapterIndexForLevel(level);
     final step = level - kChapters[chapter].firstLevel; // 0..9
+    // The first ramp climbs for chapters 6-19 and then holds: by level 131
+    // speed, gap and spacing are all at their floors. The second ramp, for
+    // the chapters past 200, starts from those floors and leans on the only
+    // things left - a longer level, a shorter recovery between pipes, and
+    // air that pushes harder than it ever did in the first two hundred.
+    final second = chapter >= 22;
     final c = (chapter - 6).toDouble().clamp(0.0, 13.0); // the ramp, held at its ceiling for the last chapters
+    final c2 = (chapter - 22).clamp(0, 20).toDouble(); // 1..20 in the new half
     final u = step / 9.0;
     const dip = 0.016;
     const rise = 0.027;
-    final speed = 0.68 + 0.027 * c - dip + (rise + dip) * u;
-    final gap = 0.175 - 0.003 * c + 0.008 - (0.011) * u;
-    final spacing = 0.85 - 0.015 * c + 0.02 - 0.035 * u;
+    final baseSpeed = 0.68 + 0.027 * c - dip + (rise + dip) * u;
+    final baseGap = 0.175 - 0.003 * c + 0.008 - (0.011) * u;
+    final baseSpacing = 0.85 - 0.015 * c + 0.02 - 0.035 * u;
+    final speed = second ? baseSpeed + 0.004 * c2 : baseSpeed;
+    final gap = second ? baseGap - 0.0015 * c2 : baseGap;
+    final spacing = second ? baseSpacing - 0.006 * c2 : baseSpacing;
     final gate = step == 9;
-    final pipes = math.min(28, 22 + ((level - 30) * 6 / 100).round() + (gate ? 2 : 0));
+    final pipes = second
+        ? math.min(34, 28 + (0.3 * c2).round() + (gate ? 2 : 0))
+        : math.min(28, 22 + ((level - 30) * 6 / 100).round() + (gate ? 2 : 0));
     final place = kChapters[chapter].place;
     // Each place pushes the air its own way, and the push grows as the
     // chapter climbs so its gate is the place at its worst.
-    final grow = 0.55 + 0.45 * u;
+    final grow = second ? 1.0 + 0.02 * c2 + 0.15 * u : 0.55 + 0.45 * u;
     final forces = switch (chapter) {
       6 => (0.30, 0.0, 0.0, 0.0, 1.06), // Twilight Marsh: heavy, damp air rising
       7 => (0.0, 0.28, 0.0, 0.0, 1.0), // Lantern Town: downwash between the roofs
@@ -194,7 +206,27 @@ class LevelConfig {
       19 => (0.0, 0.36, 0.0, 0.62, 1.0), // Night Train: downwash and lamps that jolt
       20 => (0.0, 0.30, 0.34, 0.30, 0.90), // Glass Storm: thin air, thermals, lightning
       21 => (0.40, 0.40, 0.0, 0.30, 1.0), // The Long Night: both drafts, no light
-      _ => (0.46, 0.40, 0.36, 0.46, 0.92), // Eggstar Crown: everything at its worst
+      22 => (0.46, 0.40, 0.36, 0.46, 0.92), // Eggstar Crown: everything at its worst
+      23 => (0.0, 0.30, 0.0, 0.0, 1.0), // Sirocco Gate: wind before sand
+      24 => (0.40, 0.0, 0.30, 0.0, 0.92), // Mirage Shelf: lift over nothing
+      25 => (0.50, 0.0, 0.0, 0.0, 1.0), // The White Desert: columns between pillars
+      26 => (0.0, 0.50, 0.0, 0.0, 1.12), // Sunken Obelisk: everything heavy
+      27 => (0.0, 0.26, 0.0, 0.0, 1.0), // Reed Delta: drag and a current
+      28 => (0.20, 0.20, 0.0, 0.0, 1.0), // Scarab Works: the machine's own timing
+      29 => (0.0, 0.0, 0.55, 0.0, 0.94), // Falcon Roost: thermals, timed
+      30 => (0.30, 0.0, 0.0, 0.0, 0.92), // Salt Mirror: thin air, doubled ground
+      31 => (0.0, 0.0, 0.0, 0.50, 1.0), // Bazaar of Lamps: lantern jolts
+      32 => (0.26, 0.0, 0.0, 0.0, 1.0), // The Long Canal: a steady push
+      33 => (0.0, 0.34, 0.0, 0.0, 1.06), // Pharaoh's Vault: the dark, sinking
+      34 => (0.34, 0.34, 0.0, 0.0, 1.10), // Iron Sandstorm: dense and shoving
+      35 => (0.30, 0.0, 0.24, 0.0, 1.0), // The Night Nile: a river that carries you
+      36 => (0.60, 0.0, 0.30, 0.0, 0.90), // Cathedral of Wind: lift past overshoot
+      37 => (0.0, 0.0, 0.0, 0.0, 1.0), // The Quiet Temple: nothing moves but you
+      38 => (0.0, 0.40, 0.0, 0.0, 1.08), // Ash Garden: ash drags, air sinks
+      39 => (0.0, 0.28, 0.0, 0.44, 1.0), // The Broken Lighthouse: the beam turns
+      40 => (0.36, 0.0, 0.30, 0.0, 0.88), // Star Field: almost no weight
+      41 => (0.42, 0.36, 0.28, 0.34, 0.98), // The Last Door: a little of everything
+      _ => (0.50, 0.44, 0.34, 0.50, 0.94), // Eggstar Eclipse: everything, then the dark
     };
     return LevelConfig(
       id: level,
