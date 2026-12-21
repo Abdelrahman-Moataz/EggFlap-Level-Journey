@@ -7,21 +7,20 @@ and on the home screen footer.
 
 ## Candidate drawings for slot bird_12 (December 2026)
 
-Two candidates were pulled to replace the fluffy bat in slot `bird_12`. Both
-were read from their own pages before they were used:
+Three candidates were pulled to replace the fluffy bat in slot `bird_12`. Each
+pack's own page was read before use; all three are CC0, downloaded anonymously
+from OpenGameArt with no account, no email and no payment.
 
 | File | Pack | Author | Licence | Source |
 | --- | --- | --- | --- | --- |
-| `assets/birds/anim/bird_12_c1.webp` | Punk Flappy Bird sprite sheets | Bevouliin | CC0 | https://opengameart.org/content/bevouliin-free-punk-flappy-bird-sprite-sheets-for-game-developers |
-| `assets/birds/anim/bird_12_c2.webp` | Pink Flappy Bird sprite sheets | Bevouliin | CC0 | https://opengameart.org/content/pink-flappy-bird-sprite-sheets |
+| `assets/birds/anim/bird_12_c1.webp` | Underground Worm Sprite Sheets Game Character | Bevouliin | CC0 | https://opengameart.org/content/bevouliin-underground-worm-sprite-sheets-for-game-dev |
+| `assets/birds/anim/bird_12_c2.webp` | spider_enemy_game_character | Bevouliin | CC0 | https://opengameart.org/content/enemy-game-character-cute-spider |
+| `assets/birds/anim/bird_12_c3.webp` | Free monster sprite sheets (enemy villain monster) | Bevouliin | CC0 | https://opengameart.org/content/bevouliin-free-enemy-villain-monster-game-asset-for-game-developers |
 
-Both pages carry the CC0 mark (no attribution required, commercial use
-allowed). They were downloaded anonymously from OpenGameArt: no account, no
-email, no payment. The "flying" sequence was used from the punk pack (its
-"got hit" sequence is not art this game uses) and the single `PNG` sequence
-from the pink pack. Frames were packed with `tool/birds/make_candidate.py`,
-which keeps every frame of the cycle and does not mirror them: both birds
-already face right, the way this game flies.
+Frames were packed with `tool/birds/make_candidate.py`, which keeps every frame
+of the cycle and mirrors nothing: all three already face right. The worm brings
+eight frames, the teal monster two, and the spider one (its pack ships a single
+still, so it does not flap).
 
-`?cand=1` and `?cand=2` show either one in slot bird_12 for a visit, so the
-row can be judged at the real tile size before one is chosen.
+`?cand=1`, `?cand=2` and `?cand=3` show each one in slot bird_12 for a visit, so
+the row can be judged at the real tile size before one is chosen.
