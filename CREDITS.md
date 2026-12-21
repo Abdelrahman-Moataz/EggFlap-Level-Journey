@@ -24,3 +24,21 @@ still, so it does not flap).
 
 `?cand=1`, `?cand=2` and `?cand=3` show each one in slot bird_12 for a visit, so
 the row can be judged at the real tile size before one is chosen.
+
+## Three new roster birds (December 2026)
+
+Built as `bird_17`, `bird_18` and `bird_19` and shown in the Aviary after
+Sultan. Each pack's page was read before use; all three were downloaded
+anonymously from OpenGameArt, no account and no payment. Packed with
+`tool/birds/make_candidate.py`, every frame of the cycle kept, nothing mirrored
+(all three face right already).
+
+| File | Name in game | Pack | Author | Licence | Source |
+| --- | --- | --- | --- | --- | --- |
+| `assets/birds/anim/bird_17.webp` | Thornwing | Flappy Bird Horned Green Sprite | Bevouliin | CC-BY 4.0 | https://opengameart.org/content/flappy-bird-horned-green-sprite |
+| `assets/birds/anim/bird_18.webp` | Static | Fat Bird Sprites | Bevouliin | CC0 | https://opengameart.org/content/fat-bird-sprites |
+| `assets/birds/anim/bird_19.webp` | Carton | Flappy Box Bird Sprites | Bevouliin | CC0 | https://opengameart.org/content/flappy-box-bird-sprites |
+
+Thornwing is the one pack here that is not public domain, so it carries a
+visible credit alongside the other Bevouliin packs already named in the about
+sheet and the home footer. Frames: Thornwing 17, Static 6, Carton 11.
