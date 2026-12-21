@@ -54,9 +54,16 @@ class BirdAnim {
 /// [IdleBody] and the play painter). Every other bird draws exactly as before.
 const Set<String> kIdleBirds = {'bird_8', 'bird_9', 'bird_11', 'bird_12'};
 
-/// The three creatures that guard the end of the tour: a worm that comes up out
-/// of the ground, a spider, and a square monster. They are bosses, not birds,
-/// so they are not in [kCharacters] and never appear in the aviary.
+/// Birds whose pack only has two frames, so the body carries the wing beat and
+/// the flap reads as motion instead of two stills (see GamePainter).
+const Set<String> kPumpedFlap = {'bird_19'};
+
+/// The creatures that guard the tour, one per boss: a worm out of the ground, a
+/// spider, a square monster, a skull, a blob, a bug, Fluffy, a ghost, a
+/// mushroom, a jellyfish, a cube, a shade, a cyclops and the thing on the last
+/// level. They are bosses, not birds, so they are not in [kCharacters] and never
+/// appear in the aviary. Every one of them is drawn facing left, the opposite
+/// way to the birds.
 const List<String> kBossCreatures = [
   'boss_worm',
   'boss_spider',
@@ -65,6 +72,13 @@ const List<String> kBossCreatures = [
   'boss_blob',
   'boss_bug',
   'boss_fluffy',
+  'boss_ghost',
+  'boss_shroom',
+  'boss_jelly',
+  'boss_cube',
+  'boss_dark',
+  'boss_cyclops',
+  'boss_spike',
 ];
 
 /// The birds the player can fly, and the art they fly on.
@@ -98,6 +112,13 @@ class BirdSprites {
     'boss_blob': [8, 3, 237, 192],
     'boss_bug': [6, 3, 155, 192],
     'boss_fluffy': [4, 2, 325, 192],
+    'boss_ghost': [7, 3, 4083, 192],
+    'boss_shroom': [12, 4, 178, 192],
+    'boss_jelly': [13, 4, 184, 192],
+    'boss_cube': [16, 4, 260, 192],
+    'boss_dark': [2, 2, 221, 192],
+    'boss_cyclops': [2, 2, 161, 192],
+    'boss_spike': [2, 2, 176, 192],
   };
 
   static final Map<String, BirdAnim> _anims = {};

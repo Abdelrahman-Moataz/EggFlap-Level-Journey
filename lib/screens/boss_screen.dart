@@ -56,16 +56,20 @@ class BossScreen extends StatefulWidget {
   ];
 
   static String spriteFor(int levelId) {
-    if (kBossOnFinalLevel && levelId == LevelConfig.totalLevels) return 'bird_14';
+    if (kBossOnFinalLevel && levelId == LevelConfig.totalLevels) return 'boss_spike';
     final i = indexFor(levelId) - 1;
-    // The last three bosses of the tour are the three creatures: a worm out of
-    // the ground on 330, a spider on 360, the square monster on 390. They guard
-    // the way to the Eclipse, so the end of four hundred levels is not three
-    // more tinted birds.
+    // Every boss is its own creature, and no creature shares art with a bird
+    // the aviary sells - Fluffy is the one exception, and it is a monster now.
     const creatures = {
+      0: 'boss_ghost',
+      1: 'boss_shroom',
+      2: 'boss_jelly',
       3: 'boss_skull',
+      4: 'boss_cube',
       5: 'boss_fluffy',
       6: 'boss_blob',
+      7: 'boss_dark',
+      8: 'boss_cyclops',
       9: 'boss_bug',
       10: 'boss_worm',
       11: 'boss_spider',
@@ -95,26 +99,36 @@ class BossScreen extends StatefulWidget {
       'boss_blob': 'Bubble Blob',
       'boss_bug': 'Carapace Bug',
       'boss_fluffy': 'Fluffy Bat',
+      'boss_ghost': 'Pale Ghost',
+      'boss_shroom': 'Spore Cap',
+      'boss_jelly': 'Violet Jelly',
+      'boss_cube': 'Cube Monster',
+      'boss_dark': 'Shade',
+      'boss_cyclops': 'Red Cyclops',
+      'boss_spike': 'Spiked Shell',
     };
     return creatures[id] ?? id;
   }
 
   static String nameFor(int levelId) {
     const names = [
-      'The First Roost',
-      'The Iron Beak',
-      'The Ash Wing',
+      'The First Chill',
+      'The Spore Crown',
+      'The Violet Drift',
       'The Bone Lantern',
-      'The Storm Mother',
+      'The Cold Foundry',
       'The Velvet Shriek',
       'The Glutton',
       'The Hungry Dark',
-      'The Broken Vault',
+      'The Red Sentinel',
       'The Chitin Lord',
       'The Burrow King',
       'The Silk Widow',
       'The Teal Warden',
     ];
+    if (kBossOnFinalLevel && levelId == LevelConfig.totalLevels) {
+      return 'The Last Shell';
+    }
     final i = indexFor(levelId) - 1;
     return (i >= 0 && i < names.length) ? names[i] : 'The Teal Warden';
   }

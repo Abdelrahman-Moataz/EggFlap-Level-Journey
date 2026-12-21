@@ -27,6 +27,9 @@ Future<void> main() async {
   // rest of the set is about a megabyte of PNGs; loading all of it here held
   // the first frame back for seconds on a phone, which is what made the
   // loading screen sit there and then drop onto a black canvas.
+  if (DevFlags.openBird.isNotEmpty && kCharacters.any((c) => c.id == DevFlags.openBird)) {
+    save.selected = DevFlags.openBird;
+  }
   await BirdSprites.loadCharacter(save.selected);
   Sfx.instance.enabled = save.sound;
   Sfx.instance.init();

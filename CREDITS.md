@@ -52,3 +52,24 @@ read before use, all CC0, downloaded anonymously:
 Thornwing is the one pack here that is not public domain, so it carries a
 visible credit alongside the other Bevouliin packs already named in the about
 sheet and the home footer. Frames: Thornwing 17, Static 6, Cobalt 8.
+
+
+## Boss creatures added 2026-12-21 (all CC0, from OpenGameArt)
+
+- Pale Ghost, boss of level 30 - "Ghost" by bevouliin:
+  https://opengameart.org/content/ghost-7
+- Spore Cap, boss of level 60 - "Little Monster Mushroom":
+  https://opengameart.org/content/little-monster-mushroom
+- Violet Jelly, boss of level 90 - "Cartoon Jelly Fish":
+  https://opengameart.org/content/cartoon-jelly-fish
+- Cube Monster, boss of level 150 - "Bevouliin free walking monster sprite
+  sheets": https://opengameart.org/content/bevouliin-free-walking-monster-sprite-sheets
+- Shade, boss of level 240 - "Bevouliin free sprite sheets monster game asset":
+  https://opengameart.org/content/bevouliin-free-sprite-sheets-monster-game-asset
+- Red Cyclops, boss of level 270 - red zombie sprite sheet, OpenGameArt
+  (CC0): https://opengameart.org/content/animated-monsters
+- Spiked Shell, boss of level 400 - "Free ground monster sprite sheet for game
+  developers": https://opengameart.org/content/free-ground-monster-sprite-sheet-for-game-developers
+
+Each is packed facing right in the atlas and drawn mirrored, so every monster
+faces left in play, the opposite way to the birds.

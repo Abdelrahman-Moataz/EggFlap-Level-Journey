@@ -2218,6 +2218,16 @@ class GamePainter extends CustomPainter {
       1 + 0.07 * energy - 0.03 * dive + 0.10 * hurt,
       1 - 0.08 * energy + 0.05 * dive - 0.08 * hurt,
     );
+    // Stinger's pack only ever drew two frames, and two frames next to the
+    // eight-frame birds read as a still picture sliding about. The frames still
+    // switch, and the wing beat is carried by the body: a pump on the beat,
+    // twice per cycle to match the two cells, so the bee is moving at 60fps
+    // even on the frames where the art does not change.
+    if (kPumpedFlap.contains(game.character.id) && n <= 2) {
+      final beat = math.sin(game.animPhase * 2 * math.pi * 2);
+      canvas.translate(0, -beat * r * 0.045);
+      canvas.scale(1 - 0.035 * beat, 1 + 0.06 * beat);
+    }
     canvas.drawImageRect(anim.atlas, anim.rect(frame), dst, paint);
     canvas.restore();
   }
