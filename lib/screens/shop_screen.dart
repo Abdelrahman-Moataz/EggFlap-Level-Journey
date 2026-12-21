@@ -384,6 +384,9 @@ class _ArtBadge extends StatelessWidget {
       child: Container(
       width: 64,
       height: 64,
+      // Nothing may spill out of a tile: a bird drawn past its box used to
+      // overlap the card on some devices, so the badge clips its own art.
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         gradient: LinearGradient(

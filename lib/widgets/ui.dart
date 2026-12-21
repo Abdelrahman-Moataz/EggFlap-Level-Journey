@@ -247,6 +247,10 @@ class BirdFlapAvatarState extends State<BirdFlapAvatar> with TickerProviderState
 class _BirdFlapPainter extends CustomPainter {
   _BirdFlapPainter(this.id, this.t) : ready = BirdSprites.ready(id);
 
+  /// How much of the box the bird is drawn inside: 0.90 leaves a margin on
+  /// every side so a wide silhouette still sits inside its tile.
+  static const double _inset = 0.90;
+
   final String id;
 
   /// Whether the art existed when this painter was made. A bird whose cycle
@@ -265,7 +269,18 @@ class _BirdFlapPainter extends CustomPainter {
     // One pass through the cycle the bird flies with in the game, so the card
     // shows the same bird the player is about to fly.
     final i = (t * n).floor().clamp(0, n - 1);
-    final dst = anim.fit(size);
+    // The cell is cut to the art's own union box, so a bird whose wings never
+    // fold in (the fluffy bat was one) fills its cell edge to edge and reads as
+    // cropped against a tile. Draw every bird a little inside its box instead:
+    // the row then shows whole birds with air around them, whatever the pack.
+    final box = Size(size.width * _inset, size.height * _inset);
+    final f = anim.fit(box);
+    final dst = Rect.fromLTWH(
+      (size.width - f.width) / 2,
+      (size.height - f.height) / 2,
+      f.width,
+      f.height,
+    );
     canvas.drawImageRect(
       anim.atlas,
       anim.rect(i),
