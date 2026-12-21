@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 
+import '../dev_flags.dart';
 import '../models.dart';
 
 /// One bird's flap cycle.
@@ -70,11 +71,13 @@ class BirdSprites {
     'bird_9': [8, 3, 237, 192],
     'bird_10': [2, 2, 229, 192],
     'bird_11': [4, 2, 257, 192],
-    'bird_12': [4, 2, 183, 192],
+    'bird_12': [4, 2, 325, 192],
     'bird_13': [9, 3, 226, 192],
     'bird_14': [9, 3, 288, 192],
     'bird_15': [4, 2, 237, 192],
     'bird_16': [8, 3, 215, 192],
+    'bird_12_c1': [2, 2, 203, 192],
+    'bird_12_c2': [4, 2, 208, 192],
   };
 
   static final Map<String, BirdAnim> _anims = {};
@@ -89,9 +92,14 @@ class BirdSprites {
   /// frame so a run can start at once; the rest of the shop loads behind it.
   static Future<void> loadCharacter(String id) async {
     if (_anims.containsKey(id)) return;
-    final spec = _cycles[id];
+    // `?cand=1|2` swaps in one of the two candidate drawings for slot bird_12
+    // for this visit only, so both can be judged in the real row before either
+    // is chosen. The save still says bird_12 either way.
+    final swap = id == 'bird_12' ? DevFlags.candidate : null;
+    final art = swap == null ? id : '${id}_c$swap';
+    final spec = _cycles[art] ?? _cycles[id];
     if (spec == null) return;
-    final atlas = await _load('assets/birds/anim/$id.webp');
+    final atlas = await _load('assets/birds/anim/${_cycles.containsKey(art) ? art : id}.webp');
     _anims[id] = BirdAnim(
       atlas: atlas,
       frames: spec[0],

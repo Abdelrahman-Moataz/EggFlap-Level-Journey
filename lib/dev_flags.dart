@@ -12,7 +12,14 @@ class DevFlags {
   /// really chosen, and a bird is only ever granted by buying it.
   static bool allBirds = false;
 
+  /// `?cand=1` or `?cand=2` puts one of the two candidate drawings in slot
+  /// bird_12 for this visit, so the fluffy bat's replacement can be judged in
+  /// the real aviary row at the real tile size before either one is chosen.
+  /// Off unless asked for; an ordinary visit still loads the bird that shipped.
+  static int? candidate;
+
   static void read() {
     allBirds = Uri.base.queryParameters['birds'] == 'all';
+    candidate = int.tryParse(Uri.base.queryParameters['cand'] ?? '');
   }
 }
