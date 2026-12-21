@@ -63,7 +63,7 @@ class MonstersList extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white.withValues(alpha: 0.8),
+                  color: Colors.white.withValues(alpha: 0.85),
                 ),
               ),
             ],
@@ -91,13 +91,22 @@ class _MonsterCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      // A monster card is its own thing: a dark stone slab with a red seam,
+      // not a bird card turned down. The birds stay white on the same screen.
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF3B2350), Color(0xFF1A1024)],
+        ),
         borderRadius: BorderRadius.circular(20),
-        border: beaten ? Border.all(color: const Color(0xFF22C55E), width: 2.5) : null,
+        border: Border.all(
+          color: beaten ? const Color(0xFF22C55E) : const Color(0xFF6B3A7A),
+          width: beaten ? 2.5 : 1.5,
+        ),
         boxShadow: [
-          BoxShadow(color: const Color(0x26024A6B), offset: const Offset(0, 5), blurRadius: 0),
-          BoxShadow(color: Colors.black.withValues(alpha: 0.10), offset: const Offset(0, 7), blurRadius: 12),
+          BoxShadow(color: const Color(0x66020A18), offset: const Offset(0, 5), blurRadius: 0),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.22), offset: const Offset(0, 7), blurRadius: 12),
         ],
       ),
       child: Row(
@@ -111,12 +120,13 @@ class _MonsterCard extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFF5A3A6B), width: 1),
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: beaten
-                      ? [const Color(0xFF0B1020).withValues(alpha: 0.28), const Color(0xFF0B1020).withValues(alpha: 0.10)]
-                      : [const Color(0xFF0B1020).withValues(alpha: 0.12), const Color(0xFF0B1020).withValues(alpha: 0.04)],
+                      ? [const Color(0xFF5A2340), const Color(0xFF24101F)]
+                      : [const Color(0xFF2A1B3A), const Color(0xFF140C1E)],
                 ),
               ),
               child: Center(
@@ -135,28 +145,28 @@ class _MonsterCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontFamily: 'Fredoka', fontSize: 18, color: kInk),
+                  style: const TextStyle(fontFamily: 'Fredoka', fontSize: 18, color: Color(0xFFF1F5F9)),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   name,
-                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFA9B4C6)),
                 ),
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(Icons.flag_rounded, size: 12, color: Color(0xFF94A3B8)),
+                    const Icon(Icons.flag_rounded, size: 12, color: Color(0xFF8B96AA)),
                     const SizedBox(width: 4),
                     Text(
                       'Level $level',
                       style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
                     ),
                     const SizedBox(width: 10),
-                    const Icon(Icons.favorite_rounded, size: 12, color: Color(0xFF94A3B8)),
+                    const Icon(Icons.favorite_rounded, size: 12, color: Color(0xFF8B96AA)),
                     const SizedBox(width: 4),
                     Text(
                       'Power $power',
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFD7DEE9)),
                     ),
                   ],
                 ),
@@ -168,8 +178,8 @@ class _MonsterCard extends StatelessWidget {
               ? const _Chip(label: 'BEATEN', color: Color(0xFF22C55E), icon: Icons.check_rounded)
               : _Chip(
                   label: lost ? 'BEAT IT' : 'LOCKED',
-                  color: const Color(0xFFE2E8F0),
-                  textColor: const Color(0xFF64748B),
+                  color: const Color(0xFF3A2A48),
+                  textColor: const Color(0xFFAEB9C9),
                   icon: lost ? Icons.lock_open_rounded : Icons.lock_rounded,
                 ),
         ],

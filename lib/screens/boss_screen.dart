@@ -85,14 +85,16 @@ class BossScreen extends StatefulWidget {
     for (final c in kCharacters) {
       if (c.id == id) return c.name;
     }
+    // What the thing actually is, for the line under its title: the title is
+    // the name he fights, this is the creature wearing it.
     const creatures = {
-      'boss_worm': 'The Burrow King',
-      'boss_spider': 'The Silk Widow',
-      'boss_box': 'The Teal Warden',
-      'boss_skull': 'The Bone Lantern',
-      'boss_blob': 'The Glutton',
-      'boss_bug': 'The Chitin Lord',
-      'boss_fluffy': 'The Velvet Shriek',
+      'boss_worm': 'Burrow Worm',
+      'boss_spider': 'Silk Spider',
+      'boss_box': 'Teal Box',
+      'boss_skull': 'Skull',
+      'boss_blob': 'Bubble Blob',
+      'boss_bug': 'Carapace Bug',
+      'boss_fluffy': 'Fluffy Bat',
     };
     return creatures[id] ?? id;
   }
