@@ -244,14 +244,22 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                                             kChapters[order[k - 1]].firstLevel,
                                       ),
                                     ),
-                                  SizedBox(
+                                  // Every place is drawn at full strength:
+                                  // the map is one picture that runs on, and
+                                  // dimming the neighbours put a tone change
+                                  // across the screen at every boundary. What
+                                  // says where you are is the bird, the ring
+                                  // on the current node and the rail.
+                                  //
+                                  // Only the places near the screen are built.
+                                  // Forty-three places at once is a thousand
+                                  // nodes before the first frame; the slot keeps
+                                  // the road's height so nothing moves, and
+                                  // fills it in as he arrives.
+                                  _LazyChapter(
+                                    controller: _scroll,
+                                    top: _starts[order[k]],
                                     height: _chapterHeight(order[k]),
-                                    // Every place is drawn at full strength:
-                                    // the map is one picture that runs on, and
-                                    // dimming the neighbours put a tone change
-                                    // across the screen at every boundary. What
-                                    // says where you are is the bird, the ring
-                                    // on the current node and the rail.
                                     child: _ChapterPage(
                                       key: ValueKey<int>(order[k]),
                                       state: widget.state,
@@ -1788,6 +1796,64 @@ class TourSheet extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// A place on the road that only builds its contents when it is near the
+/// screen. It always takes its full height, so the scroll offsets, the rail
+/// jumps and the crossings stay exactly where the layout put them.
+class _LazyChapter extends StatefulWidget {
+  const _LazyChapter({
+    required this.controller,
+    required this.top,
+    required this.height,
+    required this.child,
+  });
+
+  final ScrollController controller;
+  final double top;
+  final double height;
+  final Widget child;
+
+  @override
+  State<_LazyChapter> createState() => _LazyChapterState();
+}
+
+class _LazyChapterState extends State<_LazyChapter> {
+  bool _live = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_check);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_check);
+    super.dispose();
+  }
+
+  void _check() {
+    if (!mounted || !widget.controller.hasClients) return;
+    final p = widget.controller.position;
+    final offset = p.pixels;
+    final vp = p.viewportDimension;
+    // Build when the place is within two screens of the view; keep it while it
+    // is within three, so a place being scrolled past does not blink in and out.
+    final near = widget.top < offset + vp * 2 && widget.top + widget.height > offset - vp;
+    final keep = widget.top < offset + vp * 3 && widget.top + widget.height > offset - vp * 2;
+    final next = _live ? (near || keep) : near;
+    if (next != _live) setState(() => _live = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: widget.height,
+      child: _live ? widget.child : const SizedBox.expand(),
     );
   }
 }

@@ -446,6 +446,335 @@ const List<Environment> kEnvironments = [
     accentDark: Color(0xFF2A0E28),
     night: true,
   ),
+  // 201-210
+  Environment(
+    name: 'Sirocco Gate',
+    tagline: 'The wind arrives before the sand',
+    skyTop: Color(0xFFF2C58A),
+    skyBottom: Color(0xFFE08A4B),
+    hill: Color(0xFFB2652C),
+    hillDark: Color(0xFF7A3E14),
+    pipe: Color(0xFF6B3A16),
+    pipeDark: Color(0xFF2A1405),
+    pipeLight: Color(0xFFC97A3A),
+    ground: Color(0xFF5A2A10),
+    scenery: Scenery.dunes,
+    accent: Color(0xFF8A4A1E),
+    accentDark: Color(0xFFFFE2A8),
+  ),
+  // 211-220
+  Environment(
+    name: 'Mirage Shelf',
+    tagline: 'The water that is not there',
+    skyTop: Color(0xFFBFE9F2),
+    skyBottom: Color(0xFF8FD6D9),
+    hill: Color(0xFFC9B98A),
+    hillDark: Color(0xFF8A7A52),
+    pipe: Color(0xFF7A6A46),
+    pipeDark: Color(0xFF241C10),
+    pipeLight: Color(0xFFC8B98F),
+    ground: Color(0xFF5C5238),
+    scenery: Scenery.mesa,
+    accent: Color(0xFF9A8A5E),
+    accentDark: Color(0xFFE8F7FF),
+  ),
+  // 221-230
+  Environment(
+    name: 'The White Desert',
+    tagline: 'Chalk towers, hard light',
+    skyTop: Color(0xFFF7FBFF),
+    skyBottom: Color(0xFFE6EEF5),
+    hill: Color(0xFFF2F2EC),
+    hillDark: Color(0xFFC9C6BB),
+    pipe: Color(0xFFB9B4A6),
+    pipeDark: Color(0xFF3A352C),
+    pipeLight: Color(0xFFE9E4D4),
+    ground: Color(0xFF6B6455),
+    scenery: Scenery.peaks,
+    accent: Color(0xFFD6D0BF),
+    accentDark: Color(0xFFFFE9B0),
+  ),
+  // 231-240
+  Environment(
+    name: 'Sunken Obelisk',
+    tagline: 'Half a monument, all of it heavy',
+    skyTop: Color(0xFF10303E),
+    skyBottom: Color(0xFF0B2230),
+    hill: Color(0xFF1C4A52),
+    hillDark: Color(0xFF0C2A30),
+    pipe: Color(0xFF17444E),
+    pipeDark: Color(0xFF04121A),
+    pipeLight: Color(0xFF3E8C93),
+    ground: Color(0xFF08262E),
+    scenery: Scenery.cave,
+    accent: Color(0xFF1D5560),
+    accentDark: Color(0xFF9FE6E0),
+    night: true,
+  ),
+  // 241-250
+  Environment(
+    name: 'Reed Delta',
+    tagline: 'Seven mouths, one current',
+    skyTop: Color(0xFFBFE8C9),
+    skyBottom: Color(0xFF8FD3A8),
+    hill: Color(0xFF5FA96F),
+    hillDark: Color(0xFF2F6B3E),
+    pipe: Color(0xFF2E6B3C),
+    pipeDark: Color(0xFF07220F),
+    pipeLight: Color(0xFF63C77E),
+    ground: Color(0xFF1C4A28),
+    scenery: Scenery.marsh,
+    accent: Color(0xFF3E7E4C),
+    accentDark: Color(0xFFFFE8A3),
+  ),
+  // 251-260
+  Environment(
+    name: 'Scarab Works',
+    tagline: 'The machine under the sand',
+    skyTop: Color(0xFFE8D9B8),
+    skyBottom: Color(0xFFC9A96B),
+    hill: Color(0xFFA67C3A),
+    hillDark: Color(0xFF6B4A1E),
+    pipe: Color(0xFF8A5A22),
+    pipeDark: Color(0xFF22140A),
+    pipeLight: Color(0xFFD9A24A),
+    ground: Color(0xFF4A2E10),
+    scenery: Scenery.town,
+    accent: Color(0xFF7A4E1E),
+    accentDark: Color(0xFF4FE0C0),
+  ),
+  // 261-270
+  Environment(
+    name: 'Falcon Roost',
+    tagline: 'Where the thermals are born',
+    skyTop: Color(0xFF9AD8F2),
+    skyBottom: Color(0xFF6FC0DE),
+    hill: Color(0xFFB08A5A),
+    hillDark: Color(0xFF7A5A38),
+    pipe: Color(0xFF6E5A42),
+    pipeDark: Color(0xFF1C1408),
+    pipeLight: Color(0xFFA8825A),
+    ground: Color(0xFF4A3A24),
+    scenery: Scenery.peaks,
+    accent: Color(0xFF8A6A44),
+    accentDark: Color(0xFFFFD98A),
+  ),
+  // 271-280
+  Environment(
+    name: 'Salt Mirror',
+    tagline: 'The ground repeats the sky',
+    skyTop: Color(0xFFCDEFFF),
+    skyBottom: Color(0xFFA8DFF5),
+    hill: Color(0xFFF2F6F8),
+    hillDark: Color(0xFFC8D6DE),
+    pipe: Color(0xFFC2D2DC),
+    pipeDark: Color(0xFF4A5A66),
+    pipeLight: Color(0xFFF8FDFF),
+    ground: Color(0xFF7A8C99),
+    scenery: Scenery.coast,
+    accent: Color(0xFFE2ECF2),
+    accentDark: Color(0xFFFFF3B0),
+  ),
+  // 281-290
+  Environment(
+    name: 'Bazaar of Lamps',
+    tagline: 'A thousand small suns',
+    skyTop: Color(0xFF2A1B3A),
+    skyBottom: Color(0xFF4A2A52),
+    hill: Color(0xFF7A3A5A),
+    hillDark: Color(0xFF3A1A34),
+    pipe: Color(0xFF6B2E4E),
+    pipeDark: Color(0xFF1A0A18),
+    pipeLight: Color(0xFFD97AA8),
+    ground: Color(0xFF2A1024),
+    scenery: Scenery.town,
+    accent: Color(0xFF8A3A62),
+    accentDark: Color(0xFFFFC94A),
+    night: true,
+  ),
+  // 291-300
+  Environment(
+    name: 'The Long Canal',
+    tagline: 'A river laid straight',
+    skyTop: Color(0xFFCFE9E0),
+    skyBottom: Color(0xFF9FD4C4),
+    hill: Color(0xFF7FB99A),
+    hillDark: Color(0xFF4A8A6A),
+    pipe: Color(0xFF3E8A72),
+    pipeDark: Color(0xFF0A241C),
+    pipeLight: Color(0xFF6FD9B0),
+    ground: Color(0xFF1E5442),
+    scenery: Scenery.coast,
+    accent: Color(0xFF4A9E7E),
+    accentDark: Color(0xFFFFE7A8),
+  ),
+  // 301-310
+  Environment(
+    name: 'Pharaoh's Vault',
+    tagline: 'The dark has a shape',
+    skyTop: Color(0xFF120C1A),
+    skyBottom: Color(0xFF0A0610),
+    hill: Color(0xFF2A1E38),
+    hillDark: Color(0xFF140C1E),
+    pipe: Color(0xFF2E2040),
+    pipeDark: Color(0xFF060308),
+    pipeLight: Color(0xFF6B4E8A),
+    ground: Color(0xFF0E0816),
+    scenery: Scenery.cave,
+    accent: Color(0xFF3A2A50),
+    accentDark: Color(0xFFFFC85A),
+    night: true,
+  ),
+  // 311-320
+  Environment(
+    name: 'Iron Sandstorm',
+    tagline: 'The air is the enemy',
+    skyTop: Color(0xFFC9A87A),
+    skyBottom: Color(0xFF9A7248),
+    hill: Color(0xFF8A6A42),
+    hillDark: Color(0xFF5A4028),
+    pipe: Color(0xFF6E4E2E),
+    pipeDark: Color(0xFF20140A),
+    pipeLight: Color(0xFFB08A5A),
+    ground: Color(0xFF3E2A16),
+    scenery: Scenery.dunes,
+    accent: Color(0xFF8A6440),
+    accentDark: Color(0xFFE8B060),
+  ),
+  // 321-330
+  Environment(
+    name: 'The Night Nile',
+    tagline: 'A river in the sky',
+    skyTop: Color(0xFF0A1A3A),
+    skyBottom: Color(0xFF123A66),
+    hill: Color(0xFF1E5A8A),
+    hillDark: Color(0xFF0C2A44),
+    pipe: Color(0xFF1A4E7A),
+    pipeDark: Color(0xFF04101E),
+    pipeLight: Color(0xFF4FA8E0),
+    ground: Color(0xFF0A2438),
+    scenery: Scenery.reef,
+    accent: Color(0xFF2A6A9A),
+    accentDark: Color(0xFFBFE4FF),
+    night: true,
+  ),
+  // 331-340
+  Environment(
+    name: 'Cathedral of Wind',
+    tagline: 'Built by the wind, for the wind',
+    skyTop: Color(0xFFDFF4FF),
+    skyBottom: Color(0xFFB8E4FA),
+    hill: Color(0xFFEAF6FF),
+    hillDark: Color(0xFFB8CEE0),
+    pipe: Color(0xFFC9DCEA),
+    pipeDark: Color(0xFF4A5E70),
+    pipeLight: Color(0xFFF4FBFF),
+    ground: Color(0xFF7A90A4),
+    scenery: Scenery.clouds,
+    accent: Color(0xFFDCEAF4),
+    accentDark: Color(0xFFFFE0A0),
+  ),
+  // 341-350
+  Environment(
+    name: 'The Quiet Temple',
+    tagline: 'Nothing moves but you',
+    skyTop: Color(0xFFE8E2D0),
+    skyBottom: Color(0xFFCFC6AE),
+    hill: Color(0xFFA89E82),
+    hillDark: Color(0xFF7A7258),
+    pipe: Color(0xFF6E6852),
+    pipeDark: Color(0xFF221E14),
+    pipeLight: Color(0xFFB8AE90),
+    ground: Color(0xFF4A4636),
+    scenery: Scenery.grove,
+    accent: Color(0xFF8E886E),
+    accentDark: Color(0xFFD9C88A),
+  ),
+  // 351-360
+  Environment(
+    name: 'Ash Garden',
+    tagline: 'What the fire left',
+    skyTop: Color(0xFF3A2A28),
+    skyBottom: Color(0xFF1E1412),
+    hill: Color(0xFF4A3532),
+    hillDark: Color(0xFF241614),
+    pipe: Color(0xFF3E2A26),
+    pipeDark: Color(0xFF0E0606),
+    pipeLight: Color(0xFF8A5A4A),
+    ground: Color(0xFF1A0E0C),
+    scenery: Scenery.cinder,
+    accent: Color(0xFF5A3A32),
+    accentDark: Color(0xFFFF8A5A),
+    night: true,
+  ),
+  // 361-370
+  Environment(
+    name: 'The Broken Lighthouse',
+    tagline: 'The beam still turns',
+    skyTop: Color(0xFF2A3440),
+    skyBottom: Color(0xFF141C26),
+    hill: Color(0xFF3A4652),
+    hillDark: Color(0xFF1A222C),
+    pipe: Color(0xFF2E3A46),
+    pipeDark: Color(0xFF080C12),
+    pipeLight: Color(0xFF7A96B0),
+    ground: Color(0xFF121A22),
+    scenery: Scenery.storm,
+    accent: Color(0xFF4A5C6E),
+    accentDark: Color(0xFFFFF0B0),
+    night: true,
+  ),
+  // 371-380
+  Environment(
+    name: 'Star Field',
+    tagline: 'No ground, no weight',
+    skyTop: Color(0xFF08061A),
+    skyBottom: Color(0xFF1A0E3A),
+    hill: Color(0xFF2A1E52),
+    hillDark: Color(0xFF120A2A),
+    pipe: Color(0xFF24164A),
+    pipeDark: Color(0xFF060310),
+    pipeLight: Color(0xFF6B5AC0),
+    ground: Color(0xFF0C061E),
+    scenery: Scenery.star,
+    accent: Color(0xFF3A2A6E),
+    accentDark: Color(0xFFFFF0C0),
+    night: true,
+  ),
+  // 381-390
+  Environment(
+    name: 'The Last Door',
+    tagline: 'Everything the tour has',
+    skyTop: Color(0xFF1A1024),
+    skyBottom: Color(0xFF3A1E40),
+    hill: Color(0xFF5A2E4A),
+    hillDark: Color(0xFF2A1430),
+    pipe: Color(0xFF4A2440),
+    pipeDark: Color(0xFF0E0612),
+    pipeLight: Color(0xFFB06AA0),
+    ground: Color(0xFF1A0C1E),
+    scenery: Scenery.star,
+    accent: Color(0xFF6E3A5E),
+    accentDark: Color(0xFFFFD166),
+    night: true,
+  ),
+  // 391-400
+  Environment(
+    name: 'Eggstar Eclipse',
+    tagline: 'The light goes out at the top',
+    skyTop: Color(0xFF05040E),
+    skyBottom: Color(0xFF140A22),
+    hill: Color(0xFF2A1A38),
+    hillDark: Color(0xFF0C0616),
+    pipe: Color(0xFF241436),
+    pipeDark: Color(0xFF020106),
+    pipeLight: Color(0xFF7A5AA8),
+    ground: Color(0xFF08040E),
+    scenery: Scenery.star,
+    accent: Color(0xFF3A2450),
+    accentDark: Color(0xFFFFE08A),
+    night: true,
+  ),
 
 ];
 
@@ -490,9 +819,29 @@ const List<Chapter> kChapters = [
   Chapter(firstLevel: 171, levels: 10, env: 20), // Glass Storm
   Chapter(firstLevel: 181, levels: 10, env: 21), // The Long Night
   Chapter(firstLevel: 191, levels: 10, env: 22), // Eggstar Crown
+  Chapter(firstLevel: 201, levels: 10, env: 23), // Sirocco Gate
+  Chapter(firstLevel: 211, levels: 10, env: 24), // Mirage Shelf
+  Chapter(firstLevel: 221, levels: 10, env: 25), // The White Desert
+  Chapter(firstLevel: 231, levels: 10, env: 26), // Sunken Obelisk
+  Chapter(firstLevel: 241, levels: 10, env: 27), // Reed Delta
+  Chapter(firstLevel: 251, levels: 10, env: 28), // Scarab Works
+  Chapter(firstLevel: 261, levels: 10, env: 29), // Falcon Roost
+  Chapter(firstLevel: 271, levels: 10, env: 30), // Salt Mirror
+  Chapter(firstLevel: 281, levels: 10, env: 31), // Bazaar of Lamps
+  Chapter(firstLevel: 291, levels: 10, env: 32), // The Long Canal
+  Chapter(firstLevel: 301, levels: 10, env: 33), // Pharaoh's Vault
+  Chapter(firstLevel: 311, levels: 10, env: 34), // Iron Sandstorm
+  Chapter(firstLevel: 321, levels: 10, env: 35), // The Night Nile
+  Chapter(firstLevel: 331, levels: 10, env: 36), // Cathedral of Wind
+  Chapter(firstLevel: 341, levels: 10, env: 37), // The Quiet Temple
+  Chapter(firstLevel: 351, levels: 10, env: 38), // Ash Garden
+  Chapter(firstLevel: 361, levels: 10, env: 39), // The Broken Lighthouse
+  Chapter(firstLevel: 371, levels: 10, env: 40), // Star Field
+  Chapter(firstLevel: 381, levels: 10, env: 41), // The Last Door
+  Chapter(firstLevel: 391, levels: 10, env: 42), // Eggstar Eclipse
 ];
 
-const int kTotalLevels = 200;
+const int kTotalLevels = 400;
 
 int chapterIndexForLevel(int level) {
   final l = level.clamp(1, kTotalLevels);

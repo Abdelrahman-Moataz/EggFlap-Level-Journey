@@ -280,7 +280,8 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     final total = data['totalEggs'] as int;
     // Let the finish celebration play out before the card covers it. The last
     // level gets longer: its ending is the payoff, not a tick.
-    final last = widget.levelId != null && widget.levelId! >= LevelConfig.totalLevels;
+    final last = widget.levelId != null &&
+        (widget.levelId! >= LevelConfig.totalLevels || widget.levelId == 200);
     await Future<void>.delayed(Duration(milliseconds: last ? 2600 : 1650));
     if (!mounted) return;
     if (widget.daily) {
@@ -638,10 +639,16 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     ]);
   }
 
+  /// Level 200 was the end of the tour until it grew a second half. Clearing
+  /// it now says what he did and opens the next two hundred, rather than
+  /// reading as "you have not finished" to somebody who did finish.
+  bool get _isCrown => widget.levelId == 200 && LevelConfig.totalLevels > 200;
+
   Widget _clearOverlay() {
     if (widget.levelId != null && widget.levelId! >= LevelConfig.totalLevels) {
       return _finaleOverlay();
     }
+    if (_isCrown) return _crownOverlay();
     return _overlayCard([
       const Text('LEVEL CLEAR', style: TextStyle(fontFamily: 'Fredoka', fontSize: 28, color: Color(0xFF16A34A))),
       const SizedBox(height: 10),
@@ -682,6 +689,54 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
 
   /// The end of the tour. Not a level-clear card: the run's own totals, and a
   /// single way back to the map.
+  Widget _crownOverlay() {
+    final save = widget.state.save;
+    final stars = save.stars.values.fold<int>(0, (a, b) => a + b);
+    return _overlayCard([
+      const Text('THE EGGSTAR CROWN',
+          style: TextStyle(fontFamily: 'Fredoka', fontSize: 26, color: Color(0xFFF59E0B))),
+      const SizedBox(height: 6),
+      const Text('Two hundred levels, and the crown is yours',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontFamily: 'Quicksand', fontSize: 13, color: Color(0xFF475569))),
+      const SizedBox(height: 14),
+      _resultRow('Stars', '$stars'),
+      const SizedBox(height: 8),
+      _resultRow('Eggs', '${save.eggs}'),
+      const SizedBox(height: 14),
+      const Text('THE TOUR CONTINUES',
+          style: TextStyle(fontFamily: 'Fredoka', fontSize: 15, letterSpacing: 1.5, color: Color(0xFF0369A1))),
+      const SizedBox(height: 4),
+      const Text('Two hundred more, through places nobody has flown',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontFamily: 'Quicksand', fontSize: 12, color: Color(0xFF475569))),
+      const SizedBox(height: 14),
+      GameButton(
+        label: 'KEEP CLIMBING',
+        height: 48,
+        fontSize: 15,
+        onTap: () {
+          Navigator.of(context).pushReplacement(MaterialPageRoute(
+            builder: (_) => GameScreen(
+              state: widget.state,
+              level: LevelConfig.forLevel(201),
+              levelId: 201,
+            ),
+          ));
+        },
+      ),
+      const SizedBox(height: 6),
+      GameButton(
+        label: 'BACK TO MAP',
+        height: 42,
+        fontSize: 13,
+        color: Colors.white,
+        textColor: const Color(0xFF0369A1),
+        onTap: () => Navigator.of(context).pop(),
+      ),
+    ]);
+  }
+
   Widget _finaleOverlay() {
     final save = widget.state.save;
     final stars = save.stars.values.fold<int>(0, (a, b) => a + b);
