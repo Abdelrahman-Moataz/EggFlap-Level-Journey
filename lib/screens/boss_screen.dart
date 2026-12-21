@@ -27,14 +27,14 @@ class BossScreen extends StatefulWidget {
   static bool isBossLevel(int id) =>
       id % 30 == 0 || (kBossOnFinalLevel && id == LevelConfig.totalLevels);
 
-  /// 1 for the first boss at level 30, 6 for the last at level 180.
+  /// 1 for the first boss at level 30, and on up: 13 at the boss on 390.
   static int indexFor(int levelId) => levelId ~/ 30;
 
-  /// Where this boss sits on the skip ladder: 0 for the first boss through 6
-  /// for the finale on 200, which shares the last chapter's index otherwise.
+  /// Where this boss sits on the skip ladder: 0 for the first boss, 12 for the
+  /// boss on 390, and the finale at the top of the ladder.
   static int skipIndexFor(int levelId) =>
       (kBossOnFinalLevel && levelId == LevelConfig.totalLevels)
-          ? 6
+          ? indexFor(LevelConfig.totalLevels)
           : indexFor(levelId) - 1;
 
   /// Shots in the pool: 20 at the first boss, rising by two each time.
@@ -58,8 +58,10 @@ class BossScreen extends StatefulWidget {
 
   static String spriteFor(int levelId) {
     if (kBossOnFinalLevel && levelId == LevelConfig.totalLevels) return 'bird_14';
+    // Thirteen bosses and six faces: cycle them so no two bosses in a row wear
+    // the same bird, and let the chapter's tint carry the difference.
     final i = indexFor(levelId) - 1;
-    return _bossSprites[i.clamp(0, _bossSprites.length - 1)];
+    return _bossSprites[i % _bossSprites.length];
   }
 
   static String spriteNameFor(int levelId) {
