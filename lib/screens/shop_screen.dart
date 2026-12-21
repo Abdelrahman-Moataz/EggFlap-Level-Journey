@@ -169,7 +169,7 @@ class _HeroCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          BirdAvatar(color: character.color, asset: character.asset, size: 104),
+          BirdAvatar(color: character.color, asset: character.asset, id: character.id, size: 104),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -392,7 +392,13 @@ class _ArtBadge extends StatelessWidget {
           colors: [color.withValues(alpha: dim ? 0.10 : 0.20), color.withValues(alpha: dim ? 0.04 : 0.08)],
         ),
       ),
-      child: Center(child: BirdFlapAvatar(key: birdKey, id: id, size: 60, dim: dim)),
+      child: Center(
+        child: IdleBody(
+          id: id,
+          size: 60,
+          child: BirdFlapAvatar(key: birdKey, id: id, size: 60, dim: dim),
+        ),
+      ),
     ));
   }
 }

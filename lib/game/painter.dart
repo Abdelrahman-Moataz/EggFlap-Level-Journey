@@ -2179,6 +2179,14 @@ class GamePainter extends CustomPainter {
       math.sin(game.time * 4.4) * r * 0.05,
       math.sin(game.time * 4.4 + 0.9) * r * 0.06 * (1 - energy),
     );
+    // The four birds that keep their body moving at rest breathe here too: a
+    // slow rise and a hair of tilt on top of the beat, so the dragon, Jade,
+    // Grumpy and the fluffy bat never sit frozen between frames. Every other
+    // bird is left exactly as it was.
+    if (kIdleBirds.contains(game.character.id)) {
+      canvas.translate(0, math.sin(game.time * 1.85) * r * 0.05);
+      canvas.rotate(math.sin(game.time * 1.85 + 1.2) * 0.02);
+    }
     canvas.scale(
       1 + 0.07 * energy - 0.03 * dive + 0.10 * hurt,
       1 - 0.08 * energy + 0.05 * dive - 0.08 * hurt,

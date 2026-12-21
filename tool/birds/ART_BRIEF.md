@@ -15,6 +15,13 @@ OpenGameArt and packed for the game by `tool/birds/import_cc0.py`.
 | 6 | hatbird | 2 | CC0 |
 | 7 | redbee | 2 | CC0 |
 | 8 | fatbird | 8 | OGA-BY 3.0 |
+| 9-14 | grumpy, blue bat, dragon, fluffy bat, icy, gentleman | - | CC0 |
+| 15 | chicken (Sultan; replaced the second bee, which read as a recolour of Cinder) | 4 | CC0 |
+| 16 | nasour | 8 | CC0 |
+
+The fluffy bat's cycle is three of its six frames played as a ping-pong
+(1, 2, 3, 2): the pack's other extreme swept both wings down past the body and
+read as a fin at the bird's side, so those frames are not used.
 
 Author: bevouliin.com - https://bevouliin.com
 Packs: https://opengameart.org/users/bevouliincom

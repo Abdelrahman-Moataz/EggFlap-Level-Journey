@@ -67,10 +67,13 @@ class _GameButtonState extends State<GameButton> {
 /// The bird's own art, cropped from the reference sheets with its outline and
 /// ground shadow already baked in, so it reads on light and dark cards alike.
 class BirdAvatar extends StatelessWidget {
-  const BirdAvatar({super.key, required this.color, required this.asset, this.size = 56, this.dim = false});
+  const BirdAvatar({super.key, required this.color, required this.asset, this.id, this.size = 56, this.dim = false});
 
   final Color color;
   final String asset;
+
+  /// Which bird this is, so the ones that keep moving at rest can breathe.
+  final String? id;
   final double size;
   final bool dim;
 
@@ -79,10 +82,71 @@ class BirdAvatar extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: Opacity(
-        opacity: dim ? 0.72 : 1,
-        child: Image.asset(asset, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+      child: IdleBody(
+        id: id,
+        size: size,
+        child: Opacity(
+          opacity: dim ? 0.72 : 1,
+          child: Image.asset(asset, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+        ),
       ),
+    );
+  }
+}
+
+/// A slow breath under a bird that is standing still.
+///
+/// Four birds - the dragon, Jade, Grumpy and the fluffy bat - keep their body
+/// moving when nothing is happening: a small rise and fall with a tilt of
+/// about a degree, so the bird reads as alive without beating its wings. Any
+/// other bird is handed back exactly as it came in, so nothing else changes.
+class IdleBody extends StatefulWidget {
+  const IdleBody({super.key, required this.id, required this.size, required this.child});
+
+  final String? id;
+  final double size;
+  final Widget child;
+
+  @override
+  State<IdleBody> createState() => _IdleBodyState();
+}
+
+class _IdleBodyState extends State<IdleBody> with SingleTickerProviderStateMixin {
+  AnimationController? _breath;
+
+  /// Each bird starts its breath somewhere else in the cycle, so a shelf of
+  /// them never moves in lockstep.
+  late final double _phase = ((widget.id ?? '').hashCode % 1000) / 1000;
+
+  @override
+  void initState() {
+    super.initState();
+    if (kIdleBirds.contains(widget.id)) {
+      _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 3400))..repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _breath?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final breath = _breath;
+    if (breath == null) return widget.child;
+    return AnimatedBuilder(
+      animation: breath,
+      builder: (context, child) {
+        final t = (breath.value + _phase) % 1.0;
+        final a = t * 2 * math.pi;
+        return Transform.translate(
+          offset: Offset(math.sin(a + 0.6) * widget.size * 0.012, math.sin(a) * widget.size * 0.022),
+          child: Transform.rotate(angle: math.sin(a + 1.4) * 0.022, child: child),
+        );
+      },
+      child: widget.child,
     );
   }
 }

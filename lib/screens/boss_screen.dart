@@ -53,7 +53,7 @@ class BossScreen extends StatefulWidget {
     'bird_11', // Dragon
     'bird_12', // Fluffy Bat
     'bird_13', // Icy
-    'bird_15', // Plum Bee
+    'bird_15', // Sultan
   ];
 
   static String spriteFor(int levelId) {

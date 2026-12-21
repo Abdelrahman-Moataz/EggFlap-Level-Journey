@@ -10,6 +10,7 @@ import 'cloud.dart';
 class SaveGame {
   SaveGame({
     this.name = 'Egg Pilot',
+    this.photo,
     this.eggs = 0,
     this.unlocked = const ['bird_1'],
     this.selected = 'bird_1',
@@ -33,6 +34,11 @@ class SaveGame {
   });
 
   String name;
+
+  /// The player's own picture, as base64 JPEG/PNG bytes, or null when they
+  /// never set one. It rides in the save so it follows the account to another
+  /// device without a storage bucket of its own.
+  String? photo;
   int eggs;
   List<String> unlocked;
   String selected;
@@ -66,6 +72,7 @@ class SaveGame {
 
   static SaveGame _fromJson(Map<String, dynamic> j) => SaveGame(
         name: j['name'] as String? ?? 'Egg Pilot',
+        photo: j['photo'] as String?,
         eggs: j['eggs'] as int? ?? 0,
         unlocked: (j['unlocked'] as List?)?.cast<String>() ?? const ['bird_1'],
         selected: j['selected'] as String? ?? 'bird_1',
@@ -91,6 +98,7 @@ class SaveGame {
 
   Map<String, dynamic> _toJson() => {
         'name': name,
+        'photo': photo,
         'eggs': eggs,
         'unlocked': unlocked,
         'selected': selected,
@@ -151,6 +159,7 @@ class SaveGame {
   Future<void> adopt(Map<String, dynamic> json) async {
     final other = _fromJson(json);
     name = other.name;
+    photo = other.photo;
     eggs = other.eggs;
     unlocked = other.unlocked;
     selected = other.selected;

@@ -402,7 +402,7 @@ class _FlyerCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          BirdAvatar(color: bird.color, asset: bird.asset, size: 64),
+          BirdAvatar(color: bird.color, asset: bird.asset, id: bird.id, size: 64),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

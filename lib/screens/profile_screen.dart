@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -22,75 +27,26 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  /// The account area is one sheet: signed out it is the way in, signed in it
+  /// is the account itself - the name, the photo, and the way out of it.
   Future<void> _openAccountSheet() async {
     Sfx.instance.playCycle('click');
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _SignInSheet(save: widget.state.save, onSynced: widget.state.refresh),
+      builder: (_) => Cloud.instance.signedIn
+          ? _AccountSheet(save: widget.state.save, onChanged: widget.state.refresh, onDeleted: _afterDelete)
+          : _SignInSheet(save: widget.state.save, onSynced: widget.state.refresh),
     );
     if (mounted) setState(() {});
   }
 
-  Future<void> _signOut() async {
-    Sfx.instance.playCycle('click');
-    try {
-      await Cloud.instance.signOut();
-    } catch (_) {
-      // Already gone, or offline. Either way the device keeps its save.
-    }
-    if (mounted) setState(() {});
-  }
-
-  /// Deleting the account is a two-step thing on purpose: it is the one button
-  /// here that cannot be undone, and the dialog says exactly what goes and what
-  /// stays before anything happens.
-  Future<void> _deleteAccount() async {
-    Sfx.instance.playCycle('click');
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        title: const Text(
-          'Delete your account?',
-          style: TextStyle(fontFamily: 'Fredoka', fontSize: 20, color: Color(0xFF0F172A)),
-        ),
-        content: const Text(
-          'This deletes your EggQuest account: the email address and the save stored with it. '
-          'The save on this phone stays, and you keep playing as a guest with the same progress. '
-          'It cannot be undone.',
-          style: TextStyle(fontSize: 13, color: Color(0xFF475569), height: 1.45),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep my account'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(
-              'Delete account',
-              style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
+  void _afterDelete() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Account deleted. Your progress stays on this device.')),
     );
-    if (sure != true) return;
-    try {
-      await Cloud.instance.deleteAccount();
-      if (!mounted) return;
-      setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Account deleted. Your progress stays on this device.')),
-      );
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not delete the account. Check your connection and try again.')),
-      );
-    }
   }
 
   @override
@@ -143,8 +99,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     _AccountCard(
                       signedIn: signedIn,
+                      name: widget.state.save.name,
                       email: Cloud.instance.email,
-                      onTap: signedIn ? _signOut : _openAccountSheet,
+                      photo: widget.state.save.photo,
+                      onTap: _openAccountSheet,
                     ),
                     const SizedBox(height: 12),
                     if (Notify.instance.supported)
@@ -180,15 +138,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrivacyScreen()));
                       },
                     ),
-                    if (signedIn) ...[
-                      const SizedBox(height: 12),
-                      _Tile(
-                        icon: Icons.delete_outline_rounded,
-                        title: 'Delete account',
-                        subtitle: 'Remove your account and the save stored with it',
-                        onTap: _deleteAccount,
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -201,12 +150,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 /// The account row at the top of the profile shelf. Guest is the default and
-/// stays a complete way to play; the button is the only way in.
+/// stays a complete way to play; the row opens the account area, which is the
+/// only place an account is made, changed or deleted.
 class _AccountCard extends StatelessWidget {
-  const _AccountCard({required this.signedIn, required this.email, required this.onTap});
+  const _AccountCard({
+    required this.signedIn,
+    required this.name,
+    required this.email,
+    required this.photo,
+    required this.onTap,
+  });
 
   final bool signedIn;
+  final String name;
   final String email;
+  final String? photo;
   final VoidCallback onTap;
 
   @override
@@ -220,22 +178,15 @@ class _AccountCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE0F2FE),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(signedIn ? Icons.cloud_done_rounded : Icons.person_outline_rounded,
-                size: 20, color: const Color(0xFF0369A1)),
-          ),
+          _PhotoCircle(bytes: decodePhoto(photo), size: 40, signedIn: signedIn),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(signedIn ? 'Signed in' : 'Playing as a guest',
+                Text(signedIn ? name : 'Playing as a guest',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontFamily: 'Fredoka', fontSize: 16, color: Color(0xFF0F172A))),
                 const SizedBox(height: 2),
                 Text(
@@ -257,7 +208,7 @@ class _AccountCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Text(
-                signedIn ? 'Sign out' : 'Sign in',
+                signedIn ? 'Account' : 'Sign in',
                 style: TextStyle(
                   fontFamily: 'Fredoka',
                   fontSize: 13,
@@ -267,6 +218,317 @@ class _AccountCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A photo kept in the save as base64, or null when there is none or it no
+/// longer decodes.
+Uint8List? decodePhoto(String? raw) {
+  if (raw == null || raw.isEmpty) return null;
+  try {
+    return base64Decode(raw);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// The round picture in the account row and the account sheet: the player's
+/// photo when they have set one, and a plain head shape when they have not.
+class _PhotoCircle extends StatelessWidget {
+  const _PhotoCircle({required this.bytes, required this.size, required this.signedIn, this.editable = false});
+
+  final Uint8List? bytes;
+  final double size;
+  final bool signedIn;
+  final bool editable;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = bytes;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: const Color(0xFFE0F2FE),
+        shape: BoxShape.circle,
+        border: editable ? Border.all(color: const Color(0xFF0EA5E9), width: 2) : null,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: photo == null
+          ? Icon(signedIn ? Icons.person_rounded : Icons.person_outline_rounded,
+              size: size * 0.55, color: const Color(0xFF0369A1))
+          : Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true),
+    );
+  }
+}
+
+/// The account itself, once there is one: the name he picked, the photo, and
+/// under them the way out - sign out, and delete the account.
+class _AccountSheet extends StatefulWidget {
+  const _AccountSheet({required this.save, required this.onChanged, required this.onDeleted});
+
+  final SaveGame save;
+  final VoidCallback onChanged;
+  final VoidCallback onDeleted;
+
+  @override
+  State<_AccountSheet> createState() => _AccountSheetState();
+}
+
+class _AccountSheetState extends State<_AccountSheet> {
+  late final TextEditingController _name = TextEditingController(text: widget.save.name);
+  Timer? _debounce;
+  Uint8List? _photo;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _photo = decodePhoto(widget.save.photo);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _name.dispose();
+    super.dispose();
+  }
+
+  /// The name is saved as he types, a beat after he stops: no save button to
+  /// forget to press.
+  void _nameChanged(String value) {
+    final clean = value.trim();
+    _debounce?.cancel();
+    if (clean.isEmpty) return;
+    _debounce = Timer(const Duration(milliseconds: 700), () async {
+      widget.save.name = clean;
+      await widget.save.save();
+      widget.onChanged();
+    });
+  }
+
+  Future<void> _pickPhoto() async {
+    Sfx.instance.playCycle('click');
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 320,
+        maxHeight: 320,
+        imageQuality: 82,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 260 * 1024) {
+        if (mounted) setState(() => _error = 'That picture is too big. Try a smaller one.');
+        return;
+      }
+      widget.save.photo = base64Encode(bytes);
+      await widget.save.save();
+      widget.onChanged();
+      if (!mounted) return;
+      setState(() {
+        _photo = bytes;
+        _error = null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not open your pictures. Try again.');
+    }
+  }
+
+  Future<void> _signOut() async {
+    Sfx.instance.playCycle('click');
+    _debounce?.cancel();
+    final clean = _name.text.trim();
+    if (clean.isNotEmpty && clean != widget.save.name) {
+      widget.save.name = clean;
+      await widget.save.save();
+    }
+    try {
+      await Cloud.instance.signOut();
+    } catch (_) {
+      // Already gone, or offline. Either way the device keeps its save.
+    }
+    widget.onChanged();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Deleting the account is a two-step thing on purpose: it is the one button
+  /// here that cannot be undone, and the dialog says exactly what goes and what
+  /// stays before anything happens.
+  Future<void> _delete() async {
+    Sfx.instance.playCycle('click');
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: const Text(
+          'Delete your account?',
+          style: TextStyle(fontFamily: 'Fredoka', fontSize: 20, color: Color(0xFF0F172A)),
+        ),
+        content: const Text(
+          'This deletes your EggQuest account: the email address and the save stored with it. '
+          'The save on this phone stays, and you keep playing as a guest with the same progress. '
+          'It cannot be undone.',
+          style: TextStyle(fontSize: 13, color: Color(0xFF475569), height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep my account'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text(
+              'Delete account',
+              style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await Cloud.instance.deleteAccount();
+      widget.onChanged();
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      widget.onDeleted();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Could not delete the account. Check your connection and try again.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Your account',
+                      style: TextStyle(fontFamily: 'Fredoka', fontSize: 21, color: Color(0xFF0F172A))),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: const Icon(Icons.close_rounded, color: Color(0xFF94A3B8)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              Cloud.instance.email,
+              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: _busy ? null : _pickPhoto,
+                  child: Stack(
+                    children: [
+                      _PhotoCircle(bytes: _photo, size: 68, signedIn: true, editable: true),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0EA5E9),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: const Icon(Icons.photo_camera_rounded, size: 12, color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _Field(
+                    controller: _name,
+                    hint: 'Your name',
+                    icon: Icons.badge_outlined,
+                    onChanged: _nameChanged,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Your name and picture show on this account. The game stays the same either way.',
+              style: TextStyle(fontSize: 11.5, height: 1.4, color: Color(0xFF94A3B8)),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFFDC2626))),
+            ],
+            const SizedBox(height: 16),
+            GestureDetector(
+              onTap: _busy ? null : _signOut,
+              child: Container(
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Text('Sign out',
+                    style: TextStyle(fontFamily: 'Fredoka', fontSize: 16, color: Color(0xFF475569))),
+              ),
+            ),
+            const SizedBox(height: 10),
+            GestureDetector(
+              onTap: _busy ? null : _delete,
+              child: Container(
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFFCA5A5), width: 1.5),
+                ),
+                child: _busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2.4, valueColor: AlwaysStoppedAnimation(Color(0xFFDC2626))),
+                      )
+                    : const Text('Delete account',
+                        style: TextStyle(
+                            fontFamily: 'Fredoka', fontSize: 16, color: Color(0xFFDC2626))),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Deleting removes the account and the save stored with it. The progress on this device stays.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, height: 1.35, color: Color(0xFF94A3B8)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -495,13 +757,21 @@ class _SignInSheetState extends State<_SignInSheet> {
 }
 
 class _Field extends StatelessWidget {
-  const _Field({required this.controller, required this.hint, required this.icon, this.obscure = false, this.keyboard});
+  const _Field({
+    required this.controller,
+    required this.hint,
+    required this.icon,
+    this.obscure = false,
+    this.keyboard,
+    this.onChanged,
+  });
 
   final TextEditingController controller;
   final String hint;
   final IconData icon;
   final bool obscure;
   final TextInputType? keyboard;
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -509,6 +779,7 @@ class _Field extends StatelessWidget {
       controller: controller,
       obscureText: obscure,
       keyboardType: keyboard,
+      onChanged: onChanged,
       autocorrect: false,
       enableSuggestions: false,
       style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),

@@ -48,6 +48,12 @@ class BirdAnim {
   }
 }
 
+/// The birds whose body keeps moving when they are standing still: the dragon,
+/// Jade, Grumpy and the fluffy bat. Their packs are flap cycles, so at rest
+/// they were a still picture; these four get a slow breath of their own (see
+/// [IdleBody] and the play painter). Every other bird draws exactly as before.
+const Set<String> kIdleBirds = {'bird_8', 'bird_9', 'bird_11', 'bird_12'};
+
 /// The birds the player can fly, and the art they fly on.
 class BirdSprites {
   /// frames, atlas columns, cell width and height in pixels - cut from each
@@ -64,10 +70,10 @@ class BirdSprites {
     'bird_9': [8, 3, 237, 192],
     'bird_10': [2, 2, 229, 192],
     'bird_11': [4, 2, 257, 192],
-    'bird_12': [6, 3, 325, 192],
+    'bird_12': [4, 2, 325, 192],
     'bird_13': [9, 3, 226, 192],
     'bird_14': [9, 3, 288, 192],
-    'bird_15': [2, 2, 256, 192],
+    'bird_15': [4, 2, 237, 192],
     'bird_16': [8, 3, 215, 192],
   };
 

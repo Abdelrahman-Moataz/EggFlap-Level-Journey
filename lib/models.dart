@@ -318,7 +318,7 @@ const List<CharacterData> kCharacters = [
   CharacterData(id: 'bird_12', name: 'Fluffy Bat', color: Color(0xFF334155), asset: 'assets/birds/anim/bird_12_still.webp', scale: 1.54, price: 600, perk: 'Never falls faster than a glide', perkKey: 'terminal'),
   CharacterData(id: 'bird_13', name: 'Icy', color: Color(0xFFE0F2FE), asset: 'assets/birds/anim/bird_13_still.webp', scale: 1.62, price: 760, perk: 'Falls softly for the first 1.6 s', perkKey: 'softstart'),
   CharacterData(id: 'bird_14', name: 'Gentleman', color: Color(0xFF7C3AED), asset: 'assets/birds/anim/bird_14_still.webp', scale: 1.70, price: 960, perk: 'Pipes come 8% less often', perkKey: 'spacing'),
-  CharacterData(id: 'bird_15', name: 'Plum Bee', color: Color(0xFF8B5CF6), asset: 'assets/birds/anim/bird_15_still.webp', scale: 1.28, price: 1250, perk: 'Every fifth egg is worth two more', perkKey: 'streak'),
+  CharacterData(id: 'bird_15', name: 'Sultan', color: Color(0xFFB45309), asset: 'assets/birds/anim/bird_15_still.webp', scale: 1.28, price: 1250, perk: 'Every fifth egg is worth two more', perkKey: 'streak'),
 ];
 
 /// Nasour is not a shop bird and never joins the picker: he belongs to Daily
