@@ -135,22 +135,26 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// He paid to get past a boss he could not beat. No eggs come back, the boss
-  /// is marked beaten so it never asks again, and the next level opens.
-  Future<bool> skipBoss({required int levelId, required int cost}) async {
-    if (save.eggs < cost) return false;
-    save.eggs -= cost;
-    save.bossesBeaten = [...save.bossesBeaten, levelId];
-    final prevStars = save.stars[levelId] ?? 0;
-    if (prevStars < 3) save.stars = {...save.stars, levelId: 3};
+  /// He paid the flat pass price to get past a boss. The eggs leave the same
+  /// balance everything else uses, the next level opens, and the boss is *not*
+  /// marked beaten: its row in the Monsters tab stays locked until he beats it
+  /// for real. One pass per level, charged once.
+  Future<bool> passBoss({required int levelId}) async {
+    if (save.eggs < kBossPassCost) return false;
+    if (save.bossesPassed.contains(levelId)) return false;
+    save.eggs -= kBossPassCost;
+    save.bossesPassed = [...save.bossesPassed, levelId];
     if (levelId + 1 > save.highestLevel && levelId < LevelConfig.totalLevels) {
       save.highestLevel = levelId + 1;
     }
-    save.totalRuns++;
     await save.save();
     notifyListeners();
     return true;
   }
+
+  /// Whether this boss level can be passed right now, and why not when it
+  /// cannot. The button reads this so it is never a dead tap.
+  bool get hasPassedBosses => save.bossesPassed.isNotEmpty;
 
   /// A boss went down. The reward is eggs, the level counts as cleared, and
   /// the boss is remembered so it does not have to be fought again.

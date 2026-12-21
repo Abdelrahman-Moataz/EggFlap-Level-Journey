@@ -33,6 +33,7 @@ class SaveGame {
     this.roundsSpent = 0,
     this.bossesBeaten = const [],
     this.bossesLost = const [],
+    this.bossesPassed = const [],
   });
 
   String name;
@@ -67,8 +68,11 @@ class SaveGame {
 
   /// Boss levels already beaten, so a boss is not re-fought for progress.
   List<int> bossesBeaten;
-  /// Bosses he has actually lost at least once; a skip is only offered here.
+  /// Bosses he has actually lost at least once.
   List<int> bossesLost;
+  /// Boss levels he has paid the pass on. A pass is charged once per level and
+  /// does not count as a win, so the monster stays unbeaten.
+  List<int> bossesPassed;
 
   static const _key = 'eggquest.save.v2';
 
@@ -96,6 +100,7 @@ class SaveGame {
         roundsSpent: j['roundsSpent'] as int? ?? 0,
         bossesBeaten: (j['bossesBeaten'] as List?)?.map((e) => e as int).toList() ?? const [],
         bossesLost: (j['bossesLost'] as List?)?.map((e) => e as int).toList() ?? const [],
+        bossesPassed: (j['bossesPassed'] as List?)?.map((e) => e as int).toList() ?? const [],
       );
 
   Map<String, dynamic> _toJson() => {
@@ -121,6 +126,7 @@ class SaveGame {
         'roundsSpent': roundsSpent,
         'bossesBeaten': bossesBeaten,
         'bossesLost': bossesLost,
+        'bossesPassed': bossesPassed,
       };
 
   /// A bird can leave the roster (Fluffy Bat became a boss). A save written
@@ -194,6 +200,7 @@ class SaveGame {
     sound = other.sound;
     seenTutorial = other.seenTutorial;
     totalRuns = other.totalRuns;
+    bossesPassed = [...other.bossesPassed];
     freeSkips = other.freeSkips;
     skipAwards = other.skipAwards;
     gameLevels = other.gameLevels;

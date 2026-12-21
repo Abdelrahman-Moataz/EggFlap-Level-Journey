@@ -38,6 +38,7 @@ Future<void> main() async {
   await Notify.instance.load();
   const autoLevel = int.fromEnvironment('EGG_AUTO_LEVEL');
   if (autoLevel > 0) save.highestLevel = LevelConfig.totalLevels;
+  if (DevFlags.openEggs > 0) save.eggs = DevFlags.openEggs;
   if (DevFlags.openLevel > 0) {
     save.highestLevel = DevFlags.openLevel.clamp(1, LevelConfig.totalLevels);
   }

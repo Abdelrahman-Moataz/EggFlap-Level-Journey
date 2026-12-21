@@ -61,7 +61,7 @@ class BossScreen extends StatefulWidget {
     // Every boss is its own creature, and no creature shares art with a bird
     // the aviary sells - Fluffy is the one exception, and it is a monster now.
     const creatures = {
-      0: 'boss_ghost',
+      0: 'boss_imp',
       1: 'boss_shroom',
       2: 'boss_jelly',
       3: 'boss_skull',
@@ -99,7 +99,7 @@ class BossScreen extends StatefulWidget {
       'boss_blob': 'Bubble Blob',
       'boss_bug': 'Carapace Bug',
       'boss_fluffy': 'Fluffy Bat',
-      'boss_ghost': 'Pale Ghost',
+      'boss_imp': 'Horned Imp',
       'boss_shroom': 'Spore Cap',
       'boss_jelly': 'Violet Jelly',
       'boss_cube': 'Cube Monster',
@@ -112,7 +112,7 @@ class BossScreen extends StatefulWidget {
 
   static String nameFor(int levelId) {
     const names = [
-      'The First Chill',
+      'The First Flame',
       'The Spore Crown',
       'The Violet Drift',
       'The Bone Lantern',
@@ -162,10 +162,15 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
 
   bool _won = false;
   bool _lost = false;
+  /// Set once the pass is paid here, so the screen can show the new balance and
+  /// never charge a second time.
+  bool _passed = false;
   bool _saved = false;
   /// True once he has lost this boss, now or on an earlier visit. The skip is
   /// only ever offered after a real loss.
   late bool _lostBefore = widget.state.bossLost(widget.levelId);
+  bool get _alreadyPassed =>
+      _passed || widget.state.save.bossesPassed.contains(widget.levelId);
   int _earned = 0;
 
   int get _index => BossScreen.indexFor(widget.levelId);
@@ -308,6 +313,72 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
     }
   }
 
+  /// The pass: a flat price, paid once, that opens the next level without
+  /// counting as a win. It sits under the fight on every boss level, disabled
+  /// with the reason written on it when he cannot afford it yet.
+  Widget _passBar() {
+    final eggs = widget.state.save.eggs;
+    final passed = _alreadyPassed;
+    final short = kBossPassCost - eggs;
+    final can = !passed && short <= 0;
+    final label = passed
+        ? 'Passed · the monster still stands'
+        : 'PASS · $kBossPassCost eggs';
+    final note = passed
+        ? 'Level ${widget.levelId + 1} is open. Beat it for real to light its row.'
+        : can
+            ? 'You have $eggs. Opens level ${widget.levelId + 1}; the monster stays unbeaten.'
+            : eggs == 0
+                ? 'You have no eggs yet. A pass costs $kBossPassCost.'
+                : 'You have $eggs eggs, $short short of the $kBossPassCost it costs.';
+    return Opacity(
+      opacity: can ? 1 : 0.75,
+      child: Container(
+        decoration: BoxDecoration(
+          color: can ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: can ? const Color(0xFFF59E0B) : Colors.white.withValues(alpha: 0.22),
+            width: can ? 1.6 : 1,
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: TextStyle(
+                          fontFamily: 'Fredoka',
+                          fontSize: 14,
+                          color: can ? const Color(0xFFFDE68A) : Colors.white.withValues(alpha: 0.8))),
+                  const SizedBox(height: 2),
+                  Text(note,
+                      style: TextStyle(
+                          fontSize: 10.5,
+                          color: Colors.white.withValues(alpha: 0.62))),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: can ? const Color(0xFFF59E0B) : Colors.white.withValues(alpha: 0.18),
+                foregroundColor: can ? Colors.white : Colors.white.withValues(alpha: 0.6),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              ),
+              onPressed: can ? _doPass : null,
+              child: Text(passed ? 'Passed' : 'Pass',
+                  style: const TextStyle(fontFamily: 'Fredoka', fontSize: 13)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -315,6 +386,9 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
       body: Stack(
           children: [
             Positioned.fill(
+              // The arena stops above the pass strip, so the bird never sits
+              // behind the button and every tap on the button is the button's.
+              bottom: 104,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: _flap,
@@ -363,6 +437,8 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
                           ),
                         ),
                         _Pill(text: '$_ammo shots'),
+                        const SizedBox(width: 6),
+                        _Pill(text: '${widget.state.save.eggs} eggs'),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -415,7 +491,9 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 10),
+                    _passBar(),
+                    const SizedBox(height: 6),
                     Text('tap to fly · fire at the monster',
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -470,21 +548,18 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
                               child: Text(_won ? 'Continue' : 'Retry'),
                             ),
                           ),
-                          if (!_won && _lostBefore) ...[
+                          if (!_won) ...[
                             const SizedBox(height: 12),
                             const Divider(height: 1),
-                            const SizedBox(height: 12),
-                            Text('Stuck on this one?',
-                                style: const TextStyle(
-                                    fontFamily: 'Fredoka',
-                                    fontSize: 14,
-                                    color: Color(0xFF1F2937))),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 10),
                             Text(
-                              'Skip it for ${bossSkipCost(BossScreen.skipIndexFor(widget.levelId))} eggs. '
-                              'You have ${widget.state.save.eggs}. '
-                              'The boss counts as beaten, the next level opens, '
-                              'and no eggs are paid back.',
+                              _alreadyPassed
+                                  ? 'You passed this one for ${kBossPassCost} eggs. '
+                                      'The next level is open and the monster is '
+                                      'still unbeaten in the Monsters tab.'
+                                  : '${_lostBefore ? 'Still stuck' : 'Stuck'}? Pass it for $kBossPassCost eggs. The next '
+                                      'level opens, the monster stays unbeaten in the '
+                                      'Monsters tab, and the eggs are not paid back.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                   color: const Color(0xFF1F2937).withValues(alpha: 0.7),
@@ -495,23 +570,30 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
                               width: double.infinity,
                               child: OutlinedButton(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF0EA5E9),
-                                  side: const BorderSide(color: Color(0xFF0EA5E9)),
+                                  foregroundColor: const Color(0xFFB45309),
+                                  side: const BorderSide(color: Color(0xFFF59E0B), width: 1.6),
                                 ),
-                                onPressed: widget.state.save.eggs >= bossSkipCost(BossScreen.skipIndexFor(widget.levelId))
-                                    ? () async {
-                                        final ok = await widget.state.skipBoss(
-                                            levelId: widget.levelId,
-                                            cost: bossSkipCost(BossScreen.skipIndexFor(widget.levelId)));
-                                        if (ok && context.mounted) {
-                                          Navigator.of(context).pop();
-                                        }
-                                      }
+                                onPressed: (!_alreadyPassed &&
+                                        widget.state.save.eggs >= kBossPassCost)
+                                    ? _doPass
                                     : null,
                                 child: Text(
-                                    'Skip for ${bossSkipCost(BossScreen.skipIndexFor(widget.levelId))} eggs'),
+                                    _alreadyPassed
+                                        ? 'Passed · the monster still stands'
+                                        : 'Pass for $kBossPassCost eggs',
+                                    style: const TextStyle(fontFamily: 'Fredoka', fontSize: 14)),
                               ),
                             ),
+                            if (!_alreadyPassed && widget.state.save.eggs < kBossPassCost) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'You have ${widget.state.save.eggs} eggs. '
+                                'A pass costs $kBossPassCost.',
+                                style: TextStyle(
+                                    color: const Color(0xFF1F2937).withValues(alpha: 0.6),
+                                    fontSize: 10.5),
+                              ),
+                            ],
                           ],
                         ],
                       ),
@@ -522,6 +604,15 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
           ],
         ),
     );
+  }
+
+  /// Charges the pass once, then shows the new balance on the screen it was
+  /// paid on, so the eggs leaving the bank is visible, not just implied.
+  Future<void> _doPass() async {
+    final ok = await widget.state.passBoss(levelId: widget.levelId);
+    if (!ok || !mounted) return;
+    setState(() => _passed = true);
+    Sfx.instance.play('coin');
   }
 }
 

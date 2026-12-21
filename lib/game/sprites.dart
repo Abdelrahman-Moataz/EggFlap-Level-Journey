@@ -59,9 +59,9 @@ const Set<String> kIdleBirds = {'bird_8', 'bird_9', 'bird_11', 'bird_12'};
 const Set<String> kPumpedFlap = {'bird_19'};
 
 /// The creatures that guard the tour, one per boss: a worm out of the ground, a
-/// spider, a square monster, a skull, a blob, a bug, Fluffy, a ghost, a
+/// spider, a square monster, a skull, a blob, a bug, Fluffy, a horned imp, a
 /// mushroom, a jellyfish, a cube, a shade, a cyclops and the thing on the last
-/// level. They are bosses, not birds, so they are not in [kCharacters] and never
+/// level. Every one of them faces the same way: left. They are bosses, not birds, so they are not in [kCharacters] and never
 /// appear in the aviary. Every one of them is drawn facing left, the opposite
 /// way to the birds.
 const List<String> kBossCreatures = [
@@ -72,7 +72,7 @@ const List<String> kBossCreatures = [
   'boss_blob',
   'boss_bug',
   'boss_fluffy',
-  'boss_ghost',
+  'boss_imp',
   'boss_shroom',
   'boss_jelly',
   'boss_cube',
@@ -112,7 +112,7 @@ class BirdSprites {
     'boss_blob': [8, 3, 237, 192],
     'boss_bug': [6, 3, 155, 192],
     'boss_fluffy': [4, 2, 325, 192],
-    'boss_ghost': [7, 3, 4083, 192],
+    'boss_imp': [2, 2, 159, 192],
     'boss_shroom': [12, 4, 178, 192],
     'boss_jelly': [13, 4, 184, 192],
     'boss_cube': [16, 4, 260, 192],

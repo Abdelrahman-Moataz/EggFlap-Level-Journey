@@ -56,8 +56,8 @@ sheet and the home footer. Frames: Thornwing 17, Static 6, Cobalt 8.
 
 ## Boss creatures added 2026-12-21 (all CC0, from OpenGameArt)
 
-- Pale Ghost, boss of level 30 - "Ghost" by bevouliin:
-  https://opengameart.org/content/ghost-7
+- Horned Imp, boss of level 30 - "Land monster sprites" (CC0):
+  https://opengameart.org/content/land-monster-sprites
 - Spore Cap, boss of level 60 - "Little Monster Mushroom":
   https://opengameart.org/content/little-monster-mushroom
 - Violet Jelly, boss of level 90 - "Cartoon Jelly Fish":

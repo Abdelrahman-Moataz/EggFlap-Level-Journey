@@ -11,12 +11,11 @@ import 'game/environments.dart';
 const int kSkipEggCost = 20;
 const int kLevelsPerFreeSkip = 5;
 
-/// A boss he cannot beat can be bought past, but only after he has lost it
-/// once. The price climbs with the chapter so the late gates cost real eggs:
-/// 50, 90, 130, 170, 210, 250, 290 for bosses 30 through 200.
-const int kBossSkipBase = 50;
-const int kBossSkipStep = 40;
-int bossSkipCost(int index) => kBossSkipBase + kBossSkipStep * index;
+/// A boss can be passed without fighting it: one flat price for every boss, paid
+/// once per level. Passing opens the next level but leaves the monster
+/// unbeaten, so its row in the Monsters tab stays locked until it is really
+/// beaten.
+const int kBossPassCost = 150;
 
 class LevelConfig {
   const LevelConfig({

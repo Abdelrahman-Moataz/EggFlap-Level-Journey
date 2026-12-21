@@ -21,9 +21,14 @@ class DevFlags {
   /// looked at in the real game without buying it. Nothing is kept.
   static String openBird = '';
 
+  /// `?eggs=400` gives the visit that many eggs to spend, so a shop price or a
+  /// boss pass can be looked at with money in hand. Nothing is kept.
+  static int openEggs = 0;
+
   static void read() {
     allBirds = Uri.base.queryParameters['birds'] == 'all';
     openLevel = int.tryParse(Uri.base.queryParameters['level'] ?? '') ?? 0;
     openBird = Uri.base.queryParameters['bird'] ?? '';
+    openEggs = int.tryParse(Uri.base.queryParameters['eggs'] ?? '') ?? 0;
   }
 }
