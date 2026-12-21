@@ -80,8 +80,11 @@ jobs:
         run: |
           APKSIGNER=$(ls -1 "$ANDROID_SDK_ROOT"/build-tools/*/apksigner | sort -V | tail -1)
           "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee /tmp/certs.txt
-          if ! grep -q "FF:FC:5C:F0:32:95:3F:11:73:97:B5:1F:16:F7:0D:C7:83:C9:6F:E8" /tmp/certs.txt; then
-            echo "::error::APK is not signed with the upload key. Expected SHA-1 FF:FC:5C:F0:32:95:3F:11:73:97:B5:1F:16:F7:0D:C7:83:C9:6F:E8 - the KEYSTORE_* secrets are stale."
+          # apksigner prints the digest lowercase and without colons
+          GOT=$(grep "certificate SHA-1 digest" /tmp/certs.txt | head -1 | sed 's/.*digest: *//' | tr -d ':' | tr 'A-F' 'a-f')
+          echo "APK signer SHA-1: $GOT"
+          if [ "$GOT" != "fffc5cf032953f117397b51f16f70dc783c96fe8" ]; then
+            echo "::error::APK is not signed with the upload key (expected SHA-1 FF:FC:5C:F0:32:95:3F:11:73:97:B5:1F:16:F7:0D:C7:83:C9:6F:E8). The KEYSTORE_* secrets are stale."
             exit 1
           fi
 
