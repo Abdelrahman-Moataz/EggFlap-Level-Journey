@@ -65,3 +65,18 @@ jobs:
           name: eggquest-aab
           path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+
+      - name: Build the signed APK
+        run: |
+          flutter build apk --release \
+            --build-name "${{ inputs.version_name }}" \
+            --build-number "${{ inputs.version_code }}"
+
+      - name: Show the APK signing certificate
+        run: keytool -printcert -jarfile build/app/outputs/flutter-apk/app-release.apk | head -12
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eggquest-apk-signed
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
