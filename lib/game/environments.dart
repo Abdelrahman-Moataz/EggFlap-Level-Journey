@@ -610,7 +610,7 @@ const List<Environment> kEnvironments = [
   ),
   // 301-310
   Environment(
-    name: 'Pharaoh's Vault',
+    name: "Pharaoh's Vault",
     tagline: 'The dark has a shape',
     skyTop: Color(0xFF120C1A),
     skyBottom: Color(0xFF0A0610),
