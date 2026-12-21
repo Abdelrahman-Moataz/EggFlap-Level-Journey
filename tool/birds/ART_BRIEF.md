@@ -19,11 +19,19 @@ OpenGameArt and packed for the game by `tool/birds/import_cc0.py`.
 | 15 | chicken (Sultan; replaced the second bee, which read as a recolour of Cinder) | 4 | CC0 |
 | 16 | nasour | 8 | CC0 |
 
-The fluffy bat's cycle is three of its six frames played as a ping-pong
-(1, 2, 3, 2): the pack's other extreme swept both wings down past the body and
-read as a fin at the bird's side, so those frames are not used.
+The fluffy bat is the one bird that is not bevouliin art. His note was that it
+should be seen from the side like the other fifteen, and bevouliin's bats (this
+one and the blue bat) are both drawn front-on, which is why the old cycle read
+as a fin at its side. Joe Strout's CC0 flapping bat
+(https://opengameart.org/content/flappy-bat) was the first replacement, but a
+photographed vector bat still read as a different kind of drawing next to the
+others, so the fluffy bat is now drawn in-house in the game's own style: round
+plum body, thick outline, one big white cartoon eye, pointed ear, and a single
+bat wing that flaps through four frames (out, rising, raised, high). Same cell
+as before (4 frames, 2 columns, 183x192), same slot, perk and boss use.
 
-Author: bevouliin.com - https://bevouliin.com
+Authors: bevouliin.com - https://bevouliin.com (all birds but the fluffy bat)
+         fluffy bat - drawn in-house for EggQuest (no third-party art)
 Packs: https://opengameart.org/users/bevouliincom
 
 The green and fat birds are OGA-BY 3.0, which asks for a visible credit and a
