@@ -1362,7 +1362,36 @@ class _NodeArt extends CustomPainter {
     );
     canvas.drawCircle(c, r * 0.74, Paint()..color = Colors.white.withValues(alpha: unlocked ? 0.13 : 0.07));
 
-    _glyph(canvas, c, r, world, unlocked ? 0.94 : 0.62);
+    if (BossScreen.isBossLevel(level)) {
+      // A boss node says so, on the node itself: a dark ribbon across the
+      // circle with BOSS on it, so the walk up the map shows where the
+      // monsters are instead of surprising him at the door.
+      final ribbon = Rect.fromCenter(
+        center: c,
+        width: r * 1.62,
+        height: r * 0.62,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(ribbon, Radius.circular(r * 0.22)),
+        Paint()..color = (unlocked ? const Color(0xFF0B1220) : const Color(0xFF334155)),
+      );
+      final tp = TextPainter(
+        text: TextSpan(
+          text: 'BOSS',
+          style: TextStyle(
+            fontFamily: 'Fredoka',
+            fontSize: r * 0.46,
+            height: 1.0,
+            letterSpacing: 0.4,
+            color: unlocked ? kYellow : Colors.white.withValues(alpha: 0.75),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+    } else {
+      _glyph(canvas, c, r, world, unlocked ? 0.94 : 0.62);
+    }
 
     if (current) {
       canvas.drawCircle(

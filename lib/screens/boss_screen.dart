@@ -58,18 +58,32 @@ class BossScreen extends StatefulWidget {
 
   static String spriteFor(int levelId) {
     if (kBossOnFinalLevel && levelId == LevelConfig.totalLevels) return 'bird_14';
-    // Thirteen bosses and six faces: cycle them so no two bosses in a row wear
-    // the same bird, and let the chapter's tint carry the difference.
     final i = indexFor(levelId) - 1;
+    // The last three bosses of the tour are the three creatures: a worm out of
+    // the ground on 330, a spider on 360, the square monster on 390. They guard
+    // the way to the Eclipse, so the end of four hundred levels is not three
+    // more tinted birds.
+    const creatures = {10: 'boss_worm', 11: 'boss_spider', 12: 'boss_box'};
+    final creature = creatures[i];
+    if (creature != null) return creature;
+    // The rest cycle the six faces, so no two bosses in a row wear the same
+    // bird, and the chapter's tint carries the difference.
     return _bossSprites[i % _bossSprites.length];
   }
 
+  /// The name of the creature in this level's ring, whether it is a bird the
+  /// aviary knows or one of the three that only exist as a boss.
   static String spriteNameFor(int levelId) {
     final id = spriteFor(levelId);
     for (final c in kCharacters) {
       if (c.id == id) return c.name;
     }
-    return id;
+    const creatures = {
+      'boss_worm': 'The Burrow King',
+      'boss_spider': 'The Silk Widow',
+      'boss_box': 'The Teal Warden',
+    };
+    return creatures[id] ?? id;
   }
 
   static String nameFor(int levelId) {
@@ -80,9 +94,16 @@ class BossScreen extends StatefulWidget {
       'The Glass Talon',
       'The Storm Mother',
       'The Last Shell',
+      'The Long Coil',
+      'The Hungry Dark',
+      'The Broken Vault',
+      'The Silent Choir',
+      'The Burrow King',
+      'The Silk Widow',
+      'The Teal Warden',
     ];
     final i = indexFor(levelId) - 1;
-    return (i >= 0 && i < names.length) ? names[i] : 'The Last Shell';
+    return (i >= 0 && i < names.length) ? names[i] : 'The Teal Warden';
   }
 
   @override

@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 
-import '../dev_flags.dart';
 import '../models.dart';
 
 /// One bird's flap cycle.
@@ -55,6 +54,11 @@ class BirdAnim {
 /// [IdleBody] and the play painter). Every other bird draws exactly as before.
 const Set<String> kIdleBirds = {'bird_8', 'bird_9', 'bird_11', 'bird_12'};
 
+/// The three creatures that guard the end of the tour: a worm that comes up out
+/// of the ground, a spider, and a square monster. They are bosses, not birds,
+/// so they are not in [kCharacters] and never appear in the aviary.
+const List<String> kBossCreatures = ['boss_worm', 'boss_spider', 'boss_box'];
+
 /// The birds the player can fly, and the art they fly on.
 class BirdSprites {
   /// frames, atlas columns, cell width and height in pixels - cut from each
@@ -76,9 +80,9 @@ class BirdSprites {
     'bird_14': [9, 3, 288, 192],
     'bird_15': [4, 2, 237, 192],
     'bird_16': [8, 3, 215, 192],
-    'bird_12_c1': [8, 3, 146, 192],
-    'bird_12_c2': [1, 1, 269, 192],
-    'bird_12_c3': [2, 2, 149, 192],
+    'boss_worm': [8, 3, 146, 192],
+    'boss_spider': [1, 1, 269, 192],
+    'boss_box': [2, 2, 149, 192],
   };
 
   static final Map<String, BirdAnim> _anims = {};
@@ -93,14 +97,9 @@ class BirdSprites {
   /// frame so a run can start at once; the rest of the shop loads behind it.
   static Future<void> loadCharacter(String id) async {
     if (_anims.containsKey(id)) return;
-    // `?cand=1|2` swaps in one of the two candidate drawings for slot bird_12
-    // for this visit only, so both can be judged in the real row before either
-    // is chosen. The save still says bird_12 either way.
-    final swap = id == 'bird_12' ? DevFlags.candidate : null;
-    final art = swap == null ? id : '${id}_c$swap';
-    final spec = _cycles[art] ?? _cycles[id];
+    final spec = _cycles[id];
     if (spec == null) return;
-    final atlas = await _load('assets/birds/anim/${_cycles.containsKey(art) ? art : id}.webp');
+    final atlas = await _load('assets/birds/anim/$id.webp');
     _anims[id] = BirdAnim(
       atlas: atlas,
       frames: spec[0],
@@ -118,6 +117,9 @@ class BirdSprites {
     // Nasour is not in the shop, so he is not in kCharacters; his own mode
     // still needs his cycle for the opening screen.
     ids.add('bird_16');
+    // The boss creatures are not in the aviary, but a boss level draws them,
+    // so their cycles load with everything else instead of mid-fight.
+    ids.addAll(kBossCreatures);
     for (var i = 0; i < ids.length; i++) {
       if (_anims.containsKey(ids[i])) continue;
       await loadCharacter(ids[i]);
