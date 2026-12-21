@@ -6,6 +6,7 @@ import 'audio.dart';
 import 'boot_signal.dart';
 import 'brand.dart';
 import 'cloud.dart';
+import 'notifications.dart';
 import 'dev_flags.dart';
 import 'models.dart';
 import 'perf.dart';
@@ -28,10 +29,15 @@ Future<void> main() async {
   await BirdSprites.loadCharacter(save.selected);
   Sfx.instance.enabled = save.sound;
   Sfx.instance.init();
+  // Read notification settings before the first frame, so home knows whether
+  // the one-time reminder explanation is still due.
+  await Notify.instance.load();
   const autoLevel = int.fromEnvironment('EGG_AUTO_LEVEL');
   if (autoLevel > 0) save.highestLevel = LevelConfig.totalLevels;
   final state = AppState(save);
   runApp(EggQuestApp(state: state));
+  // Every launch pushes the come-back reminder out from now.
+  unawaited(Notify.instance.refresh(playedToday: save.lastDaily == SaveGame.todayKey()));
   // Two frames in: the first one has been built and painted, so the page can
   // take its loading screen down without showing an empty canvas.
   WidgetsBinding.instance.addPostFrameCallback((_) {

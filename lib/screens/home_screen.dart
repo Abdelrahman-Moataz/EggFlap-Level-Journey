@@ -14,6 +14,7 @@ import 'kaser_screen.dart';
 import 'shop_screen.dart';
 import 'game_screen.dart';
 import '../widgets/about_sheet.dart';
+import '../widgets/reminders_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.state});
@@ -22,9 +23,10 @@ class HomeScreen extends StatelessWidget {
 
   /// PLAY opens the level list (World Tour) rather than dropping straight into
   /// the next level. LEVELS opens the same screen, so there are two doors.
-  void _play(BuildContext context) {
+  Future<void> _play(BuildContext context) async {
     Sfx.instance.playCycle('click');
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => LevelMapScreen(state: state)));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LevelMapScreen(state: state)));
+    if (context.mounted) await askReminders(context, state);
   }
 
   void _shop(BuildContext context) {
@@ -66,6 +68,9 @@ class HomeScreen extends StatelessWidget {
               child: AnimatedBuilder(
                 animation: state,
                 builder: (context, _) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (context.mounted) unawaited(askReminders(context, state));
+                  });
                   final save = state.save;
                   final bird = characterById(state.flyingBird);
                   final dailyDone = save.lastDaily == SaveGame.todayKey();

@@ -15,12 +15,17 @@ if (keystorePropsFile.exists()) {
 
 android {
     namespace = "com.abdelrahmanmoataz.eggquest"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications compiles against Android SDK 37, and a
+    // plugin can only be compiled against the highest SDK in the build.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Scheduled notifications in flutter_local_notifications need the
+        // java.time backport on older Android versions.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -74,4 +79,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

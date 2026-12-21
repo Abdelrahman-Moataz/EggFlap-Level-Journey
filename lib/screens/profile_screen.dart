@@ -7,6 +7,8 @@ import '../audio.dart';
 import '../brand.dart';
 import '../cloud.dart';
 import '../save_game.dart';
+import '../notifications.dart';
+import '../widgets/reminders_sheet.dart';
 
 /// The profile shelf: the small, quiet door at the bottom of home. Two pages
 /// behind it for now - who made the game, and what it does with your data.
@@ -145,6 +147,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onTap: signedIn ? _signOut : _openAccountSheet,
                     ),
                     const SizedBox(height: 12),
+                    if (Notify.instance.supported)
+                      _Tile(
+                        icon: Icons.notifications_active_rounded,
+                        title: 'Notifications',
+                        subtitle: Notify.instance.dailyOn
+                            ? 'Daily reminder at ${Notify.instance.timeLabel}'
+                            : 'Off. Tap to set a reminder',
+                        onTap: () async {
+                          Sfx.instance.playCycle('click');
+                          await showReminderSettings(context, widget.state);
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                    if (Notify.instance.supported) const SizedBox(height: 12),
                     _Tile(
                       icon: Icons.info_rounded,
                       title: 'About',

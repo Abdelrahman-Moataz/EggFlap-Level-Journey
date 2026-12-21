@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../brand.dart';
 import 'dev_flags.dart';
 import 'models.dart';
+import 'notifications.dart';
 import 'save_game.dart';
 
 /// Holds the save file and the few rules that change it.
@@ -13,6 +16,14 @@ class AppState extends ChangeNotifier {
   /// The save was replaced from outside the app's own edits (a sign-in pulled a
   /// cloud row down), so screens should redraw from it.
   void refresh() => notifyListeners();
+
+  /// A run was finished. The come-back reminder moves three days out again, so
+  /// it only ever fires after a real absence, and the one-time "want a nudge?"
+  /// sheet becomes allowed to appear.
+  void _noteRun() {
+    unawaited(Notify.instance.markPlayed());
+    unawaited(Notify.instance.refresh(playedToday: save.lastDaily == SaveGame.todayKey()));
+  }
 
   /// The bird this visit is flying. A `?birds=all` visit can pick any bird
   /// without that pick reaching the save file, so the bird really chosen is
@@ -75,6 +86,7 @@ class AppState extends ChangeNotifier {
     }
     await save.save();
     notifyListeners();
+    _noteRun();
   }
 
   /// The day's Daily Kaser Hwa target was met. Recorded once per day.
@@ -84,6 +96,7 @@ class AppState extends ChangeNotifier {
     save.kaserDone = key;
     await save.save();
     notifyListeners();
+    _noteRun();
   }
 
   /// Called when a level is cleared: stars, eggs and the next level.
@@ -105,6 +118,7 @@ class AppState extends ChangeNotifier {
     save.totalRuns++;
     await save.save();
     notifyListeners();
+    _noteRun();
     return stars;
   }
 
@@ -153,6 +167,7 @@ class AppState extends ChangeNotifier {
     save.totalRuns++;
     await save.save();
     notifyListeners();
+    _noteRun();
   }
 
   /// Spends one of the free pipe skips he is holding.
@@ -198,6 +213,7 @@ class AppState extends ChangeNotifier {
     save.totalRuns++;
     await save.save();
     notifyListeners();
+    _noteRun();
     return reward;
   }
 }
