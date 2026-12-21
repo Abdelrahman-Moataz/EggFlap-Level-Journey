@@ -43,6 +43,14 @@ android {
         versionName = flutter.versionName
     }
 
+    lint {
+        // image_picker_android's lint task crashes the Gradle release build
+        // (JavaDocParser NoSuchMethodError inside AGP's lint), which is what
+        // stopped the CI APK build. Release builds don't need lint to pass.
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     signingConfigs {
         create("release") {
             if (keystorePropsFile.exists()) {
