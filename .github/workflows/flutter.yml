@@ -15,6 +15,9 @@ permissions:
 jobs:
   web:
     name: Web build
+    # Only main may deploy the site. Without this, a push to the stale
+    # `flutter` branch republishes gh-pages from that branch's old code.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Only this job may write to the repo (it publishes gh-pages).
     permissions:
