@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../brand.dart';
+import 'dev_flags.dart';
 import 'models.dart';
 import 'save_game.dart';
 
@@ -13,7 +14,16 @@ class AppState extends ChangeNotifier {
   /// cloud row down), so screens should redraw from it.
   void refresh() => notifyListeners();
 
-  bool owns(String id) => save.unlocked.contains(id);
+  /// The bird this visit is flying. A `?birds=all` visit can pick any bird
+  /// without that pick reaching the save file, so the bird really chosen is
+  /// still the bird the next ordinary visit opens on.
+  String? _visitBird;
+
+  String get flyingBird => _visitBird ?? save.selected;
+
+  /// Whether the bird can be flown. A `?birds=all` visit owns every bird for
+  /// as long as the page is open (see [DevFlags]); nothing is written.
+  bool owns(String id) => save.unlocked.contains(id) || DevFlags.allBirds;
 
   bool canBuy(CharacterData c) => save.eggs >= c.price;
 
@@ -28,6 +38,12 @@ class AppState extends ChangeNotifier {
 
   Future<void> select(CharacterData c) async {
     if (!owns(c.id)) return;
+    if (DevFlags.allBirds) {
+      // A look-around visit: the pick lasts as long as the page is open.
+      _visitBird = c.id;
+      notifyListeners();
+      return;
+    }
     save.selected = c.id;
     await save.save();
     notifyListeners();

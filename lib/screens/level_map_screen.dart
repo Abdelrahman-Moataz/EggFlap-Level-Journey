@@ -509,7 +509,7 @@ class _ChapterPageState extends State<_ChapterPage> with TickerProviderStateMixi
   /// up to, and when you tap it (or tap a level further along) it walks the
   /// road to that level, hops at the door, and the level opens.
   Widget _birdOnMap(List<Offset> nodes, SaveGame save) {
-    final character = characterById(save.selected);
+    final character = characterById(widget.state.flyingBird);
     return AnimatedBuilder(
       animation: Listenable.merge([_idle, _walk]),
       builder: (context, _) {

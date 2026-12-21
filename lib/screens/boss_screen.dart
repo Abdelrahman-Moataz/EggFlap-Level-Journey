@@ -274,7 +274,7 @@ class _BossScreenState extends State<BossScreen> with SingleTickerProviderStateM
                   monsterY: _monsterY,
                   monsterX: _monsterX,
                   phase: _phase,
-                  playerId: widget.state.save.selected,
+                  playerId: widget.state.flyingBird,
                   bossId: BossScreen.spriteFor(widget.levelId),
                   eggs: _eggs,
                   bolts: _bolts,

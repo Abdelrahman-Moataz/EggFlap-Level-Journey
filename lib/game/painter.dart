@@ -1960,6 +1960,22 @@ class GamePainter extends CustomPainter {
   static double drawScaleFor(double characterScale) =>
       characterScale <= 1.0 ? characterScale : 1.0 + (characterScale - 1.0) * 0.5;
 
+  /// The ladder's exceptions, one bird at a time, and only in a run.
+  ///
+  /// The ladder above is one rule for every bird. This is the list of birds the
+  /// rule gets wrong. The blue bat's art is a full round body that fills its
+  /// whole cell, so at its ladder height it read as bigger than the birds above
+  /// it in the sky; he asked for a small step down on that bird alone (Dec 21:
+  /// "too big when it is drawn in play"), and every other bird must look
+  /// exactly as it did. 0.90 is that step: a tenth smaller, still the size its
+  /// place on the ladder earns, and the collision circle does not move.
+  static const Map<String, double> _playScaleTweak = {'bird_10': 0.90};
+
+  /// The bird's height in a run: its place on the ladder, with that bird's own
+  /// step down if it has one. A bird with no entry is drawn exactly as before.
+  static double playScaleFor(String id, double characterScale) =>
+      drawScaleFor(characterScale) * (_playScaleTweak[id] ?? 1.0);
+
   void _tri(Canvas c, Offset a, Offset b, Offset d, Color col) {
     final p = Path()
       ..moveTo(a.dx, a.dy)
@@ -2126,10 +2142,11 @@ class GamePainter extends CustomPainter {
 
     // Every bird is drawn to the same height, so the character's own scale is
     // the whole size ladder, small bird first, squeezed at the top so the
-    // biggest birds do not fill the tightest gap (see [drawScaleFor]). The
+    // biggest birds do not fill the tightest gap, with each bird's own step
+    // down on top of that (see [drawScaleFor] and [playScaleFor]). The
     // width follows the art: a long bird reaches further without being
     // stretched.
-    final dh = r * 2.55 * drawScaleFor(game.character.scale) * birdDrawScale;
+    final dh = r * 2.55 * playScaleFor(game.character.id, game.character.scale) * birdDrawScale;
     final dw = dh * anim.aspect;
     final dst = Rect.fromLTWH(-dw / 2, -dh / 2, dw, dh);
     final n = anim.frames;

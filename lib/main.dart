@@ -6,6 +6,7 @@ import 'audio.dart';
 import 'boot_signal.dart';
 import 'brand.dart';
 import 'cloud.dart';
+import 'dev_flags.dart';
 import 'models.dart';
 import 'perf.dart';
 import 'save_game.dart';
@@ -17,6 +18,7 @@ import 'game/sprites.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Perf.read();
+  DevFlags.read();
   final save = await SaveGame.load();
   SaveGame.applyTestUnlock(save);
   // Only the bird the player is flying has to be on screen at the start. The

@@ -27,7 +27,7 @@ class ShopScreen extends StatelessWidget {
             animation: state,
             builder: (context, _) {
               final save = state.save;
-              final flying = characterById(save.selected);
+              final flying = characterById(state.flyingBird);
               final owned = kCharacters.where((c) => state.owns(c.id)).length;
               final locked = kCharacters.where((c) => !state.owns(c.id)).toList()
                 ..sort((a, b) => a.price.compareTo(b.price));
@@ -264,7 +264,7 @@ class _ShopCardState extends State<_ShopCard> {
     final character = widget.character;
     final state = widget.state;
     final owned = state.owns(character.id);
-    final selected = state.save.selected == character.id;
+    final selected = state.flyingBird == character.id;
     final canBuy = state.canBuy(character);
     final eggs = state.save.eggs;
 

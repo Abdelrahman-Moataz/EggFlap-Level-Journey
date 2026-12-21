@@ -67,7 +67,7 @@ class HomeScreen extends StatelessWidget {
                 animation: state,
                 builder: (context, _) {
                   final save = state.save;
-                  final bird = characterById(save.selected);
+                  final bird = characterById(state.flyingBird);
                   final dailyDone = save.lastDaily == SaveGame.todayKey();
                   return Column(
                     children: [
@@ -185,7 +185,7 @@ class HomeScreen extends StatelessWidget {
                                 },
                               ),
                               const SizedBox(height: 12),
-                              _StatsRow(save: save),
+                              _StatsRow(save: save, state: state),
                               ]),
                               const SizedBox(height: 22),
                               Column(children: [
@@ -620,13 +620,16 @@ class _MiniTile extends StatelessWidget {
 }
 
 class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.save});
+  const _StatsRow({required this.save, required this.state});
 
   final SaveGame save;
+  final AppState state;
 
   @override
   Widget build(BuildContext context) {
-    final birds = save.unlocked.length;
+    // Counted the way the aviary counts them, so a `?birds=all` visit shows the
+    // same fifteen birds here as it does there.
+    final birds = kCharacters.where((c) => state.owns(c.id)).length;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(

@@ -71,7 +71,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     // Nasour flies his own mode; the picker applies everywhere else.
-    final character = widget.level.kaser ? kNasour : characterById(widget.state.save.selected);
+    final character = widget.level.kaser ? kNasour : characterById(widget.state.flyingBird);
     game = EggGame(
       level: widget.level,
       character: character,
