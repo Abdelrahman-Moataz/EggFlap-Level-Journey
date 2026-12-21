@@ -77,6 +77,33 @@ class GamePainter extends CustomPainter {
     if (game.shieldBreak > 0) _shieldBreak(canvas, w, h);
     if (Perf.fx) _popups(canvas);
 
+    // The dark places: a hole of light around the bird and nothing outside it.
+    // Drawn over everything so the pipes he has not reached yet are hidden -
+    // the level still plays exactly as it would in daylight.
+    final dark = game.level.dark;
+    if (dark > 0) {
+      final r = h * (0.62 - 0.44 * dark);
+      final c = Offset(game.birdX, game.birdY);
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, w, h),
+        Paint()
+          ..shader = RadialGradient(
+            center: Alignment(
+              (c.dx / w) * 2 - 1,
+              (c.dy / h) * 2 - 1,
+            ),
+            radius: (r / w) * 2,
+            colors: [
+              Colors.black.withValues(alpha: 0.0),
+              Colors.black.withValues(alpha: 0.0),
+              Colors.black.withValues(alpha: 0.93 * dark + 0.04),
+              Colors.black.withValues(alpha: 0.97),
+            ],
+            stops: const [0.0, 0.55, 1.0, 1.6],
+          ).createShader(Rect.fromLTWH(0, 0, w, h)),
+      );
+    }
+
     // Night world gets a soft vignette so the neon pipes pop.
     if (theme.night) {
       canvas.drawRect(

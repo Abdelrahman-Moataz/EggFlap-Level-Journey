@@ -38,6 +38,7 @@ class LevelConfig {
     this.thermal = 0,
     this.lightning = 0,
     this.air = 1,
+    this.dark = 0,
     this.kaser = false,
   });
 
@@ -65,6 +66,11 @@ class LevelConfig {
   final double thermal; // 0..1 pulsing lift
   final double lightning; // 0..1 jolts
   final double air; // 1 normal, <1 thin, >1 heavy
+
+  /// 0 is full daylight and 1 is a pinprick around the bird. The dark is a
+  /// sight hazard, never a movement one: it changes what he can see, not what
+  /// the level does, so a death in it is always his own timing.
+  final double dark;
 
   /// Kaser Hawa (كسر هوا): the sprint mode. The world keeps accelerating on
   /// its own, so speed is a moving target instead of a fixed setting.
@@ -189,6 +195,15 @@ class LevelConfig {
     // Each place pushes the air its own way, and the push grows as the
     // chapter climbs so its gate is the place at its worst.
     final grow = second ? 1.0 + 0.02 * c2 + 0.15 * u : 0.55 + 0.45 * u;
+    // The dark: introduced in Pharaoh's Vault, taught at the Broken Lighthouse
+    // where the beam keeps opening it up, and paid off at the Eclipse.
+    final dark = switch (chapter) {
+      33 => 0.55,
+      34 => 0.30,
+      39 => 0.60,
+      42 => 0.75,
+      _ => 0.0,
+    };
     final forces = switch (chapter) {
       6 => (0.30, 0.0, 0.0, 0.0, 1.06), // Twilight Marsh: heavy, damp air rising
       7 => (0.0, 0.28, 0.0, 0.0, 1.0), // Lantern Town: downwash between the roofs
@@ -241,6 +256,7 @@ class LevelConfig {
       wind: (0.55 + 0.45 * ((level - 31) / 99.0)).clamp(0.0, 1.0),
       label: level <= 80 ? 'EXPERT' : (level <= 130 ? 'MASTER' : 'LEGEND'),
       idea: gate ? '${place.name} gate: the place at its worst' : place.tagline,
+      dark: dark,
       updraft: forces.$1 * grow,
       downdraft: forces.$2 * grow,
       thermal: forces.$3 * grow,
