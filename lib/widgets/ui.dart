@@ -164,15 +164,34 @@ class BirdFlapAvatar extends StatefulWidget {
   State<BirdFlapAvatar> createState() => BirdFlapAvatarState();
 }
 
-class BirdFlapAvatarState extends State<BirdFlapAvatar> with SingleTickerProviderStateMixin {
+class BirdFlapAvatarState extends State<BirdFlapAvatar> with TickerProviderStateMixin {
   /// One full beat of the bird's own cycle, at roughly the in-game tempo.
   late final AnimationController _beat = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 640),
   );
 
+  /// The same slow breath the bird has in the game, so the ones that fly read
+  /// as flying here too instead of beating their wings on the spot. He asked
+  /// for the fluffy bat to move its body as if it were flying; the wings stay
+  /// exactly as they are and this is the transform on top.
+  AnimationController? _breath;
+
+  /// Each bird starts its breath somewhere else in the cycle, so a shelf of
+  /// them never moves in lockstep.
+  late final double _phase = (widget.id.hashCode % 1000) / 1000;
+
+  @override
+  void initState() {
+    super.initState();
+    if (kIdleBirds.contains(widget.id)) {
+      _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 3400))..repeat();
+    }
+  }
+
   @override
   void dispose() {
+    _breath?.dispose();
     _beat.dispose();
     super.dispose();
   }
@@ -193,13 +212,32 @@ class BirdFlapAvatarState extends State<BirdFlapAvatar> with SingleTickerProvide
         height: widget.size,
         child: Opacity(
           opacity: widget.dim ? 0.72 : 1,
-          child: AnimatedBuilder(
-            animation: _beat,
-            builder: (context, _) => CustomPaint(
-              painter: _BirdFlapPainter(widget.id, _beat.value),
-              size: Size.square(widget.size),
-            ),
-          ),
+          child: _breath == null
+              ? AnimatedBuilder(
+                  animation: _beat,
+                  builder: (context, _) => CustomPaint(
+                    painter: _BirdFlapPainter(widget.id, _beat.value),
+                    size: Size.square(widget.size),
+                  ),
+                )
+              : AnimatedBuilder(
+                  animation: Listenable.merge([_beat, _breath!]),
+                  builder: (context, _) {
+                    final t = (_breath!.value + _phase) % 1.0;
+                    final a = t * 2 * math.pi;
+                    return Transform.translate(
+                      offset: Offset(math.sin(a + 0.6) * widget.size * 0.012,
+                          math.sin(a) * widget.size * 0.022),
+                      child: Transform.rotate(
+                        angle: math.sin(a + 1.4) * 0.022,
+                        child: CustomPaint(
+                          painter: _BirdFlapPainter(widget.id, _beat.value),
+                          size: Size.square(widget.size),
+                        ),
+                      ),
+                    );
+                  },
+                ),
         ),
       ),
     );
