@@ -22,6 +22,7 @@ Future<void> main() async {
   DevFlags.read();
   final save = await SaveGame.load();
   SaveGame.applyTestUnlock(save);
+  save.sanitiseBirds();
   // Only the bird the player is flying has to be on screen at the start. The
   // rest of the set is about a megabyte of PNGs; loading all of it here held
   // the first frame back for seconds on a phone, which is what made the
@@ -34,6 +35,9 @@ Future<void> main() async {
   await Notify.instance.load();
   const autoLevel = int.fromEnvironment('EGG_AUTO_LEVEL');
   if (autoLevel > 0) save.highestLevel = LevelConfig.totalLevels;
+  if (DevFlags.openLevel > 0) {
+    save.highestLevel = DevFlags.openLevel.clamp(1, LevelConfig.totalLevels);
+  }
   final state = AppState(save);
   runApp(EggQuestApp(state: state));
   // Every launch pushes the come-back reminder out from now.

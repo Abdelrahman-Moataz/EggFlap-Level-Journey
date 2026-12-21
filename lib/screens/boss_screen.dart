@@ -51,7 +51,6 @@ class BossScreen extends StatefulWidget {
     'bird_9', // Grumpy
     'bird_10', // Blue Bat
     'bird_11', // Dragon
-    'bird_12', // Fluffy Bat
     'bird_13', // Icy
     'bird_15', // Sultan
   ];
@@ -63,7 +62,15 @@ class BossScreen extends StatefulWidget {
     // the ground on 330, a spider on 360, the square monster on 390. They guard
     // the way to the Eclipse, so the end of four hundred levels is not three
     // more tinted birds.
-    const creatures = {10: 'boss_worm', 11: 'boss_spider', 12: 'boss_box'};
+    const creatures = {
+      3: 'boss_skull',
+      5: 'boss_fluffy',
+      6: 'boss_blob',
+      9: 'boss_bug',
+      10: 'boss_worm',
+      11: 'boss_spider',
+      12: 'boss_box',
+    };
     final creature = creatures[i];
     if (creature != null) return creature;
     // The rest cycle the six faces, so no two bosses in a row wear the same
@@ -82,6 +89,10 @@ class BossScreen extends StatefulWidget {
       'boss_worm': 'The Burrow King',
       'boss_spider': 'The Silk Widow',
       'boss_box': 'The Teal Warden',
+      'boss_skull': 'The Bone Lantern',
+      'boss_blob': 'The Glutton',
+      'boss_bug': 'The Chitin Lord',
+      'boss_fluffy': 'The Velvet Shriek',
     };
     return creatures[id] ?? id;
   }
@@ -91,13 +102,13 @@ class BossScreen extends StatefulWidget {
       'The First Roost',
       'The Iron Beak',
       'The Ash Wing',
-      'The Glass Talon',
+      'The Bone Lantern',
       'The Storm Mother',
-      'The Last Shell',
-      'The Long Coil',
+      'The Velvet Shriek',
+      'The Glutton',
       'The Hungry Dark',
       'The Broken Vault',
-      'The Silent Choir',
+      'The Chitin Lord',
       'The Burrow King',
       'The Silk Widow',
       'The Teal Warden',

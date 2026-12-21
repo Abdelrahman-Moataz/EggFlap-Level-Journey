@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'models.dart';
+
 import 'brand.dart';
 
 import 'cloud.dart';
@@ -121,6 +123,24 @@ class SaveGame {
         'bossesLost': bossesLost,
       };
 
+  /// A bird can leave the roster (Fluffy Bat became a boss). A save written
+  /// before that still names it: drop ids the roster no longer knows, and if
+  /// the chosen bird is one of them, put him on the best bird he actually owns
+  /// rather than a missing tile or an empty selection.
+  void sanitiseBirds() {
+    final known = {for (final c in kCharacters) c.id};
+    final owned = unlocked.where(known.contains).toList();
+    if (!owned.contains('bird_1')) owned.insert(0, 'bird_1');
+    unlocked = owned;
+    if (!unlocked.contains(selected)) {
+      var best = unlocked.first;
+      for (final id in unlocked) {
+        if (characterById(id).price > characterById(best).price) best = id;
+      }
+      selected = best;
+    }
+  }
+
   /// A test build opens the map up to its test level without touching the
   /// stored save, so the same phone can go back to the real build afterwards.
   static void applyTestUnlock(SaveGame save) {
@@ -181,6 +201,7 @@ class SaveGame {
     bossesBeaten = List<int>.from(other.bossesBeaten);
     bossesLost = List<int>.from(other.bossesLost);
     await saveLocal();
+    sanitiseBirds();
   }
 
   /// The whole save as the JSON that goes over the wire.

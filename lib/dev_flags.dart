@@ -12,8 +12,13 @@ class DevFlags {
   /// really chosen, and a bird is only ever granted by buying it.
   static bool allBirds = false;
 
+  /// `?level=120` opens the map at that level for this visit, so a boss deep
+  /// in the tour can be looked at without playing the ninety levels before it.
+  /// Like the birds, nothing is kept: the save is not written.
+  static int openLevel = 0;
+
   static void read() {
     allBirds = Uri.base.queryParameters['birds'] == 'all';
-
+    openLevel = int.tryParse(Uri.base.queryParameters['level'] ?? '') ?? 0;
   }
 }

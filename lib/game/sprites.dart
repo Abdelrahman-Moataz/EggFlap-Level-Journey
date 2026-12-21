@@ -57,7 +57,15 @@ const Set<String> kIdleBirds = {'bird_8', 'bird_9', 'bird_11', 'bird_12'};
 /// The three creatures that guard the end of the tour: a worm that comes up out
 /// of the ground, a spider, and a square monster. They are bosses, not birds,
 /// so they are not in [kCharacters] and never appear in the aviary.
-const List<String> kBossCreatures = ['boss_worm', 'boss_spider', 'boss_box'];
+const List<String> kBossCreatures = [
+  'boss_worm',
+  'boss_spider',
+  'boss_box',
+  'boss_skull',
+  'boss_blob',
+  'boss_bug',
+  'boss_fluffy',
+];
 
 /// The birds the player can fly, and the art they fly on.
 class BirdSprites {
@@ -82,10 +90,14 @@ class BirdSprites {
     'bird_16': [8, 3, 215, 192],
     'bird_17': [17, 5, 260, 192],
     'bird_18': [6, 3, 141, 192],
-    'bird_19': [11, 4, 322, 192],
+    'bird_19': [8, 3, 267, 192],
     'boss_worm': [8, 3, 146, 192],
     'boss_spider': [1, 1, 269, 192],
     'boss_box': [2, 2, 149, 192],
+    'boss_skull': [2, 2, 165, 192],
+    'boss_blob': [8, 3, 237, 192],
+    'boss_bug': [6, 3, 155, 192],
+    'boss_fluffy': [4, 2, 325, 192],
   };
 
   static final Map<String, BirdAnim> _anims = {};

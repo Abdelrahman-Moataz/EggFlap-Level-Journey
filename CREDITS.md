@@ -37,8 +37,18 @@ anonymously from OpenGameArt, no account and no payment. Packed with
 | --- | --- | --- | --- | --- | --- |
 | `assets/birds/anim/bird_17.webp` | Thornwing | Flappy Bird Horned Green Sprite | Bevouliin | CC-BY 4.0 | https://opengameart.org/content/flappy-bird-horned-green-sprite |
 | `assets/birds/anim/bird_18.webp` | Static | Fat Bird Sprites | Bevouliin | CC0 | https://opengameart.org/content/fat-bird-sprites |
-| `assets/birds/anim/bird_19.webp` | Carton | Flappy Box Bird Sprites | Bevouliin | CC0 | https://opengameart.org/content/flappy-box-bird-sprites |
+| `assets/birds/anim/bird_19.webp` | Cobalt | Blue Bird Sprite Sheets | Bevouliin | CC0 | https://opengameart.org/content/game-character-blue-flappy-bird-sprite-sheets |
+
+Three more packs became boss monsters in the same round. Each page was
+read before use, all CC0, downloaded anonymously:
+
+| File | Boss | Level | Pack | Author | Licence | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| `assets/birds/anim/boss_skull.webp` | The Bone Lantern | 120 | Shadow Skull | Bevouliin | CC0 | https://opengameart.org/content/bevouliin-shadow-skull-game-asset |
+| `assets/birds/anim/boss_blob.webp` | The Glutton | 210 | Orange Bubble Land Monster | Bevouliin | CC0 | https://opengameart.org/content/bevouliin-free-orange-bubble-land-monster-sprite-sheets |
+| `assets/birds/anim/boss_bug.webp` | The Chitin Lord | 300 | Walking Monster | Bevouliin | CC0 | https://opengameart.org/content/bevouliin-free-walking-monster-sprite-sheets |
+| `assets/birds/anim/boss_fluffy.webp` | The Velvet Shriek | 180 | Fluffy Bat, moved out of the bird roster | Bevouliin | see bird_12 | - |
 
 Thornwing is the one pack here that is not public domain, so it carries a
 visible credit alongside the other Bevouliin packs already named in the about
-sheet and the home footer. Frames: Thornwing 17, Static 6, Carton 11.
+sheet and the home footer. Frames: Thornwing 17, Static 6, Cobalt 8.

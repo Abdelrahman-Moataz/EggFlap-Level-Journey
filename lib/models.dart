@@ -363,13 +363,12 @@ const List<CharacterData> kCharacters = [
   CharacterData(id: 'bird_9', name: 'Grumpy', color: Color(0xFF94A3B8), asset: 'assets/birds/anim/bird_9_still.webp', scale: 1.30, price: 290, perk: 'The combo holds 45% longer', perkKey: 'combo'),
   CharacterData(id: 'bird_10', name: 'Blue Bat', color: Color(0xFF38BDF8), asset: 'assets/birds/anim/bird_10_still.webp', scale: 1.38, price: 370, perk: 'Pipes carry 30% more eggs', perkKey: 'eggchance'),
   CharacterData(id: 'bird_11', name: 'Dragon', color: Color(0xFF84CC16), asset: 'assets/birds/anim/bird_11_still.webp', scale: 1.46, price: 470, perk: 'Pipes leave a 7% wider gap', perkKey: 'gap'),
-  CharacterData(id: 'bird_12', name: 'Fluffy Bat', color: Color(0xFF334155), asset: 'assets/birds/anim/bird_12_still.webp', scale: 1.54, price: 600, perk: 'Never falls faster than a glide', perkKey: 'terminal'),
+  CharacterData(id: 'bird_17', name: 'Thornwing', color: Color(0xFF9BBF3B), asset: 'assets/birds/anim/bird_17_still.webp', scale: 1.54, price: 600, perk: 'Steadies its fall, and a smaller hitbox', perkKey: 'thornwing'),
   CharacterData(id: 'bird_13', name: 'Icy', color: Color(0xFFE0F2FE), asset: 'assets/birds/anim/bird_13_still.webp', scale: 1.62, price: 760, perk: 'Falls softly for the first 1.6 s', perkKey: 'softstart'),
   CharacterData(id: 'bird_14', name: 'Gentleman', color: Color(0xFF7C3AED), asset: 'assets/birds/anim/bird_14_still.webp', scale: 1.70, price: 960, perk: 'Pipes come 8% less often', perkKey: 'spacing'),
   CharacterData(id: 'bird_15', name: 'Sultan', color: Color(0xFFB45309), asset: 'assets/birds/anim/bird_15_still.webp', scale: 1.28, price: 1250, perk: 'Every fifth egg is worth two more', perkKey: 'streak'),
-  CharacterData(id: 'bird_17', name: 'Thornwing', color: Color(0xFF9BBF3B), asset: 'assets/birds/anim/bird_17_still.webp', scale: 1.78, price: 1450, perk: 'Steadies its fall, and a smaller hitbox', perkKey: 'thornwing'),
   CharacterData(id: 'bird_18', name: 'Static', color: Color(0xFF7DD3FC), asset: 'assets/birds/anim/bird_18_still.webp', scale: 1.86, price: 1650, perk: 'Flaps harder and holds the combo longer', perkKey: 'static'),
-  CharacterData(id: 'bird_19', name: 'Carton', color: Color(0xFFC9A227), asset: 'assets/birds/anim/bird_19_still.webp', scale: 1.94, price: 1900, perk: 'Wider gaps, and pipes come less often', perkKey: 'carton'),
+  CharacterData(id: 'bird_19', name: 'Cobalt', color: Color(0xFF2E7DD1), asset: 'assets/birds/anim/bird_19_still.webp', scale: 1.94, price: 1900, perk: 'Pipes carry more eggs and come less often', perkKey: 'cobalt'),
 ];
 
 /// Nasour is not a shop bird and never joins the picker: he belongs to Daily
@@ -487,13 +486,13 @@ class Perk {
       case 'spacing':
         return const Perk(spacing: 1.08);
       case 'streak':
+        return const Perk(streak: 2);
       case 'thornwing':
         return const Perk(gravity: 0.93, hitbox: 0.94);
       case 'static':
         return const Perk(flap: 1.05, comboHold: 1.2);
-      case 'carton':
-        return const Perk(gap: 1.05, spacing: 1.05);
-        return const Perk(streak: 2);
+      case 'cobalt':
+        return const Perk(eggChance: 1.15, spacing: 1.06);
       default:
         return const Perk();
     }

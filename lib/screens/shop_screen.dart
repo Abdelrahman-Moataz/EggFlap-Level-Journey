@@ -4,11 +4,23 @@ import '../audio.dart';
 import '../brand.dart';
 import '../models.dart';
 import '../widgets/ui.dart';
+import 'monsters_list.dart';
 
-class ShopScreen extends StatelessWidget {
+class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key, required this.state});
 
   final AppState state;
+
+  @override
+  State<ShopScreen> createState() => _ShopScreenState();
+}
+
+class _ShopScreenState extends State<ShopScreen> {
+  /// 0 is the birds, 1 is the monsters. One screen, two tabs, so the roster
+  /// and the monsters he has met live behind the same door.
+  int _tab = 0;
+
+  AppState get state => widget.state;
 
   @override
   Widget build(BuildContext context) {
@@ -50,10 +62,12 @@ class ShopScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('The Aviary',
-                                  style: TextStyle(fontFamily: 'Fredoka', fontSize: 24, color: Colors.white)),
+                              Text(_tab == 0 ? 'The Aviary' : 'The Monsters',
+                                  style: const TextStyle(fontFamily: 'Fredoka', fontSize: 24, color: Colors.white)),
                               Text(
-                                '$owned of ${kCharacters.length} birds in your nest',
+                                _tab == 0
+                                    ? '$owned of ${kCharacters.length} birds in your nest'
+                                    : 'Every monster on the tour',
                                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.85)),
                               ),
                             ],
@@ -63,6 +77,25 @@ class ShopScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Row(
+                      children: [
+                        _TabPill(label: 'BIRDS', on: _tab == 0, onTap: () {
+                          Sfx.instance.playCycle('click');
+                          setState(() => _tab = 0);
+                        }),
+                        const SizedBox(width: 8),
+                        _TabPill(label: 'MONSTERS', on: _tab == 1, onTap: () {
+                          Sfx.instance.playCycle('click');
+                          setState(() => _tab = 1);
+                        }),
+                      ],
+                    ),
+                  ),
+                  if (_tab == 1)
+                    Expanded(child: MonstersList(state: state))
+                  else
                   Expanded(
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 26),
@@ -493,5 +526,37 @@ IconData _perkIcon(String key) {
       return Icons.directions_run_rounded;
     default:
       return Icons.balance_rounded;
+  }
+}
+
+class _TabPill extends StatelessWidget {
+  const _TabPill({required this.label, required this.on, required this.onTap});
+
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: on ? Colors.white : Colors.white.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.4,
+            color: on ? const Color(0xFF0369A1) : Colors.white,
+          ),
+        ),
+      ),
+    );
   }
 }
