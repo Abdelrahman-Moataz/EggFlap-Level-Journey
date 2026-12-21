@@ -154,11 +154,17 @@ class _IdleBodyState extends State<IdleBody> with SingleTickerProviderStateMixin
 /// The shop bird, drawn from the character's own layers so a tap makes it beat
 /// its wings. Exactly two beats, then it settles and holds still.
 class BirdFlapAvatar extends StatefulWidget {
-  const BirdFlapAvatar({super.key, required this.id, this.size = 60, this.dim = false});
+  const BirdFlapAvatar({super.key, required this.id, this.size = 60, this.dim = false, this.mirror});
 
   final String id;
   final double size;
   final bool dim;
+
+  /// Draw the art mirrored. The game's own painter mirrors boss art so every
+  /// monster faces left, the opposite way to the birds; a card that draws the
+  /// raw atlas would show the monster facing the other way. Null means "mirror
+  /// it when it is a monster", so no caller has to remember.
+  final bool? mirror;
 
   @override
   State<BirdFlapAvatar> createState() => BirdFlapAvatarState();
@@ -216,7 +222,8 @@ class BirdFlapAvatarState extends State<BirdFlapAvatar> with TickerProviderState
               ? AnimatedBuilder(
                   animation: _beat,
                   builder: (context, _) => CustomPaint(
-                    painter: _BirdFlapPainter(widget.id, _beat.value),
+                    painter: _BirdFlapPainter(widget.id, _beat.value,
+                        mirror: widget.mirror ?? kBossCreatures.contains(widget.id)),
                     size: Size.square(widget.size),
                   ),
                 )
@@ -231,7 +238,8 @@ class BirdFlapAvatarState extends State<BirdFlapAvatar> with TickerProviderState
                       child: Transform.rotate(
                         angle: math.sin(a + 1.4) * 0.022,
                         child: CustomPaint(
-                          painter: _BirdFlapPainter(widget.id, _beat.value),
+                          painter: _BirdFlapPainter(widget.id, _beat.value,
+                        mirror: widget.mirror ?? kBossCreatures.contains(widget.id)),
                           size: Size.square(widget.size),
                         ),
                       ),
@@ -245,7 +253,11 @@ class BirdFlapAvatarState extends State<BirdFlapAvatar> with TickerProviderState
 }
 
 class _BirdFlapPainter extends CustomPainter {
-  _BirdFlapPainter(this.id, this.t) : ready = BirdSprites.ready(id);
+  _BirdFlapPainter(this.id, this.t, {this.mirror = false}) : ready = BirdSprites.ready(id);
+
+  /// Monsters are drawn mirrored so they face left, the way the arena draws
+  /// them. Birds are left exactly as they are.
+  final bool mirror;
 
   /// How much of the box the bird is drawn inside: 0.90 leaves a margin on
   /// every side so a wide silhouette still sits inside its tile.
@@ -281,16 +293,23 @@ class _BirdFlapPainter extends CustomPainter {
       f.width,
       f.height,
     );
+    if (mirror) {
+      canvas.save();
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
     canvas.drawImageRect(
       anim.atlas,
       anim.rect(i),
       dst,
       Paint()..filterQuality = FilterQuality.medium,
     );
+    if (mirror) canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_BirdFlapPainter old) => old.t != t || old.id != id || old.ready != ready;
+  bool shouldRepaint(_BirdFlapPainter old) =>
+      old.t != t || old.id != id || old.ready != ready || old.mirror != mirror;
 }
 
 class EggIcon extends StatelessWidget {
