@@ -54,10 +54,6 @@ class BirdAnim {
 /// [IdleBody] and the play painter). Every other bird draws exactly as before.
 const Set<String> kIdleBirds = {'bird_8', 'bird_9', 'bird_11', 'bird_12'};
 
-/// Birds whose pack only has two frames, so the body carries the wing beat and
-/// the flap reads as motion instead of two stills (see GamePainter).
-const Set<String> kPumpedFlap = {'bird_19'};
-
 /// The creatures that guard the tour, one per boss: a worm out of the ground, a
 /// spider, a square monster, a skull, a blob, a bug, Fluffy, a horned imp, a
 /// mushroom, a jellyfish, a cube, a shade, a cyclops and the thing on the last
@@ -104,7 +100,6 @@ class BirdSprites {
     'bird_16': [8, 3, 215, 192],
     'bird_17': [17, 5, 260, 192],
     'bird_18': [6, 3, 141, 192],
-    'bird_19': [2, 2, 248, 192],
     'boss_worm': [8, 3, 146, 192],
     'boss_spider': [1, 1, 269, 192],
     'boss_box': [2, 2, 149, 192],

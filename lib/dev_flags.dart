@@ -17,7 +17,7 @@ class DevFlags {
   /// Like the birds, nothing is kept: the save is not written.
   static int openLevel = 0;
 
-  /// `?bird=bird_19` flies that bird for this visit, so one bird's flap can be
+  /// `?bird=bird_18` flies that bird for this visit, so one bird's flap can be
   /// looked at in the real game without buying it. Nothing is kept.
   static String openBird = '';
 
