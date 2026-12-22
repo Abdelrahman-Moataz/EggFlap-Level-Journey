@@ -43,8 +43,10 @@ const String kPortfolioUrl =
     'https://abdelrahman-moataz.github.io/Portofolio/flutter.html';
 const String kPortfolioLabel = 'abdelrahman-moataz.github.io/Portofolio';
 
-/// The studio credit. One line to change if he picks a different link.
-const String kLookersHubUrl = 'https://lookershub-prompts.vercel.app';
+/// The studio credit. Every "Made by LookersHub" mark opens the brand site.
+/// It used to point at the prompt library (lookershub-prompts.vercel.app),
+/// which is a different thing and left the game crediting the wrong site.
+const String kLookersHubUrl = 'https://lookershub.com';
 
 /// The studio's own site (the prompt library above is a different thing).
 const String kLookersHubSiteUrl = 'https://lookershub.com';
