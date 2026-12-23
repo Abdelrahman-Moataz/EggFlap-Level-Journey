@@ -100,9 +100,11 @@ jobs:
       - name: Install packages
         run: flutter pub get
 
+      # arm64 only, like the APK that is already in the release: a universal build is
+      # 64 MB against 28 MB, and nobody installs this on a 32-bit phone.
       - name: Build the signed APK
         run: |
-          flutter build apk --release || { echo "first attempt failed; waiting and trying once more"; sleep 30; flutter build apk --release; }
+          flutter build apk --release --target-platform android-arm64 || { echo "first attempt failed; waiting and trying once more"; sleep 30; flutter build apk --release --target-platform android-arm64; }
 
       # Fails the build unless the APK carries the upload key, so a stale secret can never
       # replace the release with a build that will not install over what people already have.
@@ -127,4 +129,8 @@ jobs:
         if: ${{ inputs.publish == true || inputs.publish == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload latest-apk build/app/outputs/flutter-apk/app-release.apk#eggflap.apk --clobber
+        # gh names the asset after the file it is given, so copy it to the name the
+        # download link people already have expects.
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/eggflap.apk
+          gh release upload latest-apk /tmp/eggflap.apk --clobber
