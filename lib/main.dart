@@ -68,6 +68,9 @@ Future<void> _loadRest(SaveGame save, AppState state) async {
 
 Future<void> _connectCloud(SaveGame save, AppState state) async {
   try {
+    // A test build never touches the account: no pull that could replace the
+    // open board with the real save, and nothing pushed back up.
+    if (kTestNoSave) return;
     if (!await Cloud.ensureReady()) return;
     if (!Cloud.instance.signedIn) return;
     final cloud = await Cloud.instance.pull();

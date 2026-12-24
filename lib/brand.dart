@@ -14,7 +14,7 @@ const String kBuildLabel = 'b1221-1956';
 /// Test builds hand out a fixed stack of mini-game rounds instead of one per
 /// ten levels cleared, so all three games can be tried without grinding.
 /// Zero in the real build: rounds are earned from progress.
-const int kFreeRounds = 0;
+const int kFreeRounds = int.fromEnvironment('EGG_FREE_ROUNDS');
 
 /// Whether the last level, 200, is a boss fight instead of a normal level.
 /// Off until he says he wants a final boss there.
@@ -23,12 +23,12 @@ const bool kBossOnFinalLevel = true;
 /// Test builds only: pretend the player has cleared up to this level, so the
 /// boss levels can be opened without playing to them, and land the map here.
 /// Zero in the real build.
-const int kTestUnlockLevel = 0;
-const int kTestLandingLevel = 0;
+const int kTestUnlockLevel = int.fromEnvironment('EGG_TEST_UNLOCK_LEVEL');
+const int kTestLandingLevel = int.fromEnvironment('EGG_TEST_LANDING_LEVEL');
 
 /// Test builds only: nothing is written to the save, so a test run can never
 /// move the real player's progress. Off in the real build.
-const bool kTestNoSave = false;
+const bool kTestNoSave = bool.fromEnvironment('EGG_TEST_NO_SAVE');
 
 /// Test builds only: deals a board that is one move from finished, so the
 /// win and payout screens can be checked without playing a full round.

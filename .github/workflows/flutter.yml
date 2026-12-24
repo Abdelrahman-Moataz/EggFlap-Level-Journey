@@ -39,9 +39,32 @@ jobs:
       - name: Install packages
         run: flutter pub get
 
+      # The unlocked copy: the same code built with the test switches on, so
+      # every level, every bird and all three side games are open and the purse
+      # starts full. It is compiled with nothing-saved on, so a look around can
+      # never move the real player's progress, and it is published beside the
+      # real build at /unlocked/ instead of over it.
+      - name: Build the unlocked copy for the web
+        run: |
+          flutter build web --release \
+            --base-href "/EggFlap-Level-Journey/unlocked/" \
+            --no-wasm-dry-run \
+            --pwa-strategy=none \
+            --dart-define=EGG_TEST_NO_SAVE=true \
+            --dart-define=EGG_TEST_UNLOCK_LEVEL=200 \
+            --dart-define=EGG_TEST_LANDING_LEVEL=1 \
+            --dart-define=EGG_FREE_ROUNDS=24 \
+            --dart-define=EGG_UNLOCKED_VISIT=true
+          rm -rf build/unlocked
+          mv build/web build/unlocked
+
       - name: Build for the web
         # base-href must match the GitHub Pages path of this repo
         run: flutter build web --release --base-href "/EggFlap-Level-Journey/"
+
+      # Beside the real build, never over it.
+      - name: Put the unlocked copy beside the real build
+        run: cp -r build/unlocked build/web/unlocked
 
       - name: Publish to the gh-pages branch
         uses: peaceiris/actions-gh-pages@v4

@@ -25,10 +25,16 @@ class DevFlags {
   /// boss pass can be looked at with money in hand. Nothing is kept.
   static int openEggs = 0;
 
+  /// Set at build time for the unlocked copy: every bird is flyable and the
+  /// purse starts full, so the whole game can be looked at without playing to
+  /// it. Like the address switches, it still keeps nothing.
+  static const bool kUnlockedVisit = bool.fromEnvironment('EGG_UNLOCKED_VISIT');
+
   static void read() {
-    allBirds = Uri.base.queryParameters['birds'] == 'all';
+    allBirds = kUnlockedVisit || Uri.base.queryParameters['birds'] == 'all';
     openLevel = int.tryParse(Uri.base.queryParameters['level'] ?? '') ?? 0;
     openBird = Uri.base.queryParameters['bird'] ?? '';
-    openEggs = int.tryParse(Uri.base.queryParameters['eggs'] ?? '') ?? 0;
+    openEggs = int.tryParse(Uri.base.queryParameters['eggs'] ?? '') ??
+        (kUnlockedVisit ? 5000 : 0);
   }
 }
