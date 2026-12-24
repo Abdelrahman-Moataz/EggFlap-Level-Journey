@@ -51,7 +51,7 @@ jobs:
             --no-wasm-dry-run \
             --pwa-strategy=none \
             --dart-define=EGG_TEST_NO_SAVE=true \
-            --dart-define=EGG_TEST_UNLOCK_LEVEL=200 \
+            --dart-define=EGG_TEST_UNLOCK_LEVEL=400 \
             --dart-define=EGG_TEST_LANDING_LEVEL=1 \
             --dart-define=EGG_FREE_ROUNDS=24 \
             --dart-define=EGG_UNLOCKED_VISIT=true
