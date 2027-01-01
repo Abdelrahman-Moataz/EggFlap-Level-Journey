@@ -7,7 +7,7 @@ name: Build web and APK
 
 on:
   push:
-    branches: [flutter]
+    branches: [flutter, main]
   workflow_dispatch:
     inputs:
       publish:
