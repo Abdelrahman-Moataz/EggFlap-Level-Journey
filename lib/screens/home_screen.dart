@@ -84,7 +84,7 @@ class HomeScreen extends StatelessWidget {
                             _SoundButton(state: state),
                             // The build sits at the top, in sight without a
                             // scroll, because that is where he looks for it.
-                            const _BuildChip(),
+                            if (kDebugMode) const _BuildChip(),
                             EggPill(count: save.eggs),
                           ],
                         ),
@@ -576,13 +576,6 @@ class _KaserTile extends StatelessWidget {
                     fontSize: 16,
                     letterSpacing: 1.2,
                     color: kInk)),
-            const SizedBox(width: 8),
-            Text('كسر هوا',
-                textDirection: TextDirection.rtl,
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: kInk.withValues(alpha: 0.75))),
           ],
         ),
       ),
@@ -604,18 +597,18 @@ class _MiniTile extends StatelessWidget {
       child: Container(
         height: 50,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.16),
+          color: Colors.white.withValues(alpha: 0.86),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.9)),
+            Icon(icon, size: 16, color: kInk.withValues(alpha: 0.85)),
             const SizedBox(width: 7),
             Text(
               label,
-              style: const TextStyle(fontFamily: 'Fredoka', fontSize: 13, letterSpacing: 0.9, color: Colors.white),
+              style: const TextStyle(fontFamily: 'Fredoka', fontSize: 13, letterSpacing: 0.9, color: kInk),
             ),
           ],
         ),
@@ -638,16 +631,16 @@ class _StatsRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
+        color: Colors.white.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
       ),
       child: Row(
         children: [
           Expanded(child: _Stat(icon: Icons.flag_rounded, value: '${save.highestLevel}/${LevelConfig.totalLevels}', label: 'LEVEL')),
-          Container(width: 1, height: 26, color: Colors.white.withValues(alpha: 0.22)),
+          Container(width: 1, height: 26, color: kInk.withValues(alpha: 0.18)),
           Expanded(child: _Stat(icon: Icons.pets_rounded, value: '$birds/${kCharacters.length}', label: 'BIRDS')),
-          Container(width: 1, height: 26, color: Colors.white.withValues(alpha: 0.22)),
+          Container(width: 1, height: 26, color: kInk.withValues(alpha: 0.18)),
           Expanded(child: _Stat(icon: Icons.all_inclusive_rounded, value: '${save.endlessBest}', label: 'ENDLESS')),
         ],
       ),
@@ -670,15 +663,15 @@ class _Stat extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 13, color: Colors.white.withValues(alpha: 0.85)),
+            Icon(icon, size: 13, color: kInk.withValues(alpha: 0.8)),
             const SizedBox(width: 5),
-            Text(value, style: const TextStyle(fontFamily: 'Fredoka', fontSize: 15, color: Colors.white)),
+            Text(value, style: const TextStyle(fontFamily: 'Fredoka', fontSize: 15, color: kInk)),
           ],
         ),
         const SizedBox(height: 1),
         Text(
           label,
-          style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Colors.white.withValues(alpha: 0.7)),
+          style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: kInk.withValues(alpha: 0.72)),
         ),
       ],
     );
